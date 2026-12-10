@@ -9,6 +9,11 @@ final class AstralReporterTests: XCTestCase {
         XCTAssertNotEqual(a, AstralReporter.fingerprint("OtherError", "3   Wave   0x0000000102abcdef  play(id:) + 120"))
     }
 
+    func testFingerprintSkipsReporterFrames() {
+        let a = AstralReporter.fingerprint("E", "0 Wave AstralReporter.record\n1 Wave play(id:) + 4")
+        XCTAssertNotEqual(a, AstralReporter.fingerprint("E", "0 Wave AstralReporter.record\n1 Wave seek(to:) + 4"))
+    }
+
     func testSuggestionRejectsEmptyText() async {
         do { try await AstralReporter.shared.suggest("   ", section: "server"); XCTFail("Debe fallar") }
         catch { XCTAssertEqual(error as? AstralError, .empty) }

@@ -1,7 +1,7 @@
 const nodeFs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const MAX_STACK = 16 * 1024, MAX_LOG = 20, MAX_QUEUE = 200, MAX_SESSION = 20, MAX_TEXT = 4000;
+const MAX_STACK = 16 * 1024, MAX_LOG = 20, MAX_QUEUE = 200, MAX_SESSION = 20, MAX_PER_KEY = 3, MAX_TEXT = 4000;
 const TTL = 7 * 864e5, MIN_GAP = 60e3, BASE_WAIT = 15e3, MAX_WAIT = 30 * 60e3, TIMEOUT = 5000, PURGE_EVERY = 36e5;
 const at = value => typeof value === 'function' ? value() : value;
 // Name plus first frame without numbers or ids, so variable data does not defeat the dedupe.
@@ -39,8 +39,9 @@ function createReporter({dir, tokenFile, enabled, fetch, safe, info, endpoint = 
       if (!enabled() || session >= MAX_SESSION) return false;
       const name = String(error?.name || 'Error'), message = String(error?.message ?? error ?? '').slice(0, 2000), stack = String(error?.stack || '').slice(0, MAX_STACK);
       const key = fingerprint(name, stack, message), t = now();
-      if (t - (seen.get(key) ?? -Infinity) < MIN_GAP) return false;
-      seen.set(key, t); if (seen.size > 50) seen.delete(seen.keys().next().value);
+      const prev = seen.get(key);
+      if (prev && (prev.n >= MAX_PER_KEY || t - prev.t < MIN_GAP)) return false;
+      seen.set(key, {t, n:(prev?.n ?? 0) + 1}); if (seen.size > 50) seen.delete(seen.keys().next().value);
       if (!enqueue({kind, title:`${name}: ${message}`.slice(0, 200), message, stack, ...extra})) return false;
       session++; return true;
     } catch { return false; }

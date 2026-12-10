@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md": {
-    "mtime": 1796943671.305861,
-    "seen": 1796943704.720605,
-    "ast_hash": "bd203bb42d2040b18ffeac4f6101d123",
+    "mtime": 1796943704.969128,
+    "seen": 1796943767.258023,
+    "ast_hash": "e2735698b71992eabcfc3fe476cd1381",
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/proposal.md": {
@@ -648,15 +648,15 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md": {
-    "mtime": 1796943671.3065455,
-    "seen": 1796943704.720607,
+    "mtime": 1796943704.969448,
+    "seen": 1796943767.258024,
     "ast_hash": "9a71a374c070fe828cc5cc5736e6690e",
     "semantic_hash": ""
   },
   "desktop/astral.cjs": {
-    "mtime": 1796943427.7363305,
-    "seen": 1796943577.392009,
-    "ast_hash": "df8c46114ae4264d7b1c556ae81c981d",
+    "mtime": 1796943747.5837457,
+    "seen": 1796943767.257966,
+    "ast_hash": "2490191687b6c1a091af50eaa5922c78",
     "semantic_hash": ""
   },
   "desktop/test/astral.test.cjs": {
@@ -666,15 +666,15 @@
     "semantic_hash": ""
   },
   "ios/Wave/AstralReporter.swift": {
-    "mtime": 1796943508.8966026,
-    "seen": 1796943577.39203,
-    "ast_hash": "ac07405d2484067f5bad253bb2f1c0f9",
+    "mtime": 1796943743.774367,
+    "seen": 1796943767.257985,
+    "ast_hash": "466f1fe74eb556b389b6c47ea579fbba",
     "semantic_hash": ""
   },
   "ios/WaveTests/AstralReporterTests.swift": {
-    "mtime": 1796943527.925179,
-    "seen": 1796943577.392045,
-    "ast_hash": "a6a523d83bd1b88c9466f69ed5105e59",
+    "mtime": 1796943745.1883435,
+    "seen": 1796943767.2580009,
+    "ast_hash": "3c8fb4c80bd47464f0b9bea9342ff5f3",
     "semantic_hash": ""
   },
   "desktop/package-lock.json": {

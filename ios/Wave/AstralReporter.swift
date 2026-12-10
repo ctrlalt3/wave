@@ -10,12 +10,12 @@ final class AstralReporter: @unchecked Sendable {
     static let enabledKey = "wave.astral.enabled"
     static let app = "Wave iOS"
     private static let endpoint = "http://127.0.0.1:47821"
-    private static let maxStack = 16 * 1024, maxLog = 20, maxSession = 20, maxText = 4000
+    private static let maxStack = 16 * 1024, maxLog = 20, maxSession = 20, maxPerKey = 3, maxText = 4000
     private static let minGap: TimeInterval = 60, ttl: TimeInterval = 7 * 86400, purgeEvery: TimeInterval = 3600
     private static let baseWait: TimeInterval = 15, maxWait: TimeInterval = 30 * 60
 
     private let lock = NSLock()
-    private var seen: [String: Date] = [:]
+    private var seen: [String: (at: Date, count: Int)] = [:]
     private var lines: [String] = []
     private var session = 0, failures = 0
     private var count: Int?
@@ -84,7 +84,8 @@ final class AstralReporter: @unchecked Sendable {
 
     /// Name plus first frame without numbers or addresses, so variable data does not defeat the dedupe.
     static func fingerprint(_ name: String, _ stack: String) -> String {
-        let frame = stack.split(separator: "\n").first.map(String.init) ?? ""
+        let frames = stack.split(separator: "\n")
+        let frame = String(frames.first { !$0.contains("AstralReporter") } ?? frames.first ?? "")
         let clean = frame.replacingOccurrences(of: "0x[0-9a-fA-F]+", with: "#", options: .regularExpression)
             .replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
         return String("\(name)|\(clean)".prefix(300))
@@ -92,9 +93,10 @@ final class AstralReporter: @unchecked Sendable {
     private func allow(key: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
         let now = Date()
-        if session >= Self.maxSession || now.timeIntervalSince(seen[key] ?? .distantPast) < Self.minGap { return false }
-        seen[key] = now
-        if seen.count > 50, let oldest = seen.min(by: { $0.value < $1.value })?.key { seen[oldest] = nil }
+        let previous = seen[key]
+        if session >= Self.maxSession || (previous?.count ?? 0) >= Self.maxPerKey || now.timeIntervalSince(previous?.at ?? .distantPast) < Self.minGap { return false }
+        seen[key] = (now, (previous?.count ?? 0) + 1)
+        if seen.count > 50, let oldest = seen.min(by: { $0.value.at < $1.value.at })?.key { seen[oldest] = nil }
         return true
     }
     private func currentLog() -> [String] { lock.lock(); defer { lock.unlock() }; return lines }
@@ -143,7 +145,10 @@ final class AstralReporter: @unchecked Sendable {
         let wait = delay ?? min(Self.baseWait * pow(2, Double(min(failures, 10))), Self.maxWait)
         timer = Task.detached(priority: .utility) { [self] in
             try? await Task.sleep(for: .seconds(wait))
-            if !Task.isCancelled { await flush() }
+            guard !Task.isCancelled else { return }
+            // Detach first: flush() cancels `timer`, and that must not be this task.
+            lock.lock(); timer = nil; lock.unlock()
+            await flush()
         }
     }
 
