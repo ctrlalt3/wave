@@ -1,0 +1,662 @@
+{
+  ".github/workflows/ios-build.yml": {
+    "mtime": 1796941595.3518105,
+    "seen": 1796941671.10404,
+    "ast_hash": "ff6fc90dee18fe6d069eab7366747134",
+    "semantic_hash": ""
+  },
+  "app-staging.py": {
+    "mtime": 1796941595.3521285,
+    "seen": 1796941671.104043,
+    "ast_hash": "8d13ec9b7951f714851beafb1081bb4e",
+    "semantic_hash": ""
+  },
+  "app.py": {
+    "mtime": 1796941595.3522577,
+    "seen": 1796941671.1040452,
+    "ast_hash": "c2629bc095cb1ea7b98307ea7c357d08",
+    "semantic_hash": ""
+  },
+  "cloud_api.py": {
+    "mtime": 1796941595.352405,
+    "seen": 1796941671.104046,
+    "ast_hash": "d4205b4474c4f43cd0a197e4272138ef",
+    "semantic_hash": ""
+  },
+  "desktop/audio-response.cjs": {
+    "mtime": 1796941595.3526511,
+    "seen": 1796941671.104047,
+    "ast_hash": "537fdc804685a53a2d1e06e35ac29761",
+    "semantic_hash": ""
+  },
+  "desktop/cloud-client.cjs": {
+    "mtime": 1796941595.3537219,
+    "seen": 1796941671.104047,
+    "ast_hash": "888bc84e0a916f6b7e01d7c75dd8c5c3",
+    "semantic_hash": ""
+  },
+  "desktop/library.cjs": {
+    "mtime": 1796941595.3537986,
+    "seen": 1796941671.104048,
+    "ast_hash": "68d9567678005940ffe3c27449252daa",
+    "semantic_hash": ""
+  },
+  "desktop/main.cjs": {
+    "mtime": 1796941595.3539197,
+    "seen": 1796941671.104048,
+    "ast_hash": "d7b23661e6f0b42c41ee7d0d266eea6d",
+    "semantic_hash": ""
+  },
+  "desktop/package.json": {
+    "mtime": 1796941595.354217,
+    "seen": 1796941671.104049,
+    "ast_hash": "474aaa196a098cf6470aca632f939b0f",
+    "semantic_hash": ""
+  },
+  "desktop/preload.cjs": {
+    "mtime": 1796941595.3542757,
+    "seen": 1796941671.104049,
+    "ast_hash": "ddc2bc66f212956ab5c240dcdf342008",
+    "semantic_hash": ""
+  },
+  "desktop/scripts/package-mac.cjs": {
+    "mtime": 1796941595.354378,
+    "seen": 1796941671.10405,
+    "ast_hash": "ef9af998db973250fc1c7155a4903bfe",
+    "semantic_hash": ""
+  },
+  "desktop/scripts/sign-mac.cjs": {
+    "mtime": 1796941595.3544526,
+    "seen": 1796941671.1040509,
+    "ast_hash": "12aeeff1ed3550aa8e9f18c08578dbc3",
+    "semantic_hash": ""
+  },
+  "desktop/scripts/verify-mac.py": {
+    "mtime": 1796941595.3545318,
+    "seen": 1796941671.1040509,
+    "ast_hash": "3c357516aec7bf76341550c7cb7563e8",
+    "semantic_hash": ""
+  },
+  "desktop/server-client.cjs": {
+    "mtime": 1796941595.354607,
+    "seen": 1796941671.104052,
+    "ast_hash": "2260e565f68f5776408735a15c760217",
+    "semantic_hash": ""
+  },
+  "desktop/test/audio-response.test.cjs": {
+    "mtime": 1796941595.3549466,
+    "seen": 1796941671.104052,
+    "ast_hash": "0b1cdd3d6d9587cda1ad84b6d24e66e1",
+    "semantic_hash": ""
+  },
+  "desktop/test/cloud-client.test.cjs": {
+    "mtime": 1796941595.3550215,
+    "seen": 1796941671.104053,
+    "ast_hash": "225100531bb5f90b1b02b99b955d0ce4",
+    "semantic_hash": ""
+  },
+  "desktop/test/cloud-integration.cjs": {
+    "mtime": 1796941595.355103,
+    "seen": 1796941671.104053,
+    "ast_hash": "b861ee74d7d73950b6d83aaf2fe4d08c",
+    "semantic_hash": ""
+  },
+  "desktop/test/library.test.cjs": {
+    "mtime": 1796941595.3551767,
+    "seen": 1796941671.104054,
+    "ast_hash": "f081cdedc3f146fa0035720ad27fe5f1",
+    "semantic_hash": ""
+  },
+  "desktop/test/organization.test.cjs": {
+    "mtime": 1796941595.355253,
+    "seen": 1796941671.104054,
+    "ast_hash": "749a62b994fa6ad824697a09d1a15d6a",
+    "semantic_hash": ""
+  },
+  "desktop/test/server-client.test.cjs": {
+    "mtime": 1796941595.3553295,
+    "seen": 1796941671.104055,
+    "ast_hash": "5067d5e89a86f3eb1111beda62c1e810",
+    "semantic_hash": ""
+  },
+  "desktop/test/smoke.cjs": {
+    "mtime": 1796941595.3554347,
+    "seen": 1796941671.104055,
+    "ast_hash": "53df666440e3a80f10d8f8afab9c727e",
+    "semantic_hash": ""
+  },
+  "desktop/test/test_desktop_api.py": {
+    "mtime": 1796941595.3555229,
+    "seen": 1796941671.1040561,
+    "ast_hash": "754eb1dbd44bdc62e4ae8e91c32a25eb",
+    "semantic_hash": ""
+  },
+  "desktop/ui/app.js": {
+    "mtime": 1796941595.3557112,
+    "seen": 1796941671.1040561,
+    "ast_hash": "b72cbd6221c383043c1f6a4fdd70c756",
+    "semantic_hash": ""
+  },
+  "desktop/ui/motion.js": {
+    "mtime": 1796941595.3559308,
+    "seen": 1796941671.104057,
+    "ast_hash": "7288696287f51aa6b6a4c01d804cda84",
+    "semantic_hash": ""
+  },
+  "desktop/ui/navigation.js": {
+    "mtime": 1796941595.356009,
+    "seen": 1796941671.104058,
+    "ast_hash": "f9b9b16a4a3a9abb512330cf036cd60b",
+    "semantic_hash": ""
+  },
+  "desktop/ui/player.js": {
+    "mtime": 1796941595.3561077,
+    "seen": 1796941671.104058,
+    "ast_hash": "303fadb77dd10c9634efac5a6cf1183a",
+    "semantic_hash": ""
+  },
+  "desktop/ui/style.css": {
+    "mtime": 1796941595.3562043,
+    "seen": 1796941671.104059,
+    "ast_hash": "6fb2398abcf5d58bac518a32cdd75cf3",
+    "semantic_hash": ""
+  },
+  "desktop_api.py": {
+    "mtime": 1796941595.3562932,
+    "seen": 1796941671.104059,
+    "ast_hash": "015e2f91b6e5749e0023fa6938320ebc",
+    "semantic_hash": ""
+  },
+  "ios/Shared/WavePlaybackIntent.swift": {
+    "mtime": 1796941595.3566678,
+    "seen": 1796941671.10406,
+    "ast_hash": "0bb574b16941dd47b6c6f4be18ff3c04",
+    "semantic_hash": ""
+  },
+  "ios/Shared/WaveWidgetBrowser.swift": {
+    "mtime": 1796941595.3567502,
+    "seen": 1796941671.10406,
+    "ast_hash": "8e70449e119ad47760d4b2903cab63e6",
+    "semantic_hash": ""
+  },
+  "ios/Shared/WaveWidgetState.swift": {
+    "mtime": 1796941595.3568234,
+    "seen": 1796941671.104061,
+    "ast_hash": "d60906644cd104900864de50a8e3f5cd",
+    "semantic_hash": ""
+  },
+  "ios/Wave/AdaptiveLayout.swift": {
+    "mtime": 1796941595.3576028,
+    "seen": 1796941671.104063,
+    "ast_hash": "49ce2f3441662450aa77bcb4322e4f79",
+    "semantic_hash": ""
+  },
+  "ios/Wave/CloudLibrary.swift": {
+    "mtime": 1796941595.3577576,
+    "seen": 1796941671.104063,
+    "ast_hash": "0ea0a44fe106ce4a5c0517fe4548018d",
+    "semantic_hash": ""
+  },
+  "ios/Wave/DeviceMusicLibrary.swift": {
+    "mtime": 1796941595.3579876,
+    "seen": 1796941671.104064,
+    "ast_hash": "4bc52aceac40ff0b75893d8a1679f36d",
+    "semantic_hash": ""
+  },
+  "ios/Wave/DiscoverView.swift": {
+    "mtime": 1796941595.358633,
+    "seen": 1796941671.104064,
+    "ast_hash": "ecc0f55a6a190d98c654d086e4533a49",
+    "semantic_hash": ""
+  },
+  "ios/Wave/DockActivity.swift": {
+    "mtime": 1796941595.3587072,
+    "seen": 1796941671.104065,
+    "ast_hash": "0afb1dba081fec88ff311a35a7c0e1e8",
+    "semantic_hash": ""
+  },
+  "ios/Wave/LibraryComponents.swift": {
+    "mtime": 1796941595.3587887,
+    "seen": 1796941671.104065,
+    "ast_hash": "8f1db95a7e842cff8c7b2b3919747ddd",
+    "semantic_hash": ""
+  },
+  "ios/Wave/LibraryPreferences.swift": {
+    "mtime": 1796941595.3588858,
+    "seen": 1796941671.1040661,
+    "ast_hash": "ebc6f86199e2ea59bbc9a62cb935520e",
+    "semantic_hash": ""
+  },
+  "ios/Wave/LocalFolderBrowser.swift": {
+    "mtime": 1796941595.3589633,
+    "seen": 1796941671.1040661,
+    "ast_hash": "8493146db1c7fbb90ee7fb712677ed00",
+    "semantic_hash": ""
+  },
+  "ios/Wave/LocalLibrary.swift": {
+    "mtime": 1796941595.3590753,
+    "seen": 1796941671.104067,
+    "ast_hash": "9cbed388ade8da00a99154a99a97cc40",
+    "semantic_hash": ""
+  },
+  "ios/Wave/PlaybackSeekBar.swift": {
+    "mtime": 1796941595.359154,
+    "seen": 1796941671.104067,
+    "ast_hash": "e92fb297b98d6a54c11aa931caa8aacf",
+    "semantic_hash": ""
+  },
+  "ios/Wave/PlayerViews.swift": {
+    "mtime": 1796941595.3592489,
+    "seen": 1796941671.104068,
+    "ast_hash": "f44c82c4cd2ace1d656fa21c1e88993e",
+    "semantic_hash": ""
+  },
+  "ios/Wave/PlaylistLibraryView.swift": {
+    "mtime": 1796941595.3593326,
+    "seen": 1796941671.104068,
+    "ast_hash": "5a5d8df0fd2278d33410cdd2eb3078fc",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveAPI.swift": {
+    "mtime": 1796941595.3596795,
+    "seen": 1796941671.10407,
+    "ast_hash": "158305e8fd1427afc4607391e5b19899",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveApp.swift": {
+    "mtime": 1796941595.3597898,
+    "seen": 1796941671.104071,
+    "ast_hash": "29cef36d9565c9120549d834a425077e",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveDockLibraryView.swift": {
+    "mtime": 1796941595.3599613,
+    "seen": 1796941671.104071,
+    "ast_hash": "9ba2100a906fd64b2b00359fb0227476",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveDockView.swift": {
+    "mtime": 1796941595.360076,
+    "seen": 1796941671.1040719,
+    "ast_hash": "bd5b37bc961b4881ca4a00ee71135989",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveNavigation.swift": {
+    "mtime": 1796941595.3601975,
+    "seen": 1796941671.1040719,
+    "ast_hash": "7be9931a77e2ae10891eace0ae0ba1a1",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WavePlayer.swift": {
+    "mtime": 1796941595.3603323,
+    "seen": 1796941671.104073,
+    "ast_hash": "07a2ab20366cd9a7caf65d39ad45ed14",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveTabReselectionObserver.swift": {
+    "mtime": 1796941595.3604343,
+    "seen": 1796941671.104073,
+    "ast_hash": "c85a5b1b63497e29a6aa45011d73cd03",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveTheme.swift": {
+    "mtime": 1796941595.3605328,
+    "seen": 1796941671.104074,
+    "ast_hash": "1ef96f5f28a8bed0ab2b26c5eef2d767",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WaveformView.swift": {
+    "mtime": 1796941595.360636,
+    "seen": 1796941671.104074,
+    "ast_hash": "7cb4cc03317a48989f27af9eb8d4df99",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WidgetLibraryIntegration.swift": {
+    "mtime": 1796941595.3607032,
+    "seen": 1796941671.104075,
+    "ast_hash": "a9db432d3f3db40ab08d2643963573d8",
+    "semantic_hash": ""
+  },
+  "ios/Wave/WidgetPlayback.swift": {
+    "mtime": 1796941595.3607957,
+    "seen": 1796941671.104075,
+    "ast_hash": "3ee4edaf9f351c8dc81862ac9acc5339",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/AdaptiveLayoutTests.swift": {
+    "mtime": 1796941595.3609242,
+    "seen": 1796941671.1040761,
+    "ast_hash": "99ffb2016ee8a6d44702e73701e9fbe5",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/DiscoverTests.swift": {
+    "mtime": 1796941595.3610146,
+    "seen": 1796941671.104077,
+    "ast_hash": "f527c9a43f9203d783570aa64ac34a75",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/LibraryPreferencesTests.swift": {
+    "mtime": 1796941595.3611107,
+    "seen": 1796941671.104077,
+    "ast_hash": "7e11dfa2cf468dfa84404832c70002b4",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/LocalLibraryTests.swift": {
+    "mtime": 1796941595.3611968,
+    "seen": 1796941671.104078,
+    "ast_hash": "137fad4521c6e3a3774494dcb47589e1",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/PlaybackResponsivenessTests.swift": {
+    "mtime": 1796941595.3612738,
+    "seen": 1796941671.104078,
+    "ast_hash": "a5a3186b0e7b52bf6f4affd0a1978332",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/PlaybackSeekBarTests.swift": {
+    "mtime": 1796941595.36135,
+    "seen": 1796941671.104079,
+    "ast_hash": "d1a7f1620d058a92db03fce6741265af",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/WaveAPITests.swift": {
+    "mtime": 1796941595.3688538,
+    "seen": 1796941671.10408,
+    "ast_hash": "65c1a6991fcb885cd85aaa3ec3d522b6",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/WaveformTests.swift": {
+    "mtime": 1796941595.3689492,
+    "seen": 1796941671.104081,
+    "ast_hash": "b8dc0c5e51be11b2c681f2d99d65c0ce",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/WidgetBrowserTests.swift": {
+    "mtime": 1796941595.3690376,
+    "seen": 1796941671.104081,
+    "ast_hash": "93e81983f2b57a4cdc055e6ba173b385",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/WidgetStateTests.swift": {
+    "mtime": 1796941595.3691046,
+    "seen": 1796941671.1040819,
+    "ast_hash": "734fa4203b3118ce9117f8912c98ac61",
+    "semantic_hash": ""
+  },
+  "ios/WaveWidgets/WaveWidgetBrowserViews.swift": {
+    "mtime": 1796941595.3694909,
+    "seen": 1796941671.104083,
+    "ast_hash": "4ffad4d8cd95b4aa427fecb71e0cd795",
+    "semantic_hash": ""
+  },
+  "ios/WaveWidgets/WaveWidgets.swift": {
+    "mtime": 1796941595.3696303,
+    "seen": 1796941671.104083,
+    "ast_hash": "7c1df497e0f5c3f5e57e54fdb41d9fa0",
+    "semantic_hash": ""
+  },
+  "ios/project.yml": {
+    "mtime": 1796941595.3696897,
+    "seen": 1796941671.104084,
+    "ast_hash": "95ad2f806bc57fc4c22c1146abe724ec",
+    "semantic_hash": ""
+  },
+  "ios/scripts/generate-project.py": {
+    "mtime": 1796941595.3698368,
+    "seen": 1796941671.104084,
+    "ast_hash": "efabbfece742d753b0546d90520ee2d3",
+    "semantic_hash": ""
+  },
+  "ios/scripts/package-release.py": {
+    "mtime": 1796941595.3699033,
+    "seen": 1796941671.104085,
+    "ast_hash": "71fa6f2cf277862639f9938557f94ec5",
+    "semantic_hash": ""
+  },
+  "ios/scripts/test-project.py": {
+    "mtime": 1796941595.369978,
+    "seen": 1796941671.104085,
+    "ast_hash": "c960024944b26285889388948cdc2aef",
+    "semantic_hash": ""
+  },
+  "ios/scripts/test-xcode-gate.py": {
+    "mtime": 1796941595.3700383,
+    "seen": 1796941671.104086,
+    "ast_hash": "aae9f371ef0158d2fc5b577e1fc2e4d3",
+    "semantic_hash": ""
+  },
+  "ios/scripts/validate-xcode.py": {
+    "mtime": 1796941595.3701057,
+    "seen": 1796941671.104087,
+    "ast_hash": "ea543c7f79f0032fb70ef346108ceba3",
+    "semantic_hash": ""
+  },
+  "ios/scripts/xcode_validation.py": {
+    "mtime": 1796941595.3701713,
+    "seen": 1796941671.104087,
+    "ast_hash": "2eef3e145e58321e0d1b7ccb155ac81b",
+    "semantic_hash": ""
+  },
+  "keepalive.sh": {
+    "mtime": 1796941595.3702364,
+    "seen": 1796941671.104088,
+    "ast_hash": "ebb52c1b4e7aabe3496c0080edf78f97",
+    "semantic_hash": ""
+  },
+  "playlists/Tulopetas/23.json": {
+    "mtime": 1796941595.3703685,
+    "seen": 1796941671.104088,
+    "ast_hash": "4f9e2aa96a8857b11e6731793fef6636",
+    "semantic_hash": ""
+  },
+  "playlists/Tulopetas/techno-mix.json": {
+    "mtime": 1796941595.3704488,
+    "seen": 1796941671.104089,
+    "ast_hash": "b0de1038e206c0bdbc19744b078e9aca",
+    "semantic_hash": ""
+  },
+  "preprocess.sh": {
+    "mtime": 1796941595.3705304,
+    "seen": 1796941671.104089,
+    "ast_hash": "e934a6dc12e983b928acab39b844029f",
+    "semantic_hash": ""
+  },
+  "specs/research/verify_providers.py": {
+    "mtime": 1796941595.371241,
+    "seen": 1796941671.1040902,
+    "ast_hash": "7a80898c042a01085d80fa272abdacdc",
+    "semantic_hash": ""
+  },
+  "static/components/auth-modal.js": {
+    "mtime": 1796941595.3721747,
+    "seen": 1796941671.104091,
+    "ast_hash": "df6e64dbc854ae428b69475f836e6150",
+    "semantic_hash": ""
+  },
+  "static/components/user-menu.js": {
+    "mtime": 1796941595.3723054,
+    "seen": 1796941671.104091,
+    "ast_hash": "475abc5e0ee7e792ba77b7d240c28d89",
+    "semantic_hash": ""
+  },
+  "static/css/style.css": {
+    "mtime": 1796941595.3725505,
+    "seen": 1796941671.104092,
+    "ast_hash": "8a773b01db0ac37daf22ae5660923cb4",
+    "semantic_hash": ""
+  },
+  "static/js/script.js": {
+    "mtime": 1796941595.373001,
+    "seen": 1796941671.104092,
+    "ast_hash": "9b060517418784ca4023777ef5380d95",
+    "semantic_hash": ""
+  },
+  "static/token-manager.js": {
+    "mtime": 1796941595.3735983,
+    "seen": 1796941671.1040928,
+    "ast_hash": "9cec0b0a8c70a340e778b62ffa10cbb6",
+    "semantic_hash": ""
+  },
+  "tests/test_cloud_api.py": {
+    "mtime": 1796941595.3742268,
+    "seen": 1796941671.1040928,
+    "ast_hash": "01a8c77751e4f8cf164312f0602321f9",
+    "semantic_hash": ""
+  },
+  "tests/test_like_endpoint.py": {
+    "mtime": 1796941595.3743448,
+    "seen": 1796941671.104094,
+    "ast_hash": "41dd327896bf4d982a57f02a7ead84ba",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796941595.3520234,
+    "seen": 1796941671.104094,
+    "ast_hash": "6a76f702b2ec01fb9ec7757e5a5d26d1",
+    "semantic_hash": ""
+  },
+  "desktop/README.md": {
+    "mtime": 1796941595.3525832,
+    "seen": 1796941671.104095,
+    "ast_hash": "f24640b4f7e030decb8e8b90d791001f",
+    "semantic_hash": ""
+  },
+  "desktop/ui/index.html": {
+    "mtime": 1796941595.355855,
+    "seen": 1796941671.104095,
+    "ast_hash": "214f64f6b9989a28f77cfb51a1a4b01b",
+    "semantic_hash": ""
+  },
+  "ios/README.md": {
+    "mtime": 1796941595.3565638,
+    "seen": 1796941671.104096,
+    "ast_hash": "333f06322e6bab432a96c9a237f6d72e",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1796941595.3705938,
+    "seen": 1796941671.104099,
+    "ast_hash": "797717ef342114e99473d20c763f3b04",
+    "semantic_hash": ""
+  },
+  "specs/README.md": {
+    "mtime": 1796941595.37069,
+    "seen": 1796941671.104099,
+    "ast_hash": "8b8e201d31a87d94bf7d502f36b540a7",
+    "semantic_hash": ""
+  },
+  "specs/design/wave-redesign.md": {
+    "mtime": 1796941595.3707964,
+    "seen": 1796941671.1041,
+    "ast_hash": "2487f1c4bfe52a59d16cd87e90f61094",
+    "semantic_hash": ""
+  },
+  "specs/feature/sounddrop-playlist-sync.md": {
+    "mtime": 1796941595.3709102,
+    "seen": 1796941671.1041,
+    "ast_hash": "eed2f0a1db067b6946ff7aaf0538fad8",
+    "semantic_hash": ""
+  },
+  "specs/feature/spotify-and-share-links.md": {
+    "mtime": 1796941595.3710322,
+    "seen": 1796941671.1041012,
+    "ast_hash": "47ec67a062ea0646037935e00df9f5b0",
+    "semantic_hash": ""
+  },
+  "specs/research/spotify-viability-findings.md": {
+    "mtime": 1796941595.3711486,
+    "seen": 1796941671.1041012,
+    "ast_hash": "c02ebc87e21fa6411ec4fa5d4fe6071b",
+    "semantic_hash": ""
+  },
+  "static-staging/index.html": {
+    "mtime": 1796941595.3718266,
+    "seen": 1796941671.104102,
+    "ast_hash": "806f74679ccfaf3da83228dd8ef4a8d8",
+    "semantic_hash": ""
+  },
+  "static/index.html": {
+    "mtime": 1796941595.3728645,
+    "seen": 1796941671.1041028,
+    "ast_hash": "816fda703a2057931b0615fe33a2a5da",
+    "semantic_hash": ""
+  },
+  "static/music-player.html": {
+    "mtime": 1796941595.373133,
+    "seen": 1796941671.1041028,
+    "ast_hash": "84641fb166d3e9ee837314ff99b55288",
+    "semantic_hash": ""
+  },
+  "static/music-player2.html": {
+    "mtime": 1796941595.373403,
+    "seen": 1796941671.104104,
+    "ast_hash": "4c78be7bdc5e8e5d4eb27549c74ebede",
+    "semantic_hash": ""
+  },
+  "static/soundrop.html": {
+    "mtime": 1796941595.3735335,
+    "seen": 1796941671.104104,
+    "ast_hash": "82e5ea4b182a11bf721ffa1fcd53e9b5",
+    "semantic_hash": ""
+  },
+  "static/wave-player.html": {
+    "mtime": 1796941595.3739607,
+    "seen": 1796941671.104105,
+    "ast_hash": "84c37886f863e064dbf909b45cb8b04d",
+    "semantic_hash": ""
+  },
+  "ios/Shared/WidgetExplorerLayout.swift": {
+    "mtime": 1796941595.3568826,
+    "seen": 1796941671.1040618,
+    "ast_hash": "cb6333a2b6006760955678556ba4f68a",
+    "semantic_hash": ""
+  },
+  "ios/Wave/ScrollChrome.swift": {
+    "mtime": 1796941595.35942,
+    "seen": 1796941671.1040692,
+    "ast_hash": "56fed5f2fd8b8b25dd60aa186b7c3e59",
+    "semantic_hash": ""
+  },
+  "ios/Wave/SpotifyView.swift": {
+    "mtime": 1796941595.3595195,
+    "seen": 1796941671.1040692,
+    "ast_hash": "a41ca79f31af165d8a3da037edf991f7",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/ScrollAndIdleTests.swift": {
+    "mtime": 1796941595.3614264,
+    "seen": 1796941671.104079,
+    "ast_hash": "cc9604d7b42b2cc6e12197199e3a84a4",
+    "semantic_hash": ""
+  },
+  "ios/WaveWidgets/WaveFolderExplorerView.swift": {
+    "mtime": 1796941595.3694103,
+    "seen": 1796941671.1040819,
+    "ast_hash": "52325a514ffaadeaa4e8bbb0910ac00a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md": {
+    "mtime": 1796941670.7117298,
+    "seen": 1796941671.1040971,
+    "ast_hash": "9e1dc4fe979d7ecce6f812f6364055e1",
+    "semantic_hash": ""
+  },
+  "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/proposal.md": {
+    "mtime": 1796941595.6842015,
+    "seen": 1796941671.1040971,
+    "ast_hash": "817b236ad646a55a8be5b2c6f2f6a3e8",
+    "semantic_hash": ""
+  },
+  "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md": {
+    "mtime": 1796941670.7120786,
+    "seen": 1796941671.104098,
+    "ast_hash": "87fdd45c8c7aff2784dfc50bdd51df00",
+    "semantic_hash": ""
+  },
+  "desktop/package-lock.json": {
+    "mtime": 1796941595.3541427,
+    "seen": 1796941671.104106,
+    "ast_hash": "e69910935540ab9b94faecfde1e07613",
+    "semantic_hash": ""
+  }
+}
