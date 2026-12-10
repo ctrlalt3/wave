@@ -4,17 +4,17 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] ingest-contract.md AstralReporter
-- [ ] /v1/report
-- [ ] /v1/updates/ack
-- [ ] WaveSection
-- [ ] WaveSettingsView
-- [ ] contextBridge.exposeInMainWorld
-- [ ] handle('wave:
-- [ ] app.whenReady
-- [ ] register_cloud_api
-- [ ] project.yml sources Wave
-- [ ] test/smoke.cjs
+- [x] ingest-contract.md AstralReporter
+- [x] /v1/report
+- [x] /v1/updates/ack
+- [x] WaveSection
+- [x] WaveSettingsView
+- [x] contextBridge.exposeInMainWorld
+- [x] handle('wave:
+- [x] app.whenReady
+- [x] register_cloud_api
+- [x] project.yml sources Wave
+- [x] test/smoke.cjs
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
