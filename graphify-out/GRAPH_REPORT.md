@@ -1,17 +1,17 @@
 # Graph Report - 25800469  (2026-12-11)
 
 ## Corpus Check
-- 105 files · ~133,197 words
+- 105 files · ~133,354 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 4, .plist 2, .entitlements 2)
 
 ## Summary
-- 1932 nodes · 4405 edges · 111 communities (87 shown, 24 thin omitted)
-- Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 529 edges (avg confidence: 0.85)
+- 1933 nodes · 4408 edges · 110 communities (87 shown, 23 thin omitted)
+- Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 531 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fdc736b8`
+- Built from commit: `e6354730`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -58,10 +58,11 @@
 - WaveWidgetSnapshot
 - player.js
 - WavePlaybackSeekBar
-- AstralReporter.swift
+- .flush
 - String
 - SwiftUI
 - .snapshot
+- String
 - AstralError
 - WaveWidgetBrowseCommand
 - LocalLibraryStorage
@@ -86,7 +87,6 @@
 - main.cjs
 - WaveAccent
 - script.js
-- .record
 - ProjectTests
 - WaveAppearance
 - WaveWidgetExplorerLayout
@@ -152,7 +152,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (111 total, 24 thin omitted)
+## Communities (110 total, 23 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.09
@@ -231,8 +231,8 @@ Cohesion: 0.10
 Nodes (17): WaveMusicConsoleView, .body, .playerPane, WaveFolderExplorerWidget, .body, WaveLibraryWidget, .body, WaveMusicConsoleWidget (+9 more)
 
 ### Community 20 - "AstralReporter"
-Cohesion: 0.14
-Nodes (8): AstralReporter, .canSend, .directory, .enabled, .hasToken, .isSimulator, .maxQueue, .token
+Cohesion: 0.13
+Nodes (9): AstralReporter, .canSend, .directory, .enabled, .hasToken, .isSimulator, .maxQueue, .token (+1 more)
 
 ### Community 21 - "LibraryPreferencesStorage"
 Cohesion: 0.13
@@ -306,10 +306,6 @@ Nodes (6): drawWaveform(), loadWaveform(), renderSong(), seekTo(), timeLabel(), 
 Cohesion: 0.17
 Nodes (9): .body, WavePlaybackSeekBar, .body, .duration, .position, WaveSeekPosition, .body, WavePlaybackProgress (+1 more)
 
-### Community 42 - "AstralReporter.swift"
-Cohesion: 0.24
-Nodes (4): Report, AstralSuggestionView, .body, Security
-
 ### Community 43 - "String"
 Cohesion: 0.17
 Nodes (16): WaveWidgetBrowserItem, Kind, folder, song, WaveWidgetBrowserPage, .canGoBack, .title, ServerFolder (+8 more)
@@ -323,8 +319,8 @@ Cohesion: 0.32
 Nodes (3): WaveWidgetBrowserStorage, Failure, .errorDescription
 
 ### Community 47 - "AstralError"
-Cohesion: 0.29
-Nodes (6): AstralError, disabled, empty, .errorDescription, full, keychain
+Cohesion: 0.22
+Nodes (7): AstralError, disabled, empty, .errorDescription, full, keychain, Security
 
 ### Community 48 - "WaveWidgetBrowseCommand"
 Cohesion: 0.18
@@ -418,6 +414,10 @@ Nodes (9): WaveDockActivityObserver, ActivityGesture, Coordinator, ProbeView, Wa
 Cohesion: 0.18
 Nodes (8): App de iOS, App de macOS, Descarga desde SoundCloud, Estructura del repo, Instalación — Backend / Web, Producción (opcional), Versionado de iOS, 🎵 Wave
 
+### Community 79 - "AstralReporterTests"
+Cohesion: 0.29
+Nodes (3): AstralSuggestionView, .body, AstralReporterTests
+
 ### Community 81 - "3. UI — pestaña SoundDrop (`index.html:2291`)"
 Cohesion: 0.50
 Nodes (4): 3. UI — pestaña SoundDrop (`index.html:2291`), A. "Nueva playlist", B. "En tu biblioteca", Migracion one-shot
@@ -503,23 +503,23 @@ Cohesion: 0.16
 Nodes (17): _existing_playlist_folder(), _is_soundcloud_url(), run_scdl_playlist(), save_source(), _set_source(), start_playlist_download(), sync_playlist(), 2. Endpoints nuevos (+9 more)
 
 ## Knowledge Gaps
-- **119 isolated node(s):** `.duration`, `.elapsed`, `.errorDescription`, `.id`, `.id` (+114 more)
+- **119 isolated node(s):** `.duration`, `.elapsed`, `.errorDescription`, `.id`, `next` (+114 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 653 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Work` connect `WaveformCache` to `cloud_api.py`?**
-  _High betweenness centrality (0.174) - this node is a cross-community bridge._
+  _High betweenness centrality (0.167) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `WavePlayer` (e.g. with `.body()` and `.testProgressTicksDoNotInvalidateLibrariesObservingPlayer()`) actually correct?**
   _`WavePlayer` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `.duration`, `.elapsed`, `.errorDescription` to the rest of the system?**
   _119 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.08732394366197183 - nodes in this community are weakly interconnected._
-- **Why does `View` connect `View` to `ExpandedPlayer`, `WaveDockView`, `WaveAPI`, `WaveWidgetEntry`, `LibraryPreferences`, `WaveArtwork`, `DeviceSong`, `LocalLibrary`, `WavePlaybackSeekBar`, `AstralReporter.swift`, `SwiftUI`, `WaveWidgetBrowseCommand`, `Combine`, `PlaybackSong`, `WaveWidgetBrowserView`, `ServerFolderView`, `WaveDockLibraryView`, `LocalTracksView`, `WaveHome`, `TrackSort`, `LikeButton`, `AdaptiveLayout.swift`, `WaveHeartLabelStyle`?**
-  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Why does `View` connect `View` to `ExpandedPlayer`, `WaveDockView`, `WaveAPI`, `WaveWidgetEntry`, `LibraryPreferences`, `WaveArtwork`, `DeviceSong`, `LocalLibrary`, `WavePlaybackSeekBar`, `SwiftUI`, `WaveWidgetBrowseCommand`, `Combine`, `PlaybackSong`, `WaveWidgetBrowserView`, `ServerFolderView`, `WaveDockLibraryView`, `LocalTracksView`, `WaveHome`, `TrackSort`, `LikeButton`, `AdaptiveLayout.swift`, `AstralReporterTests`, `WaveHeartLabelStyle`?**
+  _High betweenness centrality (0.125) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `WaveAPI` (e.g. with `.body` and `.destination()`) actually correct?**
   _`WaveAPI` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **Should `WavePlayer` be split into smaller, more focused modules?**
