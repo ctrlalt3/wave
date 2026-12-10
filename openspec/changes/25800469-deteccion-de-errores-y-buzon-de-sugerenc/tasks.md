@@ -4,24 +4,26 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [x] ingest-contract.md AstralReporter
-- [x] /v1/report
-- [x] /v1/updates/ack
-- [x] WaveSection
-- [x] WaveSettingsView
-- [x] contextBridge.exposeInMainWorld
-- [x] handle('wave:
-- [x] app.whenReady
-- [x] register_cloud_api
-- [x] project.yml sources Wave
-- [x] test/smoke.cjs
+- [ ] _remote_authorized
+- [ ] REMOTE_TOKEN_FILE
+- [ ] function trusted(event)
+- [ ] DEFAULT_SERVER
+- [ ] configPath
+- [ ] app.whenReady
+- [ ] contextBridge.exposeInMainWorld
+- [ ] WaveSettingsView
+- [ ] enum WaveSection
+- [ ] @AppStorage("wave.server")
+- [ ] register_cloud_api(app, BASE_DIR
+- [ ] tests/test_cloud_api.py
+- [ ] proxy_set_header X-Real-IP
 
 ## 3. Crítica del plan
-- [x] Criticar el plan
+- [ ] Criticar el plan
 
 ## 4. Código
-- [ ] Resumen: no hay nada de telemetría en el código. No existen manejadores de errores, Keychain ni Logger.  iOS: nuevo AstralReporter con cola en disco y envío en segundo plano. Se arranca desde WaveApp (ios/Wave/WaveApp.swift). Los cierres se detectan con un marcador de sesión que se revisa en el siguiente arranque. La pantalla actual sale de WaveSection. El token va en el llavero e interruptor y buzón van en WaveSettingsView. Al arrancar se consulta /v1/updates, se avisa una vez y se confirma con ack. En el iPhone real 127.0.0.1 no llega al Mac: propongo que la cola se reenvíe a un endpoint nuevo del servidor de Wave (cloud_api.py) que el Mac reenvía a Astral.  Desktop: el proceso main (desktop/main.cjs) captura uncaughtException, unhandledRejection y render-process-gone. preload.cjs abre un canal IPC protegido con trusted() para los errores del renderer y el buzón. Token con safeStorage.  Pendiente: el contrato de Astral no está en local. No he marcado tasks.md porque el modo plan no deja editar.
-- [ ] Archivos: ios/Wave/WaveApp.swift, ios/project.yml, desktop/main.cjs, desktop/preload.cjs, desktop/ui/app.js, desktop/ui/navigation.js, desktop/ui/index.html, desktop/test/smoke.cjs, cloud_api.py, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md
+- [ ] Contrato leído (~/Documents/Orca/Astral/.../ingest-contract.md): /v1/updates y ack filtran por `app`. Topología: el Mac (desktop) es el único que habla con 127.0.0.1:47821, y el token de Astral se queda en safeStorage y nunca sale del Mac. Usamos dos app distintas, «Wave Desktop» y «Wave iOS», así el ack de una no borra el aviso de la otra. Relevo en un módulo nuevo, report_relay.py, registrado en app.py. Exige un token propio, RELAY_TOKEN, creado como REMOTE_TOKEN (app.py:942). Límites: cuerpo de 16 KB, tope de 200 informes, TTL de 7 días con purga, límite por IP (X-Real-IP) y bloqueo tras tokens erróneos. Ida: el iPhone, con su cola en disco, hace POST /api/relay/report. El main del desktop sondea cada 60 s si está activo, envía a /v1/report y borra lo enviado en el servidor. Vuelta: el desktop publica /v1/updates?app=Wave iOS. El iPhone avisa una vez y hace ack al relevo. El desktop reenvía ese ack. Desktop: uncaughtException, rejection, render-process-gone e IPC trusted(). Tests: pytest del relevo y smoke.cjs. No he marcado tasks.md porque el modo plan no deja.
+- [ ] Archivos: report_relay.py, app.py, tests/test_report_relay.py, ios/Wave/AstralReporter.swift, ios/Wave/WaveApp.swift, ios/project.yml, desktop/astral.cjs, desktop/main.cjs, desktop/preload.cjs, desktop/ui/app.js, desktop/ui/navigation.js, desktop/ui/index.html, desktop/test/smoke.cjs, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md
 
 ## 5. Revisión
 - [ ] Revisar los cambios
