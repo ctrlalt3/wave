@@ -39,6 +39,8 @@ struct WaveHome: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var section: WaveSection = .server
+    @State private var suggestionSection: WaveSection?
+    @State private var improvements = 0
     @State private var expanded = false
     @StateObject private var charging = WaveChargingMonitor()
     @AppStorage("wave.dock.automatic") private var automaticDock = true
@@ -55,7 +57,7 @@ struct WaveHome: View {
         GeometryReader { geometry in
             let measured = WaveAdaptiveLayout(size: geometry.size)
             HStack(spacing: 0) {
-                WaveSidebar(section: $section, expanded: $expanded, layout: measured) { manualDock = true }
+                WaveSidebar(section: $section, expanded: $expanded, layout: measured, openDock: { manualDock = true }, openSuggestion: { suggestionSection = section })
                     .frame(width: measured.sidebarWidth).clipped()
                     .accessibilityHidden(!measured.usesSidebar)
                 compactTabs.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,6 +84,14 @@ struct WaveHome: View {
             if WavePlaybackStorage.read() != nil { await player.restoreWidgetQueue() }
             player.publishWidgetLibrary(localCount: local.songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count)
             publishWidgetCatalog()
+        }
+        .task {
+            AstralReporter.shared.start()
+            improvements = await AstralReporter.shared.updates()
+        }
+        .sheet(item: $suggestionSection) { AstralSuggestionView(section: $0) }
+        .alert("Hay \(improvements) \(improvements == 1 ? "mejora nueva" : "mejoras nuevas")", isPresented: Binding(get: { improvements > 0 }, set: { if !$0 { improvements = 0 } })) {
+            Button("Aceptar") { Task { await AstralReporter.shared.ack() } }
         }
         .task(id: synchronizationServer) {
             while !Task.isCancelled {
@@ -519,10 +529,28 @@ struct WaveSettingsView: View {
     @AppStorage("wave.accent") private var accent = WaveAccent.system.rawValue
     @AppStorage("wave.liquidGlass") private var liquidGlass = true
     @AppStorage("wave.server") private var server = "https://tulopetas.duckdns.org/wave/"
+    @AppStorage(AstralReporter.enabledKey) private var astralEnabled = false
     @State private var draft = ""
     @State private var notice: String?
+    @State private var astralToken = ""
+    @State private var astralNotice: String?
     var body: some View {
         Form {
+            Section("Astral") {
+                #if !DEBUG
+                Toggle("Enviar errores y sugerencias", isOn: $astralEnabled)
+                #endif
+                SecureField(AstralReporter.hasToken ? "Token guardado en el llavero" : "Token de Astral", text: $astralToken).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button("Guardar token") {
+                    do { try AstralReporter.setToken(astralToken); astralToken = ""; astralNotice = "Token guardado." }
+                    catch { astralNotice = error.localizedDescription }
+                }
+                if let astralNotice { Text(astralNotice).font(.caption) }
+                Text("Solo el simulador llega a Astral. En un iPhone los informes se guardan en el dispositivo y no se envían.").font(.caption).foregroundStyle(WaveTheme.secondary)
+                #if DEBUG
+                Button("Provocar error de prueba") { AstralReporter.shared.record(AstralError.empty, section: WaveSection.settings.rawValue) }
+                #endif
+            }.listRowBackground(WaveTheme.surface)
             Section("Apariencia") {
                 Toggle("Liquid Glass y animación del reproductor", isOn: $liquidGlass)
                 Picker("Modo", selection: $appearance) { ForEach(WaveAppearance.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }

@@ -42,21 +42,21 @@
     "semantic_hash": ""
   },
   "desktop/main.cjs": {
-    "mtime": 1796941595.3539197,
-    "seen": 1796941671.104048,
-    "ast_hash": "d7b23661e6f0b42c41ee7d0d266eea6d",
+    "mtime": 1796943367.6966372,
+    "seen": 1796943577.392013,
+    "ast_hash": "1e7cffe3578ce491a859ba5f8b702d22",
     "semantic_hash": ""
   },
   "desktop/package.json": {
-    "mtime": 1796941595.354217,
-    "seen": 1796941671.104049,
-    "ast_hash": "474aaa196a098cf6470aca632f939b0f",
+    "mtime": 1796943370.2965317,
+    "seen": 1796943577.392013,
+    "ast_hash": "7184c1621dac7ae90abef2ea866fe081",
     "semantic_hash": ""
   },
   "desktop/preload.cjs": {
-    "mtime": 1796941595.3542757,
-    "seen": 1796941671.104049,
-    "ast_hash": "ddc2bc66f212956ab5c240dcdf342008",
+    "mtime": 1796943369.132578,
+    "seen": 1796943577.392014,
+    "ast_hash": "83dfb87d60054880595c93b0231bb30c",
     "semantic_hash": ""
   },
   "desktop/scripts/package-mac.cjs": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "desktop/ui/app.js": {
-    "mtime": 1796941595.3557112,
-    "seen": 1796941671.1040561,
-    "ast_hash": "b72cbd6221c383043c1f6a4fdd70c756",
+    "mtime": 1796943406.3662558,
+    "seen": 1796943577.392023,
+    "ast_hash": "61514d0cebd56722083f388668dd4ac8",
     "semantic_hash": ""
   },
   "desktop/ui/motion.js": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "ios/Wave/AdaptiveLayout.swift": {
-    "mtime": 1796941595.3576028,
-    "seen": 1796941671.104063,
-    "ast_hash": "49ce2f3441662450aa77bcb4322e4f79",
+    "mtime": 1796943521.3205802,
+    "seen": 1796943577.392029,
+    "ast_hash": "0a1981e341422f19e9ec267c39e8e7cc",
     "semantic_hash": ""
   },
   "ios/Wave/CloudLibrary.swift": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "ios/Wave/WaveApp.swift": {
-    "mtime": 1796941595.3597898,
-    "seen": 1796941671.104071,
-    "ast_hash": "29cef36d9565c9120549d834a425077e",
+    "mtime": 1796943524.897427,
+    "seen": 1796943577.3920379,
+    "ast_hash": "5d1046fc2567532fe5209bc7207edbf2",
     "semantic_hash": ""
   },
   "ios/Wave/WaveDockLibraryView.swift": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "desktop/ui/index.html": {
-    "mtime": 1796941595.355855,
-    "seen": 1796941671.104095,
-    "ast_hash": "214f64f6b9989a28f77cfb51a1a4b01b",
+    "mtime": 1796943379.4735692,
+    "seen": 1796943577.392067,
+    "ast_hash": "f2e4e0e3645f55dce0fe0e36e6bbedc1",
     "semantic_hash": ""
   },
   "ios/README.md": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md": {
-    "mtime": 1796942984.4814434,
-    "seen": 1796943009.974002,
-    "ast_hash": "268d584f32086362648e7e5fa9606472",
+    "mtime": 1796943566.581329,
+    "seen": 1796943577.3920681,
+    "ast_hash": "62e5b344ad5028df35e35a74261344e0",
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/proposal.md": {
@@ -648,9 +648,33 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md": {
-    "mtime": 1796942984.481741,
-    "seen": 1796943009.974004,
-    "ast_hash": "597fe9c4f973e4100fdb9ad444e13e2a",
+    "mtime": 1796943563.047218,
+    "seen": 1796943577.392069,
+    "ast_hash": "da6e938a4a687cc77ee43244930b8fec",
+    "semantic_hash": ""
+  },
+  "desktop/astral.cjs": {
+    "mtime": 1796943427.7363305,
+    "seen": 1796943577.392009,
+    "ast_hash": "df8c46114ae4264d7b1c556ae81c981d",
+    "semantic_hash": ""
+  },
+  "desktop/test/astral.test.cjs": {
+    "mtime": 1796943429.2056723,
+    "seen": 1796943577.392017,
+    "ast_hash": "7bd5fd5ec75c4a02df140852e34dc55d",
+    "semantic_hash": ""
+  },
+  "ios/Wave/AstralReporter.swift": {
+    "mtime": 1796943508.8966026,
+    "seen": 1796943577.39203,
+    "ast_hash": "ac07405d2484067f5bad253bb2f1c0f9",
+    "semantic_hash": ""
+  },
+  "ios/WaveTests/AstralReporterTests.swift": {
+    "mtime": 1796943527.925179,
+    "seen": 1796943577.392045,
+    "ast_hash": "a6a523d83bd1b88c9466f69ed5105e59",
     "semantic_hash": ""
   },
   "desktop/package-lock.json": {

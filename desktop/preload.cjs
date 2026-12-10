@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('wave',{
  serverFolders:invoke('server-folders'),serverTracks:invoke('server-tracks'),editState:invoke('edit-state'),played:invoke('played'),
  clipboardCommand:invoke('clipboard-command'),copy:invoke('copy'),removeTray:invoke('tray-remove'),paste:invoke('paste'),reveal:invoke('reveal'),
  spotifyStatus:invoke('spotify-status'),spotifySearch:invoke('spotify-search'),openSpotify:invoke('open-spotify'),
+ astralStatus:invoke('astral-status'),astralConfig:invoke('astral-config'),reportError:invoke('astral-report'),suggest:invoke('astral-suggest'),astralUpdates:invoke('astral-updates'),astralAck:invoke('astral-ack'),onSuggest:on('suggest-request'),
  onNavigate:on('navigate-request'),onSource:on('source-changed'),onTray:on('tray'),onRefresh:on('refresh-request'),onCopy:on('copy-request'),onPaste:on('paste-request'),onSelectAll:on('select-request')
 });

@@ -31,7 +31,8 @@
       "ui/**/*",
       "package.json",
       "server-client.cjs",
-      "cloud-client.cjs"
+      "cloud-client.cjs",
+      "astral.cjs"
     ],
     "directories": {
       "output": "dist"

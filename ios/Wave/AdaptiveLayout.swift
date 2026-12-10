@@ -49,6 +49,7 @@ struct WaveSidebar: View {
     @Binding var expanded: Bool
     let layout: WaveAdaptiveLayout
     let openDock: () -> Void
+    let openSuggestion: () -> Void
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
@@ -69,6 +70,12 @@ struct WaveSidebar: View {
                                 .labelStyle(SidebarLabelStyle(compact: layout.compactSidebar))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }.buttonStyle(.plain).accessibilityLabel("Abrir biblioteca En reposo")
+                        Button(action: openSuggestion) {
+                            Label("Sugerencia", systemImage: "bubble.left")
+                                .labelStyle(SidebarLabelStyle(compact: layout.compactSidebar))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }.buttonStyle(.plain).accessibilityLabel("Enviar sugerencia")
+                            .keyboardShortcut("u", modifiers: [.command, .shift])
                     }
                     if !layout.compactSidebar {
                         Text("WAVE · 0.12.0").font(.caption2.monospaced()).foregroundStyle(WaveTheme.secondary).padding(.top, 12)

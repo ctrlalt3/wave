@@ -246,6 +246,39 @@ window.wave.onCopy(copyCommand);window.wave.onPaste(pasteCommand);window.wave.on
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',()=>{if(playing)audio.play().catch(error=>notice(error));});navigator.mediaSession.setActionHandler('pause',()=>audio.pause());navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));}
 document.addEventListener('DOMContentLoaded',()=>{window.wave.state().then(state=>{rememberedFolder=state.folder;tray=state.tray;$('server-url').value=state.server;if(state.local.folder)adoptLocal(state.local);renderTray();sourceTransition=showSource(state.source);}).catch(error=>notice(error));},{once:true});
 
+// Astral: errors, suggestions box and finished improvements.
+const reported = new Map();
+function reportError(error) {
+  try {
+    const name = error?.name || 'Error', stack = String(error?.stack || ''), message = String(error?.message ?? error);
+    const frame = stack.split('\n').find(line => /^\s+at /.test(line)) || message;
+    const key = `${name}|${frame.replace(/\d+/g, '#')}`, now = Date.now();
+    if (now - (reported.get(key) ?? -Infinity) < 60000) return;
+    reported.set(key, now); if (reported.size > 50) reported.delete(reported.keys().next().value);
+    window.wave.reportError({name, message, stack}).catch(() => {});
+  } catch {}
+}
+window.addEventListener('error', event => reportError(event.error || event.message));
+window.addEventListener('unhandledrejection', event => reportError(event.reason));
+async function refreshAstral() { try { const state = await window.wave.astralStatus(); $('astral-enabled').checked = state.enabled; $('astral-token-state').textContent = state.hasToken ? 'Token guardado en este Mac.' : 'Sin token.'; } catch {} }
+$('astral-form').addEventListener('submit', async event => {
+  event.preventDefault(); notice('', '', 'settings-notice');
+  try { await window.wave.astralConfig({enabled: $('astral-enabled').checked, token: $('astral-token').value}); $('astral-token').value = ''; await refreshAstral(); notice('Guardado.', 'success', 'settings-notice'); }
+  catch (error) { notice(error, 'error', 'settings-notice'); }
+});
+let suggestSection = 'server';
+window.wave.onSuggest(section => { suggestSection = section; notice('', '', 'suggest-notice'); $('suggest-dialog').showModal(); $('suggest-text').focus(); });
+$('suggest-cancel').addEventListener('click', () => $('suggest-dialog').close());
+$('suggest-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  try { await window.wave.suggest($('suggest-text').value, suggestSection); $('suggest-text').value = ''; $('suggest-dialog').close(); notice('Sugerencia enviada o guardada para enviarla.', 'success'); }
+  catch (error) { notice(error, 'error', 'suggest-notice'); }
+});
+document.addEventListener('DOMContentLoaded', async () => {
+  refreshAstral();
+  try { const {count} = await window.wave.astralUpdates(); if (count) { notice(`Hay ${count} ${count === 1 ? 'mejora nueva' : 'mejoras nuevas'}.`, 'success'); await window.wave.astralAck(); } } catch {}
+}, {once: true});
+
 const artworkCache=new Map();
 async function trackArtwork(track,which=source){
  const key=which+':'+track.id;if(!artworkCache.has(key))artworkCache.set(key,window.wave.artwork(which,track.id).catch(()=>''));return artworkCache.get(key);
