@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md": {
-    "mtime": 1796942902.7505865,
-    "seen": 1796942984.4224021,
-    "ast_hash": "23b8d51ebf1f2adca26c61186fbd0897",
+    "mtime": 1796942984.4814434,
+    "seen": 1796943009.974002,
+    "ast_hash": "268d584f32086362648e7e5fa9606472",
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/proposal.md": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md": {
-    "mtime": 1796942902.7510476,
-    "seen": 1796942984.422403,
-    "ast_hash": "7b44b5d95dd1affca521af23497e1769",
+    "mtime": 1796942984.481741,
+    "seen": 1796943009.974004,
+    "ast_hash": "597fe9c4f973e4100fdb9ad444e13e2a",
     "semantic_hash": ""
   },
   "desktop/package-lock.json": {
