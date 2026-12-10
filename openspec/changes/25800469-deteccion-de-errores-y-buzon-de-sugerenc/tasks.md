@@ -25,4 +25,4 @@
 - [x] Archivos: ios/Wave/AdaptiveLayout.swift, desktop/astral.cjs, desktop/main.cjs, desktop/preload.cjs, desktop/ui/app.js, desktop/ui/index.html, desktop/package.json, desktop/test/astral.test.cjs, desktop/test/smoke.cjs, ios/Wave/AstralReporter.swift, ios/Wave/WaveApp.swift, ios/WaveTests/AstralReporterTests.swift, ios/Wave.xcodeproj/project.pbxproj, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md, openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
