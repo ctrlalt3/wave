@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/handoff.md": {
-    "mtime": 1796942476.5562766,
-    "seen": 1796942502.188752,
-    "ast_hash": "cae29a8ff9f883ade10db7ff973e1a19",
+    "mtime": 1796942502.4012678,
+    "seen": 1796942902.363261,
+    "ast_hash": "0aa615b27983123b482885ff51951bf6",
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/proposal.md": {
@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "openspec/changes/25800469-deteccion-de-errores-y-buzon-de-sugerenc/tasks.md": {
-    "mtime": 1796942476.5568535,
-    "seen": 1796942502.188753,
+    "mtime": 1796942502.4017413,
+    "seen": 1796942902.363263,
     "ast_hash": "b3775643f72321e98185432bb6689699",
     "semantic_hash": ""
   },
