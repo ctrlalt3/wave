@@ -1,17 +1,17 @@
 # Graph Report - 25800469  (2026-12-11)
 
 ## Corpus Check
-- 105 files · ~133,041 words
+- 105 files · ~133,197 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 4, .plist 2, .entitlements 2)
 
 ## Summary
-- 1931 nodes · 4404 edges · 96 communities (77 shown, 19 thin omitted)
+- 1932 nodes · 4405 edges · 111 communities (87 shown, 24 thin omitted)
 - Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 529 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3f990304`
+- Built from commit: `fdc736b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,18 +24,18 @@
 - WidgetPlayback.swift
 - ServerLibrary
 - cloud-integration.cjs
-- WaveDockActivityObserver
+- WaveDockView
 - package.json
 - WaveAPI
 - re
-- .section
+- Identifiable
 - cloud_api.py
 - json
 - .testConcurrentViewsShareOneAnalysisAndLaterReuseMemory
 - cloud-client.cjs
 - build
 - Tareas — 25800469-deteccion-de-errores-y-buzon-de-sugerenc
-- WaveWidgets.swift
+- WaveWidgetEntry
 - AstralReporter
 - LibraryPreferencesStorage
 - WaveWidgetPlaybackCommand
@@ -46,41 +46,56 @@
 - LocalSong
 - Detección de errores y buzón de sugerencias dentro de las apps (iOS y macOS)
 - Handoff — 25800469-deteccion-de-errores-y-buzon-de-sugerenc
-- String
+- validate-xcode.py
 - WaveWidgetBrowserService
 - WaveformCache
 - ios-build.yml
-- WaveHome
-- WaveWidgetEntry
+- WaveAdaptiveLayout
+- LocalLibrary
 - Wave para iPhone e iPad · 0.12.0 (build 27)
 - Foundation
 - WaveFixtureProtocol
 - WaveWidgetSnapshot
 - player.js
 - WavePlaybackSeekBar
-- String
+- AstralReporter.swift
 - String
 - SwiftUI
 - .snapshot
 - AstralError
 - WaveWidgetBrowseCommand
-- on
-- SwiftUI
+- LocalLibraryStorage
+- Combine
 - DesktopAPITest
 - PlaybackSong
 - WaveWidgetBrowserView
+- ServerFolderView
 - WaveDockLibraryView
 - properties
+- LocalTracksView
+- View
 - AuthModal
 - XCTestCase
 - app.py
+- WaveHome
+- TrackSort
+- LikeButton
+- AdaptiveLayout.swift
 - Wave para macOS · 1.5
+- WaveSection
 - main.cjs
+- WaveAccent
 - script.js
+- .record
 - ProjectTests
 - WaveAppearance
+- WaveWidgetExplorerLayout
+- WaveChargingMonitor
 - Coordinator
 - 🎵 Wave
+- AstralReporterTests
+- WaveHeartLabelStyle
+- 3. UI — pestaña SoundDrop (`index.html:2291`)
 - Coordinator
 - UserMenu
 - navigation.js
@@ -99,7 +114,7 @@
 - preprocess.sh
 - createReporter
 - library.cjs
-- View
+- DeviceSong
 - register_desktop_api
 - astral.test.cjs
 - Wave — Playlists de Spotify + links de compartir
@@ -137,31 +152,31 @@
 ## Import Cycles
 - None detected.
 
-## Communities (96 total, 19 thin omitted)
+## Communities (111 total, 24 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.09
 Nodes (66): action(), adoptLocal(), artworkCache, audio, changeHidden(), copyCommand(), copySelection(), countText() (+58 more)
 
 ### Community 1 - "WavePlayer"
-Cohesion: 0.10
+Cohesion: 0.13
 Nodes (9): .body, WavePlayer, .current, .duration, .elapsed, .error, .playing, .repeatQueue (+1 more)
 
 ### Community 2 - "generate-project.py"
-Cohesion: 0.11
-Nodes (11): _sc_playlist_info(), code_directories(), verify(), name, permissions, contents, add(), configurations() (+3 more)
+Cohesion: 0.14
+Nodes (7): code_directories(), verify(), add(), configurations(), ident(), reference(), serialize()
 
 ### Community 3 - "ExpandedPlayer"
-Cohesion: 0.10
-Nodes (20): LikeButton, ExpandedPlayer, .artworkGesture, .backGesture, .body, .headerDismissGesture, .nextButton, .portraitPlayer (+12 more)
+Cohesion: 0.16
+Nodes (9): ExpandedPlayer, .artworkGesture, .backGesture, .headerDismissGesture, .nextButton, .previousButton, .repeatButton, .shuffleButton (+1 more)
 
 ### Community 4 - "app-staging.py"
 Cohesion: 0.06
 Nodes (43): add_to_playlist(), create_playlist(), delete_playlist(), _dir_entries(), _extract_metadata(), folder_tracks(), get_artwork(), get_likes() (+35 more)
 
 ### Community 5 - "WidgetPlayback.swift"
-Cohesion: 0.20
-Nodes (5): WavePlaybackStorage, .file, .root, WaveSavedPlayback, WaveSavedPlaybackSong
+Cohesion: 0.13
+Nodes (9): AVFoundation, ImageIO, WavePlaybackStorage, .file, .root, WaveSavedPlayback, WaveSavedPlaybackSong, MediaPlayer (+1 more)
 
 ### Community 6 - "ServerLibrary"
 Cohesion: 0.15
@@ -171,9 +186,9 @@ Nodes (7): serverURL(), encodePath(), safePath(), ServerLibrary, SpotifySearch, 
 Cohesion: 0.17
 Nodes (8): electron@43.7.7, {contextBridge,ipcRenderer}, {app,net}, assert, fs, os, path, electron
 
-### Community 8 - "WaveDockActivityObserver"
-Cohesion: 0.09
-Nodes (7): WaveDockActivityObserver, ActivityGesture, Coordinator, ProbeView, WaveDockIdlePolicy, WaveDockView, .body
+### Community 8 - "WaveDockView"
+Cohesion: 0.24
+Nodes (4): WaveDockIdlePolicy, WaveDockView, .body, UIKit.UIGestureRecognizerSubclass
 
 ### Community 9 - "package.json"
 Cohesion: 0.10
@@ -181,19 +196,23 @@ Nodes (20): author, dependencies, music-metadata@^12.0.0, description, devDepend
 
 ### Community 10 - "WaveAPI"
 Cohesion: 0.05
-Nodes (31): CloudLibrarySection, .body, CloudManifest, CloudOperation, CloudTrack, DiscoverSection, DiscoverSession, SpotifyCatalog (+23 more)
+Nodes (28): Organization, ServerSong, CloudLibrarySection, .body, CloudManifest, CloudOperation, CloudTrack, SpotifyCatalog (+20 more)
 
 ### Community 11 - "re"
 Cohesion: 0.21
 Nodes (9): _normalize_track_name(), 3. Busqueda y matching en SoundCloud (`providers.py`), check_connectivity(), check_match(), check_spotify(), main(), parse_spotify_url(), sc_client_id() (+1 more)
 
+### Community 12 - "Identifiable"
+Cohesion: 0.17
+Nodes (7): DiscoverSession, DiscoverSwipe, next, none, previous, save, DiscoverFavoritesTests
+
 ### Community 13 - "cloud_api.py"
-Cohesion: 0.07
-Nodes (5): _resolve_scdl_bin(), GateTests, runtime_version(), require_verified_build(), source_digest()
+Cohesion: 0.11
+Nodes (4): _resolve_scdl_bin(), resolve_soundcloud_url(), run_scdl(), start_download()
 
 ### Community 14 - "json"
-Cohesion: 0.23
-Nodes (8): add_to_playlist(), create_playlist(), delete_playlist(), get_playlist(), remove_from_playlist(), _safe_name(), update_playlist(), _user_dir()
+Cohesion: 0.20
+Nodes (9): add_to_playlist(), create_playlist(), delete_playlist(), get_playlist(), list_playlists(), remove_from_playlist(), _safe_name(), update_playlist() (+1 more)
 
 ### Community 16 - "cloud-client.cjs"
 Cohesion: 0.10
@@ -207,29 +226,29 @@ Nodes (19): build, appId, artifactName, asar, directories, dmg, files, mac (+11 
 Cohesion: 0.29
 Nodes (6): 1. Análisis, 2. Búsqueda, 3. Crítica del plan, 4. Código, 5. Revisión, Tareas — 25800469-deteccion-de-errores-y-buzon-de-sugerenc
 
-### Community 19 - "WaveWidgets.swift"
-Cohesion: 0.25
-Nodes (11): WaveFolderExplorerWidget, .body, WaveLibraryWidget, .body, WaveMusicConsoleWidget, .body, WaveNowPlayingWidget, .body (+3 more)
+### Community 19 - "WaveWidgetEntry"
+Cohesion: 0.10
+Nodes (17): WaveMusicConsoleView, .body, .playerPane, WaveFolderExplorerWidget, .body, WaveLibraryWidget, .body, WaveMusicConsoleWidget (+9 more)
 
 ### Community 20 - "AstralReporter"
-Cohesion: 0.13
-Nodes (9): AstralReporter, .canSend, .directory, .enabled, .hasToken, .isSimulator, .maxQueue, .token (+1 more)
+Cohesion: 0.14
+Nodes (8): AstralReporter, .canSend, .directory, .enabled, .hasToken, .isSimulator, .maxQueue, .token
 
 ### Community 21 - "LibraryPreferencesStorage"
-Cohesion: 0.16
-Nodes (8): FolderPlaylist, FolderPlaylistSource, local, server, LibraryPreferencesState, .visiblePlaylists, LibraryPreferencesStorage, LibraryPreferencesTests
+Cohesion: 0.13
+Nodes (9): FolderPlaylist, FolderPlaylistSource, local, server, LibraryPreferencesState, .visiblePlaylists, LibraryPreferencesStorage, SharedLikeSavingTests (+1 more)
 
 ### Community 22 - "WaveWidgetPlaybackCommand"
-Cohesion: 0.16
-Nodes (8): AppIntents, WavePlaybackIntent, WaveWidgetPlaybackCommand, next, previous, toggle, WaveNowPlayingWidgetView, .body
+Cohesion: 0.13
+Nodes (8): AppIntents, WaveBrowseLibraryIntent, WaveChooseSongIntent, WavePlaybackIntent, WaveWidgetPlaybackCommand, next, previous, toggle
 
 ### Community 23 - "register_cloud_api"
 Cohesion: 0.16
 Nodes (17): register_cloud_api(), atomic(), begin(), blob(), commit(), current(), digest(), finish() (+9 more)
 
 ### Community 24 - "LibraryPreferences"
-Cohesion: 0.20
-Nodes (3): LibraryPreferences, .body, SharedLikeSavingTests
+Cohesion: 0.14
+Nodes (5): LibraryPreferences, .body, .body, .portraitPlayer, WaveSongMenu
 
 ### Community 25 - "Scroll a pantalla completa, explorador grande y atenuación · 0.12.0"
 Cohesion: 0.67
@@ -240,28 +259,32 @@ Cohesion: 0.15
 Nodes (8): .body, ArtworkCache, WaveArtwork, .body, .image, .key, .mediaKey, .requestKey
 
 ### Community 27 - "LocalSong"
-Cohesion: 0.08
-Nodes (23): .folders, LocalPlaylistRow, .body, .summary, LocalFolderBrowser, .body, .children, .count (+15 more)
+Cohesion: 0.19
+Nodes (6): .body, ImportReport, LocalFolderSummary, DownloadUndo, LocalSong, .track
 
 ### Community 29 - "Handoff — 25800469-deteccion-de-errores-y-buzon-de-sugerenc"
-Cohesion: 0.13
-Nodes (14): Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Búsqueda — Buscador (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10) (+6 more)
+Cohesion: 0.12
+Nodes (15): Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Análisis — Analista (2026-12-10), Búsqueda — Buscador (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10), Crítica — Crítico de eficiencia (2026-12-10) (+7 more)
 
-### Community 30 - "String"
-Cohesion: 0.20
-Nodes (4): WaveBrowseLibraryIntent, WaveChooseSongIntent, Organization, ServerSong
+### Community 30 - "validate-xcode.py"
+Cohesion: 0.14
+Nodes (5): _sc_playlist_info(), GateTests, runtime_version(), require_verified_build(), source_digest()
 
 ### Community 32 - "WaveformCache"
-Cohesion: 0.19
-Nodes (4): WaveformAnalyzer, WaveformCache, Work, WaveformTests
+Cohesion: 0.18
+Nodes (6): AudioToolbox, CoreMedia, CryptoKit, WaveformAnalyzer, WaveformCache, Work
 
 ### Community 33 - "ios-build.yml"
-Cohesion: 0.15
-Nodes (13): runs-on, steps, timeout-minutes, jobs, ios, if, name, run (+5 more)
+Cohesion: 0.09
+Nodes (22): runs-on, steps, timeout-minutes, jobs, ios, name, on, pull_request (+14 more)
 
-### Community 34 - "WaveHome"
-Cohesion: 0.05
-Nodes (27): EnvironmentValues, .waveLayout, SidebarLabelStyle, WaveAdaptiveLayout, .compactHeader, .compactSidebar, .isLandscape, .sidebarWidth (+19 more)
+### Community 34 - "WaveAdaptiveLayout"
+Cohesion: 0.16
+Nodes (9): EnvironmentValues, .waveLayout, WaveAdaptiveLayout, .compactHeader, .compactSidebar, .isLandscape, .sidebarWidth, .usesSidebar (+1 more)
+
+### Community 35 - "LocalLibrary"
+Cohesion: 0.14
+Nodes (10): .summary, LocalFolderBrowser, .body, .children, .count, LocalLibrary, .songs, .visibleFolders (+2 more)
 
 ### Community 36 - "Wave para iPhone e iPad · 0.12.0 (build 27)"
 Cohesion: 0.09
@@ -280,48 +303,48 @@ Cohesion: 0.39
 Nodes (6): drawWaveform(), loadWaveform(), renderSong(), seekTo(), timeLabel(), updateProgress()
 
 ### Community 41 - "WavePlaybackSeekBar"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (9): .body, WavePlaybackSeekBar, .body, .duration, .position, WaveSeekPosition, .body, WavePlaybackProgress (+1 more)
 
-### Community 42 - "String"
-Cohesion: 0.22
-Nodes (4): Report, AstralSuggestionView, .body, Revisión — Revisor 1 (2026-12-11)
+### Community 42 - "AstralReporter.swift"
+Cohesion: 0.24
+Nodes (4): Report, AstralSuggestionView, .body, Security
 
 ### Community 43 - "String"
-Cohesion: 0.14
+Cohesion: 0.17
 Nodes (16): WaveWidgetBrowserItem, Kind, folder, song, WaveWidgetBrowserPage, .canGoBack, .title, ServerFolder (+8 more)
 
 ### Community 44 - "SwiftUI"
-Cohesion: 0.21
-Nodes (6): WaveMusicConsoleView, .body, .playerPane, SwiftUI, UniformTypeIdentifiers, WidgetKit
+Cohesion: 0.24
+Nodes (5): PlaylistLibraryView, .visiblePlaylists, SwiftUI, UniformTypeIdentifiers, WidgetKit
 
 ### Community 45 - ".snapshot"
-Cohesion: 0.31
+Cohesion: 0.32
 Nodes (3): WaveWidgetBrowserStorage, Failure, .errorDescription
 
 ### Community 47 - "AstralError"
-Cohesion: 0.22
-Nodes (7): AstralError, disabled, empty, .errorDescription, full, keychain, Security
+Cohesion: 0.29
+Nodes (6): AstralError, disabled, empty, .errorDescription, full, keychain
 
 ### Community 48 - "WaveWidgetBrowseCommand"
 Cohesion: 0.18
 Nodes (12): WaveWidgetBrowseCommand, folder, home, local, nextPage, previousPage, refresh, server (+4 more)
 
-### Community 49 - "on"
-Cohesion: 0.33
-Nodes (6): on, pull_request, push, workflow_dispatch, paths, paths
-
-### Community 50 - "SwiftUI"
-Cohesion: 0.17
-Nodes (10): AudioToolbox, AVFoundation, Combine, CoreMedia, CryptoKit, ImageIO, WaveGestureNavigation, MediaPlayer (+2 more)
+### Community 50 - "Combine"
+Cohesion: 0.38
+Nodes (3): Combine, WaveGestureNavigation, WaveGlassPanel
 
 ### Community 52 - "PlaybackSong"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (11): DiscoverFeed, .body, .close, .song, .swipe, .body, WaveformSeekBar, .duration (+3 more)
 
 ### Community 54 - "WaveWidgetBrowserView"
 Cohesion: 0.26
 Nodes (6): WaveWidgetBrowserView, .accessoryBrowser, .body, .header, .pagination, .rows
+
+### Community 55 - "ServerFolderView"
+Cohesion: 0.20
+Nodes (11): DiscoverSection, .folders, .body, WaveFolder, .id, ServerFolderView, ServerLibraryView, .body (+3 more)
 
 ### Community 56 - "WaveDockLibraryView"
 Cohesion: 0.29
@@ -331,37 +354,73 @@ Nodes (7): WaveDockLibraryView, .backButton, .body, .closeButton, .folderTitle, 
 Cohesion: 0.14
 Nodes (15): CFBundleURLName, CFBundleURLSchemes, path, properties, NSExtensionPointIdentifier, CFBundleDisplayName, CFBundleURLTypes, NSAppleMusicUsageDescription (+7 more)
 
+### Community 58 - "LocalTracksView"
+Cohesion: 0.24
+Nodes (11): FolderRow, .body, LocalPlaylistRow, PlaylistRow, TrackRow, WaveSectionHeader, .body, .body (+3 more)
+
+### Community 59 - "View"
+Cohesion: 0.23
+Nodes (6): View, WaveLibraryStyle, WavePageNavigation, LocalLibraryView, .folders, WaveSettingsView
+
 ### Community 61 - "XCTestCase"
-Cohesion: 0.22
-Nodes (5): AstralReporterTests, FolderSummaryTests, PlaybackResponsivenessTests, PlaybackSeekBarTests, WaveformCacheTests
+Cohesion: 0.20
+Nodes (5): FolderSummaryTests, PlaybackResponsivenessTests, PlaybackSeekBarTests, WaveformCacheTests, WaveformTests
 
 ### Community 62 - "app.py"
 Cohesion: 0.05
-Nodes (42): _dir_entries(), download_folder_zip(), _extract_metadata(), folder_tracks(), get_artwork(), get_likes(), get_metadata(), get_metadata_batch() (+34 more)
+Nodes (42): delete_source(), _dir_entries(), download_folder_zip(), _extract_metadata(), folder_tracks(), get_artwork(), get_likes(), get_metadata() (+34 more)
+
+### Community 63 - "WaveHome"
+Cohesion: 0.21
+Nodes (4): WaveHome, .automaticDockActive, .compactTabs, .showsDock
+
+### Community 64 - "TrackSort"
+Cohesion: 0.17
+Nodes (12): TrackSort, artist, duration, manual, name, nameDescending, TrackSortMenu, .body (+4 more)
+
+### Community 65 - "LikeButton"
+Cohesion: 0.24
+Nodes (8): LikeButton, LiquidAccessoryModifier, LiquidPlayerAccessory, .body, PlayerBar, .body, PlayerProgressBar, .body
+
+### Community 66 - "AdaptiveLayout.swift"
+Cohesion: 0.25
+Nodes (4): SidebarLabelStyle, WaveLayoutKey, WaveSidebar, .body
 
 ### Community 67 - "Wave para macOS · 1.5"
 Cohesion: 0.17
 Nodes (12): Bandeja de copias y edición real de archivos, Bibliotecas, Cambios en 1.2, Cambios en 1.3, Cambios en 1.4, Cambios en 1.5, Configuración, Desarrollo y empaquetado (+4 more)
 
+### Community 68 - "WaveSection"
+Cohesion: 0.22
+Nodes (9): WaveSection, .icon, .id, local, playlists, server, settings, spotify (+1 more)
+
 ### Community 69 - "main.cjs"
 Cohesion: 0.11
 Nodes (23): addToTray(), {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage}, astral, astralOn(), cloudClient(), config, configPath(), createWindow() (+15 more)
+
+### Community 70 - "WaveAccent"
+Cohesion: 0.25
+Nodes (7): WaveAccent, .color, green, orange, pink, purple, system
 
 ### Community 71 - "script.js"
 Cohesion: 0.32
 Nodes (11): currentFiles, delay(), downloadAll(), PLATFORMS, pollStatus(), resetUI(), selectPlatform(), showDone() (+3 more)
 
 ### Community 74 - "WaveAppearance"
-Cohesion: 0.11
-Nodes (14): WaveApp, .body, WaveAccent, .color, green, orange, pink, purple (+6 more)
+Cohesion: 0.18
+Nodes (7): WaveApp, .body, WaveAppearance, dark, light, .scheme, system
 
 ### Community 77 - "Coordinator"
-Cohesion: 0.09
-Nodes (7): WaveWidgetExplorerLayout, .capacity, WaveScrollChromeObserver, Coordinator, ProbeView, WaveScrollChromePolicy, ScrollAndIdleTests
+Cohesion: 0.07
+Nodes (9): WaveDockActivityObserver, ActivityGesture, Coordinator, ProbeView, WaveScrollChromeObserver, Coordinator, ProbeView, WaveScrollChromePolicy (+1 more)
 
 ### Community 78 - "🎵 Wave"
 Cohesion: 0.18
 Nodes (8): App de iOS, App de macOS, Descarga desde SoundCloud, Estructura del repo, Instalación — Backend / Web, Producción (opcional), Versionado de iOS, 🎵 Wave
+
+### Community 81 - "3. UI — pestaña SoundDrop (`index.html:2291`)"
+Cohesion: 0.50
+Nodes (4): 3. UI — pestaña SoundDrop (`index.html:2291`), A. "Nueva playlist", B. "En tu biblioteca", Migracion one-shot
 
 ### Community 85 - "Coordinator"
 Cohesion: 0.12
@@ -415,9 +474,9 @@ Nodes (15): at(), createReporter(), ack(), enqueue(), flush(), getToken(), purge
 Cohesion: 0.11
 Nodes (25): AUDIO, copyInto(), crypto, editState(), emptyState(), fs, inside(), path (+17 more)
 
-### Community 156 - "View"
-Cohesion: 0.05
-Nodes (51): DeviceCollection, DeviceMusicLibrary, .albums, .artists, DeviceMusicLibraryView, .body, DeviceSong, .album (+43 more)
+### Community 156 - "DeviceSong"
+Cohesion: 0.19
+Nodes (16): DeviceCollection, DeviceMusicLibrary, .albums, .artists, DeviceMusicLibraryView, .body, DeviceSong, .album (+8 more)
 
 ### Community 164 - "register_desktop_api"
 Cohesion: 0.48
@@ -439,33 +498,29 @@ Nodes (11): audioResponse(), fs, path, {Readable}, {stat}, TYPES, assert, fs (+3
 Cohesion: 0.20
 Nodes (9): {app,BrowserWindow,dialog,net,Menu}, assert, delay(), fs, http, os, path, sync (+1 more)
 
-### Community 236 - "DiscoverSwipe"
-Cohesion: 0.22
-Nodes (6): DiscoverSwipe, next, none, previous, save, DiscoverTests
-
 ### Community 249 - "run_scdl_playlist"
-Cohesion: 0.11
-Nodes (25): delete_source(), _existing_playlist_folder(), _is_soundcloud_url(), _load_sources(), run_scdl_playlist(), save_source(), _save_sources(), _set_source() (+17 more)
+Cohesion: 0.16
+Nodes (17): _existing_playlist_folder(), _is_soundcloud_url(), run_scdl_playlist(), save_source(), _set_source(), start_playlist_download(), sync_playlist(), 2. Endpoints nuevos (+9 more)
 
 ## Knowledge Gaps
 - **119 isolated node(s):** `.duration`, `.elapsed`, `.errorDescription`, `.id`, `.id` (+114 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 652 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 653 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Work` connect `WaveformCache` to `cloud_api.py`?**
-  _High betweenness centrality (0.179) - this node is a cross-community bridge._
+  _High betweenness centrality (0.174) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `WavePlayer` (e.g. with `.body()` and `.testProgressTicksDoNotInvalidateLibrariesObservingPlayer()`) actually correct?**
   _`WavePlayer` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `.duration`, `.elapsed`, `.errorDescription` to the rest of the system?**
   _119 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.08732394366197183 - nodes in this community are weakly interconnected._
-- **Why does `View` connect `View` to `WaveHome`, `ExpandedPlayer`, `WaveDockActivityObserver`, `WavePlaybackSeekBar`, `WaveAPI`, `String`, `SwiftUI`, `WaveWidgetBrowseCommand`, `PlaybackSong`, `WaveWidgetBrowserView`, `WaveWidgetPlaybackCommand`, `WaveDockLibraryView`, `LibraryPreferences`, `WaveArtwork`, `LocalSong`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Why does `View` connect `View` to `ExpandedPlayer`, `WaveDockView`, `WaveAPI`, `WaveWidgetEntry`, `LibraryPreferences`, `WaveArtwork`, `DeviceSong`, `LocalLibrary`, `WavePlaybackSeekBar`, `AstralReporter.swift`, `SwiftUI`, `WaveWidgetBrowseCommand`, `Combine`, `PlaybackSong`, `WaveWidgetBrowserView`, `ServerFolderView`, `WaveDockLibraryView`, `LocalTracksView`, `WaveHome`, `TrackSort`, `LikeButton`, `AdaptiveLayout.swift`, `WaveHeartLabelStyle`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `WaveAPI` (e.g. with `.body` and `.destination()`) actually correct?**
   _`WaveAPI` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **Should `WavePlayer` be split into smaller, more focused modules?**
-  _Cohesion score 0.10359408033826638 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1268939393939394 - nodes in this community are weakly interconnected._
