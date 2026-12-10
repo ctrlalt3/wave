@@ -18,7 +18,7 @@
 - [ ] require('../main.cjs')
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] Alcance A. Apps «Wave Desktop»/«Wave iOS», project «wave» (confirmar en Fuentes). Desktop: astral.cjs con fs, fetch y dir inyectables, un archivo por informe (pila ≤16 KB, log ≤20 líneas, 200 informes, 7 días). setTimeout solo con cola, espera creciente hasta 30 min; 400/413 se descartan; 401/404/429/red se reintentan. Token con safeStorage, nunca va al renderer; sin cifrado no se envía. require dentro de try/catch con no-op; se añade a build.files. main.cjs: uncaughtException (escritura síncrona y showErrorBox), unhandledRejection, render-process-gone y .catch de whenReady. Sin marcador de sesión ni catch con notice. Menú «Enviar sugerencia…» con atajo: toma `source` y abre el panel. Mejoras por IPC; ack después de mostrarlas. Renderer: error/unhandledrejection con deduplicado. iOS: AstralReporter no ObservableObject, Task.detached, llavero, envío solo en el simulador. Buzón en sheet desde la barra lateral o atajo. Error de prueba solo en DEBUG. Ejecutar xcodegen. No pude marcar tasks.md: plan mode, solo lectura.
