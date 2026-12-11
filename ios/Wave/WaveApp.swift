@@ -317,7 +317,7 @@ struct ServerLibraryView: View {
                 DiscoverSection(presentedSession: $discoverSession, api: api, serverFolders: folders).listRowBackground(Color.clear)
                 NavigationLink {
                     ServerFolderView(folder: WaveFolder(name: "Todas las canciones", count: total), api: api, allTracks: true)
-                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.rowInsets)
+                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                 Section {
                     ForEach(folders.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { folder in
                         HStack(spacing: 8) {
@@ -326,7 +326,7 @@ struct ServerLibraryView: View {
                             }.buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                             DiscoverFolderButton(folder: folder.name, presentedSession: $discoverSession, api: api)
                         }.modifier(SessionAddMenu(addition: .serverFolder(folder.name, api)))
-                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                            .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                             .swipeActions {
                                 if let playlist = preferences.state.playlists.first(where: { $0.source == .server && $0.folder == folder.name && $0.server == api.base.absoluteString }) {
                                     Button("Quitar de Playlists", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
@@ -509,7 +509,7 @@ struct LocalLibraryView: View {
             if local.importing { ProgressView("Importando música…").listRowBackground(Color.clear) }
             if let notice = local.notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).textSelection(.enabled).listRowBackground(Color.clear) }
             DiscoverSection(presentedSession: $discoverSession).listRowBackground(Color.clear)
-            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.rowInsets)
+            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
             if !hiddenFolders.isEmpty {
                 Section {
                     ForEach(hiddenFolders, id: \.self) { folder in
@@ -539,7 +539,7 @@ struct LocalLibraryView: View {
                             .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                         DiscoverFolderButton(folder: folder, presentedSession: $discoverSession)
                     }.modifier(SessionAddMenu(addition: .localFolder(folder)))
-                        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                        .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                         .swipeActions {
                             if let playlist = preferences.state.playlists.first(where: { $0.source == .local && $0.folder == folder }) {
                                 Button("Quitar playlist", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
@@ -548,7 +548,7 @@ struct LocalLibraryView: View {
                 }
             }
             Section("Música de tu dispositivo") {
-                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
             }
         }.waveLibraryStyle()
             .wavePage(title: WaveSection.local.title, search: $search, prompt: "Buscar playlists", root: true)
@@ -634,7 +634,7 @@ struct LocalTracksView: View {
                                 .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                             DiscoverFolderButton(folder: child, presentedSession: $discoverSession)
                         }.modifier(SessionAddMenu(addition: .localFolder(child)))
-                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                            .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                     }
                 } header: { WaveSectionHeader(title: "Carpetas") }
             }
