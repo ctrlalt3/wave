@@ -1,7 +1,7 @@
 // Fuente única de los canales IPC que el agente puede invocar. Todo lo que no está aquí queda bloqueado en handle().
 // local-all y cloud-*: el agente tiene sus propios controladores de cancelación (job-slots.cjs), separados de la persona.
 // set-folder, set-server, refresh, cloud-download y cloud-undo-local están bloqueados: cambian library.root o config.server, o lanzan scan().
-// El agente no abre ningún diálogo: lo muestra main sobre la ventana de la persona (confirmAgent) y sin su aprobación no se ejecuta.
+// Ningún canal del agente abre diálogos, ni siquiera de confirmación: CONFIRM queda vacío.
 // Bloqueados por regla: diálogos de archivo (folder, harmonic-pick, pickers), shell (reveal, open-spotify, open-volume),
 // portapapeles (clipboard-command, copy, paste), ventana/bandeja (window-control, tray-remove) y todo lo de cuentas y
 // credenciales (Spotify, Beatport, SoundCloud, enroll, tokens): el agente nunca los toca, ni con confirmación.
