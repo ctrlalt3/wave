@@ -25,3 +25,4 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+- [x] r3 Precisar regla de reinicio con buffer vacío y since negativo en design.md

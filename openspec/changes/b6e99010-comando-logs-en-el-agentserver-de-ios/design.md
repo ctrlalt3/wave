@@ -29,9 +29,10 @@ Reglas:
 1. **Con `since`**: devuelve las entradas con `seq > since`, de la más antigua a la más reciente, hasta `limit`.
 2. **Sin `since`**: devuelve las últimas `limit` entradas (la cola más reciente), también en orden ascendente.
 3. **`next`**: `seq` de la última entrada devuelta. Si no se devuelve ninguna: `since`, o `0` si no hay `since` y el buffer está vacío.
-4. **Reinicio**: si `boot` viene y no coincide con el de la instancia, o si `since > últimoSeq`, se trata como `since = 0` (desde la más antigua, hasta `limit`) y `dropped = true`.
-5. **Desbordamiento**: `dropped = true` también si `since < primerSeq - 1`. En cualquier otro caso, `dropped = false`.
-6. **`limit`**: por defecto 100. Si `limit > 500` se recorta a 500.
+4. **`since` negativo**: se normaliza a `0` antes de aplicar el resto de reglas (no es error ni activa `dropped` por sí solo).
+5. **Reinicio**: si `boot` viene y no coincide con el de la instancia, o si `since > últimoSeq`, se trata como `since = 0` (desde la más antigua, hasta `limit`) y `dropped = true`. Se aplica también con el buffer vacío (`últimoSeq = 0`): `boot` distinto devuelve `entries = []`, `next = 0`, `dropped = true`; `since > 0` igual. Con `since = 0` y `boot` ausente o igual no hay reinicio.
+6. **Desbordamiento**: `dropped = true` también si, tras normalizar, `since < primerSeq - 1`. Con el buffer vacío `primerSeq - 1 = 0`, así que no se cumple. En cualquier otro caso, `dropped = false`.
+7. **`limit`**: por defecto 100. Si `limit > 500` se recorta a 500.
 
 Respuesta: `{"ok":true,"entries":[{"seq","t","level","source","msg"}],"next":Int,"dropped":Bool,"boot":String}`
 
@@ -92,4 +93,4 @@ Reglas adicionales:
 ## Decisiones pendientes de t2
 
 - Formato de `t`: epoch en segundos (Double). No estaba fijado en el plan.
-- `since` negativo: no tiene regla propia. Se resuelve con las reglas 1 y 5.
+- `since` negativo: ya tiene regla propia (regla 4); no queda pendiente.
