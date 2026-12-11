@@ -67,6 +67,7 @@
 		6C2B074CE94D8583B8013245 /* WaveAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD81F0E8E176A1269225737 /* WaveAPITests.swift */; };
 		6C5DC8A58BE31227300DAD3D /* SessionTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00806A3D5388DF29ED777DE /* SessionTrash.swift */; };
 		6FEBD0085605B244036B5815 /* WaveWidgetBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB26DCF3213A729DA91A501C /* WaveWidgetBrowser.swift */; };
+		7135A66A114C5A1564C8D181 /* AgentAccessSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDE742849CE8A7A5998BC32 /* AgentAccessSection.swift */; };
 		729CE83F4CC33E349023A660 /* WavePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8093D87C8A75F3E8DCD2494C /* WavePlayer.swift */; };
 		7401563691818C308F658281 /* SyncStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006E6D1AC9E072D99C10909E /* SyncStatusView.swift */; };
 		74CA3850DE3AB26BF45BFDFB /* SessionTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00806A3D5388DF29ED777DE /* SessionTrash.swift */; };
@@ -241,6 +242,7 @@
 		59B0052CA020CDF491181516 /* WaveAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveAuth.swift; sourceTree = "<group>"; };
 		5B1310892C14EBCD641CB55D /* LocalFolderBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFolderBrowser.swift; sourceTree = "<group>"; };
 		5B73B13386174ED2F99BAE75 /* SyncStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusTests.swift; sourceTree = "<group>"; };
+		5CDE742849CE8A7A5998BC32 /* AgentAccessSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAccessSection.swift; sourceTree = "<group>"; };
 		60426E1B0AA7EBA40BC8C102 /* ReportingSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportingSettingsSection.swift; sourceTree = "<group>"; };
 		60ADE52F14F2C93DAED194B1 /* WaveSplash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSplash.swift; sourceTree = "<group>"; };
 		64078123E27C5DC2E0269BF7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -301,6 +303,7 @@
 		24A0DF5DB4817C5EBF184DE2 /* WaveAgent */ = {
 			isa = PBXGroup;
 			children = (
+				5CDE742849CE8A7A5998BC32 /* AgentAccessSection.swift */,
 				4E47973B2AD4BE03DB488B71 /* AgentLog.swift */,
 				87BC9802811010CF8E81D839 /* AgentServer.swift */,
 				E4810A1E6F8788C363B366C3 /* Info.plist */,
@@ -720,6 +723,7 @@
 			files = (
 				660A13E9C9AA1C9D92C65ED0 /* AdaptiveLayout.swift in Sources */,
 				0D655911CB59377940F6125B /* AddToSession.swift in Sources */,
+				7135A66A114C5A1564C8D181 /* AgentAccessSection.swift in Sources */,
 				37394F555DEE0664C8CF0D0A /* AgentLog.swift in Sources */,
 				066F25234055852E35D2635E /* AgentServer.swift in Sources */,
 				B4A90699BF3C26571BA73A03 /* AstralReporter.swift in Sources */,

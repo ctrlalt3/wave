@@ -746,6 +746,9 @@ struct WaveSettingsView: View {
                 Text("Los originales permanecen en su ubicación. Las copias importadas ocupan espacio en este dispositivo.")
                 NavigationLink("Gestionar almacenamiento") { LocalStorageView() }
             }.font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(WaveTheme.surface)
+            #if WAVE_AGENT
+            AgentAccessSection()
+            #endif
             ReportingSettingsSection()
             WaveCollapsibleSection(title: "Wave para iOS", expanded: $aboutExpanded) {
                 Text("Servidor, archivos locales y biblioteca de Música del dispositivo.")
