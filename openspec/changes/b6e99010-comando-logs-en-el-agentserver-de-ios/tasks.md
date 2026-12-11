@@ -27,3 +27,4 @@
 - [x] Revisar los cambios
 - [x] r3 Precisar regla de reinicio con buffer vacío y since negativo en design.md
 - [x] r4 Documentar en design.md que el éxito de otros cmd sí se registra (decisión D)
+- [x] r5 Revisión: t2–t5 siguen pendientes y bloqueadas hasta fusionar b462fbf8 en main y rebasar; no hay código que aprobar todavía (se reconoce, sin cambio)
