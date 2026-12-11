@@ -18,7 +18,7 @@
 - [x] configFiles xcconfig ios/project.yml
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Artefactos openspec: diseño y delta de spec · openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/design.md + openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/specs/error-reporting/spec.md · verify: openspec validate 87035854-wave-deteccion-de-errores-y-buzon-ios-y pasa
