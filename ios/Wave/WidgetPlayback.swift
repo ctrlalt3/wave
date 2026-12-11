@@ -72,6 +72,9 @@ extension WavePlayer {
         publishWidgetSnapshot(force: true)
     }
     func publishWidgetSnapshot(force: Bool = false) {
+        #if WAVE_AGENT
+        return
+        #endif
         guard force || Date().timeIntervalSince(lastWidgetPublication) >= 30 else { return }
         lastWidgetPublication = .now
         var snapshot = WaveWidgetSnapshot()

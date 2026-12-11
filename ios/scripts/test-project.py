@@ -90,6 +90,39 @@ class ProjectTests(unittest.TestCase):
             widget = plistlib.load(stream)
         self.assertEqual(widget['NSExtension']['NSExtensionPointIdentifier'], 'com.apple.widgetkit-extension')
 
+    def test_agent_target_is_isolated_from_wave_and_widgets(self):
+        for name in ['Wave', 'WaveWidgets', 'WaveTests']:
+            for settings in self.settings(name):
+                self.assertNotIn('WAVE_AGENT', settings.get('SWIFT_ACTIVE_COMPILATION_CONDITIONS', ''))
+            self.assertFalse([s for s in self.sources(name) if s.startswith('AgentServer')])
+        for settings in self.settings('WaveAgent'):
+            self.assertIn('WAVE_APP', settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'])
+            self.assertIn('WAVE_AGENT', settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'])
+            self.assertEqual(settings['PRODUCT_BUNDLE_IDENTIFIER'], 'app.wave.music.ios.agent')
+            self.assertEqual(settings['MARKETING_VERSION'], self.model['version'])
+            self.assertEqual(settings['CURRENT_PROJECT_VERSION'], self.model['build'])
+            with (ROOT / settings['CODE_SIGN_ENTITLEMENTS']).open('rb') as stream:
+                self.assertEqual(plistlib.load(stream)['com.apple.security.application-groups'], ['group.app.wave.music.agent'])
+        sources = self.sources('WaveAgent')
+        self.assertIn('AgentServer.swift', sources)
+        self.assertIn('WaveApp.swift', sources)
+        self.assertIn('WaveWidgetState.swift', sources)
+        self.assertNotIn('WaveWidgets.swift', sources)
+        self.assertEqual(len(sources), len(set(sources)))
+        self.assertIn('AgentServerTests.swift', self.sources('WaveAgentTests'))
+        for settings in self.settings('WaveAgentTests'):
+            self.assertEqual(settings['TEST_HOST'], '$(BUILT_PRODUCTS_DIR)/WaveAgent.app/WaveAgent')
+        agent = self.target('WaveAgent')
+        self.assertFalse(any(self.objects[p]['isa'] == 'PBXCopyFilesBuildPhase' for p in agent['buildPhases']))
+        self.assertEqual(agent['dependencies'], [])
+        with (ROOT / 'WaveAgent/Info.plist').open('rb') as stream:
+            info = plistlib.load(stream)
+        self.assertEqual(info['CFBundleDisplayName'], 'Wave Agent')
+        self.assertEqual(info['UIBackgroundModes'], ['audio'])
+        self.assertNotIn('CFBundleURLTypes', info)
+        self.assertEqual(info['CFBundleShortVersionString'], self.model['version'])
+        self.assertEqual(info['CFBundleVersion'], self.model['build'])
+
     def test_generation_is_reproducible(self):
         file = ROOT / 'Wave.xcodeproj/project.pbxproj'
         before = file.read_bytes()

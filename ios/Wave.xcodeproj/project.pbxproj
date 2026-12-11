@@ -26,6 +26,20 @@
 			"path" = "WaveWidgets.appex";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
+		"00A7987AB4DB7E3E03B13824" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = 0;
+			"path" = "WaveAgent.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"B3AECED943B8E57FCD9D7B71" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.cfbundle";
+			"includeInIndex" = 0;
+			"path" = "WaveAgentTests.xctest";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
 		"B72472084E136E2282474664" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -653,6 +667,231 @@
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
+		"6646F257A5B30A30B50745E2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "AgentServer.swift";
+			"sourceTree" = "<group>";
+		};
+		"CD77ADC3BF49A95502D50097" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6646F257A5B30A30B50745E2";
+		};
+		"FFBFB356890E990A47FEDAEE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B960965B003CD1512B0B10E7";
+		};
+		"6C16C4DE7AF757EDB551CD92" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "3BCC7E6C962B8AC43B7EDFCD";
+		};
+		"BC646001218A15DF8B0F2EA9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7EACB3388F04118E86A47161";
+		};
+		"79C8740C5F5C492103A96B68" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BDA09220AF68B55978782EC2";
+		};
+		"81EF418E858F219EB5504FF1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "CB9707E3B5C5767F2C063A75";
+		};
+		"A027BB69F5FDEDD1EDA37A3F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "219E405C2216C2E52AC297C8";
+		};
+		"5CACCABD2FEC8AF28668BBFB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F6AE52322DC9FAD9F2001A49";
+		};
+		"21F56EDBB13B71B0B069053E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C53082E8CCF8F189042EB170";
+		};
+		"CCE5196117B4EE2B5640C222" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1F53C44CF1F18BEA25927FF6";
+		};
+		"DE0909D960587AD42F4A369D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4077C0F84174580CDF436DAF";
+		};
+		"81BF1EAE1CF024BD5BD48A3F" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "503A7474E4C9B49507539926";
+		};
+		"8E946D9860D19042E7D6FEB1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "721F41ADCC428C4B6F7B4E48";
+		};
+		"222712C56622E0AEBE12BBCA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "57231E84E679023F0CDE8E7C";
+		};
+		"001D24F082B6DDFE70BAA331" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "AB7DB711824D3BC3ECDF21EA";
+		};
+		"294B8EE7793607363162D262" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "E54A5E50AF589F6926D3EF7A";
+		};
+		"AFED879B18A787408EB286A7" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "328A6AFA30DCC158DFA1E8F2";
+		};
+		"A35A53B32126FB40485DF6D8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "438B94282237AF88AA4C9D21";
+		};
+		"72CC30B192FF6963A8FD2652" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "72E5FC25E3FF064C6C320807";
+		};
+		"1ACC361F85D694322E0CA2DC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7042504761056DF0BA7CB927";
+		};
+		"4C48835B1BA27620BCEADCC3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C832D562E71CD018BDE5402B";
+		};
+		"232A097180BD7B7DA099CD5D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D0E88FF06E11661B24647B2A";
+		};
+		"3F54A4C757ACE8F1EAC20284" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F5F194908966C9EB4BB6D518";
+		};
+		"DAB784AAA77B6E93794C5753" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "5A1366E40A8F1BB86C9030D1";
+		};
+		"59B81BD0297F7E467899DCB9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "591C0D61F1F8687520F92278";
+		};
+		"93907552F663F39CFE1A1DF8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "AB3B0F19F797EE93400F3E18";
+		};
+		"63D34FDBBC83C18BEDF6A42E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B72472084E136E2282474664";
+		};
+		"E203B97EDE6F42648EBDA08E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F3D5E822B384AB1547710AE2";
+		};
+		"7A195F03B73C5C7827A71B80" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1A08AC4CE72FDF42DC9A2B38";
+		};
+		"8DB874A31975084C2B1B6F10" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "32E238B4D521D8B51CCE571E";
+		};
+		"EED78CBEEE7B7CDEE422DD1F" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"6646F257A5B30A30B50745E2",
+			);
+			"path" = "WaveAgent";
+			"sourceTree" = "<group>";
+		};
+		"CE2F797E53D07D7B20F03351" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"CD77ADC3BF49A95502D50097",
+				"FFBFB356890E990A47FEDAEE",
+				"6C16C4DE7AF757EDB551CD92",
+				"BC646001218A15DF8B0F2EA9",
+				"79C8740C5F5C492103A96B68",
+				"81EF418E858F219EB5504FF1",
+				"A027BB69F5FDEDD1EDA37A3F",
+				"5CACCABD2FEC8AF28668BBFB",
+				"21F56EDBB13B71B0B069053E",
+				"CCE5196117B4EE2B5640C222",
+				"DE0909D960587AD42F4A369D",
+				"81BF1EAE1CF024BD5BD48A3F",
+				"8E946D9860D19042E7D6FEB1",
+				"222712C56622E0AEBE12BBCA",
+				"001D24F082B6DDFE70BAA331",
+				"294B8EE7793607363162D262",
+				"AFED879B18A787408EB286A7",
+				"A35A53B32126FB40485DF6D8",
+				"72CC30B192FF6963A8FD2652",
+				"1ACC361F85D694322E0CA2DC",
+				"4C48835B1BA27620BCEADCC3",
+				"232A097180BD7B7DA099CD5D",
+				"3F54A4C757ACE8F1EAC20284",
+				"DAB784AAA77B6E93794C5753",
+				"59B81BD0297F7E467899DCB9",
+				"93907552F663F39CFE1A1DF8",
+				"63D34FDBBC83C18BEDF6A42E",
+				"E203B97EDE6F42648EBDA08E",
+				"7A195F03B73C5C7827A71B80",
+				"8DB874A31975084C2B1B6F10",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"1AD72C884A270C75EFF180ED" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"CBC07CD5FCB915E4BF40CEA3" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"49DEF480766F7E5596AC1327" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "AgentServerTests.swift";
+			"sourceTree" = "<group>";
+		};
+		"6DFF8847A27E98A6E9A0A54B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "49DEF480766F7E5596AC1327";
+		};
+		"13E7DA7F70852BF39DAA4A17" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"49DEF480766F7E5596AC1327",
+			);
+			"path" = "WaveAgentTests";
+			"sourceTree" = "<group>";
+		};
+		"5C11DCF12657EC90A3BD82D8" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"6DFF8847A27E98A6E9A0A54B",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"3E085FFB15EE651208B9C2F8" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"F7CDDDE3A7B9773EB4C7CBCC" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
 		"849C956CC30689F4C10DA2E8" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.xml";
@@ -665,6 +904,8 @@
 				"F40E06A43B6A600C0C229433",
 				"C83989503CE788E72DA832AC",
 				"DA3B8B89DD589C7A00371C79",
+				"00A7987AB4DB7E3E03B13824",
+				"B3AECED943B8E57FCD9D7B71",
 			);
 			"name" = "Products";
 			"sourceTree" = "<group>";
@@ -676,6 +917,8 @@
 				"2E5B5A2640EEA2B556E3063F",
 				"F0ABACC50C8662519A8D89AA",
 				"0D4527E87A69E5D82BADF0DE",
+				"EED78CBEEE7B7CDEE422DD1F",
+				"13E7DA7F70852BF39DAA4A17",
 				"849C956CC30689F4C10DA2E8",
 				"FA2C5A05C585FA51DA8CC500",
 			);
@@ -965,6 +1208,175 @@
 			"productReference" = "C83989503CE788E72DA832AC";
 			"productType" = "com.apple.product-type.bundle.unit-test";
 		};
+		"835DDF07DD92666F4539FC9B" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "E4552123D0C149DFE8506873";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "88707CAC382AA198FB1BDCE4";
+			"remoteInfo" = "WaveAgent";
+		};
+		"65985CCC0F06AF9EC7D33C55" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "88707CAC382AA198FB1BDCE4";
+			"targetProxy" = "835DDF07DD92666F4539FC9B";
+		};
+		"658BCAE051F42C1B67D5874E" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"MARKETING_VERSION" = "0.12.0";
+				"CURRENT_PROJECT_VERSION" = "27";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.wave.music.ios.agent";
+				"INFOPLIST_FILE" = "WaveAgent/Info.plist";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"CODE_SIGN_ENTITLEMENTS" = "WaveAgent/WaveAgent.entitlements";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) WAVE_APP WAVE_AGENT DEBUG";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"ENABLE_TESTABILITY" = "YES";
+			};
+			"name" = "Debug";
+		};
+		"C76CEC80A20FD165CCE982B7" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"MARKETING_VERSION" = "0.12.0";
+				"CURRENT_PROJECT_VERSION" = "27";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.wave.music.ios.agent";
+				"INFOPLIST_FILE" = "WaveAgent/Info.plist";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"CODE_SIGN_ENTITLEMENTS" = "WaveAgent/WaveAgent.entitlements";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) WAVE_APP WAVE_AGENT";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+			"name" = "Release";
+		};
+		"56896F8A2893A135AE1755C2" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"658BCAE051F42C1B67D5874E",
+				"C76CEC80A20FD165CCE982B7",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"88707CAC382AA198FB1BDCE4" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "56896F8A2893A135AE1755C2";
+			"buildPhases" = (
+				"CE2F797E53D07D7B20F03351",
+				"1AD72C884A270C75EFF180ED",
+				"CBC07CD5FCB915E4BF40CEA3",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "WaveAgent";
+			"productName" = "WaveAgent";
+			"productReference" = "00A7987AB4DB7E3E03B13824";
+			"productType" = "com.apple.product-type.application";
+		};
+		"9A830D5098EB74B976E47AC7" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"MARKETING_VERSION" = "0.12.0";
+				"CURRENT_PROJECT_VERSION" = "27";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.wave.music.ios.agent.tests";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/WaveAgent.app/WaveAgent";
+				"BUNDLE_LOADER" = "$(TEST_HOST)";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) WAVE_APP WAVE_AGENT DEBUG";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"ENABLE_TESTABILITY" = "YES";
+			};
+			"name" = "Debug";
+		};
+		"8FA7C854EA85FD93E875D192" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"MARKETING_VERSION" = "0.12.0";
+				"CURRENT_PROJECT_VERSION" = "27";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.wave.music.ios.agent.tests";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/WaveAgent.app/WaveAgent";
+				"BUNDLE_LOADER" = "$(TEST_HOST)";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited) WAVE_APP WAVE_AGENT";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+			"name" = "Release";
+		};
+		"39A26146E7149714E575CC6F" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"9A830D5098EB74B976E47AC7",
+				"8FA7C854EA85FD93E875D192",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"B47C5AECCA961169E92A6B6A" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "39A26146E7149714E575CC6F";
+			"buildPhases" = (
+				"5C11DCF12657EC90A3BD82D8",
+				"3E085FFB15EE651208B9C2F8",
+				"F7CDDDE3A7B9773EB4C7CBCC",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+				"65985CCC0F06AF9EC7D33C55",
+			);
+			"name" = "WaveAgentTests";
+			"productName" = "WaveAgentTests";
+			"productReference" = "B3AECED943B8E57FCD9D7B71";
+			"productType" = "com.apple.product-type.bundle.unit-test";
+		};
 		"89B4977CD3A2F41C3BBD9E55" = {
 			"isa" = "XCBuildConfiguration";
 			"buildSettings" = {
@@ -1018,6 +1430,18 @@
 						"CreatedOnToolsVersion" = "16.0";
 						"TestTargetID" = "DF4465466BAF44CDA57A94D8";
 					};
+					"88707CAC382AA198FB1BDCE4" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"SystemCapabilities" = {
+							"com.apple.ApplicationGroups.iOS" = {
+								"enabled" = 1;
+							};
+						};
+					};
+					"B47C5AECCA961169E92A6B6A" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"TestTargetID" = "88707CAC382AA198FB1BDCE4";
+					};
 				};
 			};
 			"buildConfigurationList" = "37A365CE75722DE0CD575D36";
@@ -1037,6 +1461,8 @@
 				"DF4465466BAF44CDA57A94D8",
 				"934DC2C1754E64A212CBBEE3",
 				"19143F44EB1D6F25D4E780FB",
+				"88707CAC382AA198FB1BDCE4",
+				"B47C5AECCA961169E92A6B6A",
 			);
 		};
 	};

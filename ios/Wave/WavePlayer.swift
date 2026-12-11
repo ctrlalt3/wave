@@ -177,6 +177,9 @@ final class WavePlayer: ObservableObject {
         seekGeneration += 1; seeking = false
         player.currentItem?.cancelPendingSeeks()
         do {
+            #if WAVE_AGENT
+            if song.mediaItem != nil { throw WaveAPI.Failure(message: "El agente no reproduce la biblioteca de Música; usa canciones del servidor.") }
+            #else
             if let item = song.mediaItem {
                 guard MPMediaLibrary.authorizationStatus() == .authorized else {
                     throw WaveAPI.Failure(message: "Permite el acceso a Música para reproducir esta canción.")
@@ -205,9 +208,14 @@ final class WavePlayer: ObservableObject {
                 }
                 return
             }
+            #endif
             guard let url = song.url else { throw WaveAPI.Failure(message: "Esta canción no tiene una dirección de audio.") }
             if current?.mediaItem != nil { music.stop() }
+            #if WAVE_AGENT
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            #else
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            #endif
             try AVAudioSession.sharedInstance().setActive(true)
             self.queue = queue
             current = song
