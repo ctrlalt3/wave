@@ -113,6 +113,12 @@ final class AgentServerTests: XCTestCase {
         XCTAssertFalse(page.dropped)
     }
 
+    func testTailAfterOverflowWithoutSinceIsNotDropped() {
+        let page = filled(capacity: 3, count: 5).page(since: nil, limit: 100, boot: nil)
+        XCTAssertEqual(page.entries.map(\.seq), [3, 4, 5])
+        XCTAssertFalse(page.dropped)
+    }
+
     func testPagingWithLimitBelowPending() {
         let log = filled(capacity: 10, count: 6)
         let first = log.page(since: 1, limit: 2, boot: nil)
