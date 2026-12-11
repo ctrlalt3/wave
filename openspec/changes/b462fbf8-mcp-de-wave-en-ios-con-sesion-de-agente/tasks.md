@@ -28,3 +28,9 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+- [x] r3 Revisión: `#if WAVE_AGENT return #endif` al inicio de publishWidgetSnapshot · ios/Wave/WidgetPlayback.swift
+- [x] r5 Revisión: límite de línea de AgentServer comprobado antes de responder y también en líneas completas · ios/WaveAgent/AgentServer.swift
+- [x] r6 Revisión: tests de línea sobredimensionada y dos comandos en un paquete (sin ejecutar: xcodebuild pide aprobación) · ios/WaveAgentTests/AgentServerTests.swift
+- [x] r4 Revisión: `throw` incondicional bajo WAVE_AGENT deja código inalcanzable · ios/Wave/WavePlayer.swift
+- [x] r8 Revisión: Info.plist de WaveAgent que referencia generate-project.py · ios/WaveAgent/Info.plist
+- [x] r14 Revisión: state sanea elapsed/duration no finitos antes de JSONSerialization · ios/WaveAgent/AgentServer.swift

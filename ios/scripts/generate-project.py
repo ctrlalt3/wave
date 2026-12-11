@@ -118,7 +118,8 @@ agent_settings = {**app_settings, 'PRODUCT_BUNDLE_IDENTIFIER': 'app.wave.music.i
                   'CODE_SIGN_ENTITLEMENTS': 'WaveAgent/WaveAgent.entitlements',
                   'SWIFT_ACTIVE_COMPILATION_CONDITIONS': '$(inherited) WAVE_APP WAVE_AGENT'}
 agent_test_settings = {**test_settings, 'PRODUCT_BUNDLE_IDENTIFIER': 'app.wave.music.ios.agent.tests',
-                       'TEST_HOST': '$(BUILT_PRODUCTS_DIR)/WaveAgent.app/WaveAgent'}
+                       'TEST_HOST': '$(BUILT_PRODUCTS_DIR)/WaveAgent.app/WaveAgent',
+                       'SWIFT_ACTIVE_COMPILATION_CONDITIONS': '$(inherited) WAVE_APP WAVE_AGENT'}
 widget_proxy = add('widget-proxy', 'PBXContainerItemProxy', containerPortal=project, proxyType=1, remoteGlobalIDString=widgets, remoteInfo='WaveWidgets')
 widget_dependency = add('widget-dependency', 'PBXTargetDependency', target=widgets, targetProxy=widget_proxy)
 embedded_widget = add('widget-embed-build', 'PBXBuildFile', fileRef=widget_product, settings={'ATTRIBUTES': ['RemoveHeadersOnCopy']})

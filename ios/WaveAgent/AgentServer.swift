@@ -96,20 +96,24 @@ final class AgentServer {
             idle.cancel()
             var pending = buffer + (data ?? Data())
             var lines: [Data] = []
+            var tooLong = false
             while let end = pending.firstIndex(of: 10) {
                 let line = Data(pending[..<end])
+                if line.count > Self.maxLine { tooLong = true; break }
                 if !line.isEmpty { lines.append(line) }
                 pending = Data(pending[(end + 1)...])
             }
             let remaining = pending
+            if tooLong || remaining.count > Self.maxLine {
+                connection.send(content: Data(#"{"ok":false,"error":"line_too_long"}"#.utf8) + [10], completion: .contentProcessed { _ in connection.cancel() })
+                return
+            }
             Task {
                 for line in lines {
                     let response = await AgentServer.handle(line)
                     connection.send(content: response + [10], completion: .idempotent)
                 }
-                if remaining.count > Self.maxLine {
-                    connection.send(content: Data(#"{"ok":false,"error":"line_too_long"}"#.utf8) + [10], completion: .contentProcessed { _ in connection.cancel() })
-                } else if complete || error != nil {
+                if complete || error != nil {
                     connection.cancel()
                 } else {
                     self.receive(connection, buffer: remaining)
@@ -117,6 +121,9 @@ final class AgentServer {
             }
         }
     }
+
+    // JSONSerialization raises an ObjC exception on NaN/Inf (streaming items before they load).
+    static func finite(_ v: Double) -> Double { v.isFinite ? v : 0 }
 
     // One request line in, one response line out (without the trailing newline).
     static func handle(_ line: Data) async -> Data {
@@ -147,8 +154,8 @@ final class AgentServer {
         let center = index ?? 0
         let window = max(0, center - radius)..<min(player.queue.count, center + radius + 1)
         let screen: [String: Any] = ["section": navigation.section.rawValue, "expanded": navigation.expanded, "dock": navigation.showsDock]
-        let playback: [String: Any] = ["current": nullable(player.current.map(song)), "isPlaying": player.playing, "elapsed": player.elapsed,
-                                       "duration": player.duration, "shuffle": player.shuffle, "repeat": player.repeatQueue, "error": nullable(player.error)]
+        let playback: [String: Any] = ["current": nullable(player.current.map(song)), "isPlaying": player.playing, "elapsed": finite(player.elapsed),
+                                       "duration": finite(player.duration), "shuffle": player.shuffle, "repeat": player.repeatQueue, "error": nullable(player.error)]
         let songs: [[String: Any]] = window.map { position in song(player.queue[position]).merging(["index": position]) { $1 } }
         let queue: [String: Any] = ["index": nullable(index), "total": player.queue.count, "window": songs]
         return ["ok": true, "screen": screen, "player": playback, "queue": queue]

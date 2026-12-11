@@ -1,4 +1,5 @@
 #if WAVE_AGENT
+import Network
 import XCTest
 @testable import WaveAgent
 
@@ -56,6 +57,41 @@ final class AgentServerTests: XCTestCase {
 
     func testUnknownOpFails() async throws {
         try await assertError(#"{"cmd":"act","op":"nope"}"#, "unknown_op")
+    }
+
+    // Opens a real loopback connection, writes `payload` and returns the first `count` response lines.
+    private func exchange(_ payload: Data, lines count: Int) async throws -> [String] {
+        AgentServer.shared.start()
+        let connection = NWConnection(host: "127.0.0.1", port: AgentServer.port, using: .tcp)
+        defer { connection.cancel() }
+        let ready = expectation(description: "ready")
+        connection.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        connection.start(queue: .global())
+        await fulfillment(of: [ready], timeout: 5)
+        connection.send(content: payload, completion: .idempotent)
+        var received = Data()
+        while received.filter({ $0 == 10 }).count < count {
+            let chunk: Data? = await withCheckedContinuation { continuation in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { data, _, _, _ in continuation.resume(returning: data) }
+            }
+            guard let chunk else { break }
+            received += chunk
+        }
+        return String(decoding: received, as: UTF8.self).split(separator: "\n").map(String.init)
+    }
+
+    func testOversizedLineClosesConnection() async throws {
+        let payload = Data(repeating: 0x61, count: AgentServer.maxLine + 1024)
+        let lines = try await exchange(payload, lines: 1)
+        XCTAssertEqual(lines.first, #"{"ok":false,"error":"line_too_long"}"#)
+    }
+
+    func testTwoCommandsInOnePacketGetTwoResponses() async throws {
+        let payload = Data("{\"cmd\":\"nope\"}\n{\"cmd\":\"state\"}\n".utf8)
+        let lines = try await exchange(payload, lines: 2)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines.first?.contains("unknown_cmd"), true)
+        XCTAssertEqual(lines.last?.contains(#""ok":true"#), true)
     }
 }
 #endif
