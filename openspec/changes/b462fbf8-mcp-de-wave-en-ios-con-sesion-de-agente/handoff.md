@@ -1,0 +1,4 @@
+# Handoff — b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente
+
+## Análisis — Analista (2026-12-11)
+Bloqueado por dependencia: 858ca1b5 (sesión de agente) no está en este worktree; ni siquiera existe desktop/mcp ni la spec debug-mcp. graphify-out se generó desde el checkout principal, con archivos que aquí no están. Primero hay que fusionar 858ca1b5 (o rebasar) y, como pide el ticket, ver si es viable en el iPhone 15 Pro. Propuesta: una variante Debug «Wave Agent» con su propio bundle id (sandbox, datos y App Group separados, así no toca la UI ni la biblioteca de la persona) y un servidor de control solo para DEBUG dentro de la app (NWListener: snapshot, act, state y logs). Desde el Mac se llega por USB (iproxy/usbmux) o por la red local con Bonjour, y wave-debug lo expone como herramientas ios_*. El límite real: en iOS solo hay una app en primer plano y el audio se comparte, así que la independencia total puede ser imposible. Lo decide la…
