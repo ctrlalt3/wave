@@ -137,7 +137,7 @@ struct WaveHome: View {
             }
         }
         .onChange(of: phase) { _, value in
-            if value == .active { sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
+            if value == .active { Task { await AstralReporter.shared.flush() }; sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
         }
         .onChange(of: automaticDockActive) { _, active in if !active { dockDismissed = false } }
         .onChange(of: layout.isLandscape) { _, landscape in if !landscape { manualDock = false } }

@@ -12,6 +12,7 @@ play_stats.json
 sources.json
 .env
 remote_token.txt
+ios/Config/Local.xcconfig
 
 .wave-cloud/
 
