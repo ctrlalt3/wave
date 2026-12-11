@@ -74,3 +74,5 @@
 - [x] r42 Revisión: cloud-download y cloud-undo-local (terminan en scan(client.root)) fuera de AGENT_MUTATIONS y de las herramientas del MCP · desktop/agent-channels.cjs
 - [x] r43 Revisión: localState() calcula cloudClient().root y basename una vez fuera del forEach · desktop/main.cjs
 - [x] r44 Revisión: runAgent ya no llama a confirmAgent (sin dialog.showMessageBox; CONFIRM vacío) · desktop/main.cjs
+- [x] r45 Revisión: set-folder, set-server y refresh fuera de AGENT_MUTATIONS y CONFIRM (ya bloqueados; sin dialog de confirmación) · desktop/agent-channels.cjs
+- [x] r46 Revisión: localState() calcula cloudClient().root una vez antes del bucle (ya aplicado en r43) · desktop/main.cjs
