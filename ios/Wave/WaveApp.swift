@@ -36,6 +36,7 @@ struct WaveApp: App {
                 .accentColor((WaveAccent(rawValue: accent) ?? .wave).color)
                 .preferredColorScheme((WaveAppearance(rawValue: appearance) ?? .system).scheme)
                 .foregroundStyle(WaveTheme.ink)
+                .overlay { WaveSplash() }
         }
     }
 }
