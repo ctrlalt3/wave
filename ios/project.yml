@@ -36,6 +36,12 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: Wave
+        CFBundleDevelopmentRegion: es
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
         CFBundleURLTypes:
           - CFBundleURLName: app.wave.music.ios
             CFBundleURLSchemes: [wave]
