@@ -91,7 +91,7 @@ async function play(options,retry=true){
 window.spotifyRemote={playTracks:(items,track)=>play({uris:items.map(t=>`spotify:track:${t.id}`),offset:`spotify:track:${track.id}`}),play};
 
 // ---------- modo remoto en el reproductor ----------
-function startRemote(){R.active=true;document.body.classList.add('remote-playing');clearInterval(R.timer);poll();R.timer=setInterval(()=>{if(!document.hidden)poll();},1000);}
+function startRemote(){if(window.__agentMode)return;R.active=true;document.body.classList.add('remote-playing');clearInterval(R.timer);poll();R.timer=setInterval(()=>{if(!document.hidden)poll();},1000);}
 function stopRemote(){if(!R.active)return;R.active=false;R.state=null;clearInterval(R.timer);document.body.classList.remove('remote-playing');syncPlayer();if(playing){$('now-title').textContent=playing.track.name;updateArtwork();}else resetNow();if(typeof updateProgress==='function')updateProgress();}
 async function poll(){
   if(R.busy)return;R.busy=true;
