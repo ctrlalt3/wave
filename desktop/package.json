@@ -40,6 +40,7 @@
       "spotify-connect.cjs",
       "playlist-convert.cjs",
       "device-token.cjs",
+      "astral-reporter.cjs",
       "sync-engine.cjs",
       "sync-plan.cjs",
       "sync-scheduler.cjs",
