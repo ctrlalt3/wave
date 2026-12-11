@@ -1,4 +1,4 @@
-const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage, systemPreferences} = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
@@ -6,6 +6,7 @@ const {serverURL, scanLibrary, resolveTrack, resolveDirectory, editState, copyIn
 const {audioResponse} = require('./audio-response.cjs');
 const {CloudClient} = require('./cloud-client.cjs');
 const {ServerLibrary, SpotifySearch} = require('./server-client.cjs');
+const {unlock} = require('./app-lock.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'wave-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true}}]);
 const DEFAULT_SERVER = 'https://tulopetas.duckdns.org/wave/';
 const UI_URL = pathToFileURL(path.join(__dirname,'ui/index.html')).href;
@@ -87,6 +88,7 @@ async function createWindow() {
   win.on('closed',()=>{win=null;});await win.loadFile(path.join(__dirname,'ui/index.html'));
 }
 app.whenReady().then(async()=>{
+  if (process.platform === 'darwin' && !(await unlock({systemPreferences, safeStorage, ask:async()=>(await dialog.showMessageBox({type:'info',message:'Wave está bloqueado',buttons:['Desbloquear','Salir'],defaultId:0,cancelId:1})).response === 0}))) return app.quit();
   try { config = JSON.parse(await fs.readFile(configPath(),'utf8')); } catch { config = {}; }
   configLoaded = true;
   try { config.server = serverURL(config.server || DEFAULT_SERVER); } catch { config.server = DEFAULT_SERVER; }

@@ -25,6 +25,7 @@
     "asar": true,
     "files": [
       "main.cjs",
+      "app-lock.cjs",
       "library.cjs",
       "audio-response.cjs",
       "preload.cjs",
@@ -50,6 +51,7 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true
     },
+    "afterSign": "scripts/stable-signature.cjs",
     "artifactName": "Wave-${version}-${arch}.${ext}",
     "dmg": {
       "title": "Wave",
