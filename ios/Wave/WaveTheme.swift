@@ -53,6 +53,9 @@ enum WaveTheme {
     static let border = Color(uiColor: .separator)
 
     static let radius: CGFloat = 8
+    /// Margen lateral de toda la UI: el mismo que el título grande de la barra de navegación.
+    static let pageMargin: CGFloat = 20
+    static let rowInsets = EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0)
 
     // SF condensada para títulos; el resto, estilos de texto del sistema.
     static let titleFont = Font.title2.width(.condensed).weight(.heavy)

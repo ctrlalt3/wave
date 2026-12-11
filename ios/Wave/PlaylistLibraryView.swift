@@ -25,7 +25,7 @@ struct PlaylistLibraryView: View {
                     WaveMessage(title: "Tus carpetas, tus playlists.", detail: "En Mi iPhone añade una carpeta como playlist. En el servidor, abre una carpeta y pulsa el botón de añadir playlist.").listRowBackground(Color.clear)
                 }
                 ForEach(visiblePlaylists) { playlist in
-                    destination(playlist).listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
+                    destination(playlist).listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
                         .swipeActions { Button("Quitar playlist", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving) }
                 }
             } header: { WaveSectionHeader(title: "Carpetas como playlists") }
