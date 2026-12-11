@@ -57,6 +57,7 @@
 		62410440BFAAD2B1584A3F88 /* WidgetLibraryIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CCDA3AD43E0DF193893538 /* WidgetLibraryIntegration.swift */; };
 		62D95E1D9D832FA4EB3B364D /* WaveWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01AB39C350FD99117F8D06A9 /* WaveWidgets.swift */; };
 		65D2EE1B39D30FAA12EB370A /* LocalStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D05252FCE89D34FBED188E9 /* LocalStorageTests.swift */; };
+		65F4703CE0C2F076C4D2B0D5 /* WaveSplash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60ADE52F14F2C93DAED194B1 /* WaveSplash.swift */; };
 		660A13E9C9AA1C9D92C65ED0 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530AD6E2F997E18123AEA3ED /* AdaptiveLayout.swift */; };
 		66E650D97EEC875781ADF0B8 /* SyncSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 982F065CB8212A2205A5B461 /* SyncSessions.swift */; };
 		67241C8E9FA2A787265F5919 /* WidgetPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EDF39DEF96BFFAE299E66D /* WidgetPlayback.swift */; };
@@ -74,6 +75,7 @@
 		7F192BDB31767E16A1CBCF0C /* WaveDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A517FC373B2CDC7550E4DFD /* WaveDockView.swift */; };
 		7FB838CB3CB3F34B3B7C6A5C /* EQTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE79744A3C33F060618887B /* EQTests.swift */; };
 		7FCCEA8CB192BBFD727B0384 /* LocalFolderBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1310892C14EBCD641CB55D /* LocalFolderBrowser.swift */; };
+		80701E03BDE9A8480D6A2F8A /* WaveSplash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60ADE52F14F2C93DAED194B1 /* WaveSplash.swift */; };
 		82870404D998E680B2967F71 /* WaveWidgetBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB26DCF3213A729DA91A501C /* WaveWidgetBrowser.swift */; };
 		83032CCCE658F80CAC4123F3 /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3A24D092C9E4BD7F1889A2 /* SyncEngine.swift */; };
 		88FBE28633611F967AA76E53 /* EQWizard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E7F37FEA0DD6C99C879A09F /* EQWizard.swift */; };
@@ -234,6 +236,7 @@
 		59B0052CA020CDF491181516 /* WaveAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveAuth.swift; sourceTree = "<group>"; };
 		5B1310892C14EBCD641CB55D /* LocalFolderBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFolderBrowser.swift; sourceTree = "<group>"; };
 		5B73B13386174ED2F99BAE75 /* SyncStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusTests.swift; sourceTree = "<group>"; };
+		60ADE52F14F2C93DAED194B1 /* WaveSplash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSplash.swift; sourceTree = "<group>"; };
 		660EA9906C5638AE3408F7B2 /* PlaylistLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistLibraryView.swift; sourceTree = "<group>"; };
 		6CB9D1C349FCB26B521A546F /* WaveformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveformTests.swift; sourceTree = "<group>"; };
 		737D3D8DB73E1E52100C2F1D /* WaveEQ.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveEQ.swift; sourceTree = "<group>"; };
@@ -392,6 +395,7 @@
 				417710A35CED70FF21102F5E /* WaveformView.swift */,
 				18CCD0B568F8986A5A3AAE93 /* WaveNavigation.swift */,
 				8093D87C8A75F3E8DCD2494C /* WavePlayer.swift */,
+				60ADE52F14F2C93DAED194B1 /* WaveSplash.swift */,
 				A308190A828FCF537A17875B /* WaveTabReselectionObserver.swift */,
 				E863532BA00B04A3C6AD003E /* WaveTheme.swift */,
 				52CCDA3AD43E0DF193893538 /* WidgetLibraryIntegration.swift */,
@@ -632,6 +636,7 @@
 				2B02F6D11831EAD011A9F7CB /* WavePlaybackIntent.swift in Sources */,
 				729CE83F4CC33E349023A660 /* WavePlayer.swift in Sources */,
 				C097C3C1010AC3AEC6579CB1 /* WaveServer.swift in Sources */,
+				80701E03BDE9A8480D6A2F8A /* WaveSplash.swift in Sources */,
 				362F97C9DF8C442D7AB76453 /* WaveTabReselectionObserver.swift in Sources */,
 				15F037ED7835A48A5215D3BF /* WaveTheme.swift in Sources */,
 				6FEBD0085605B244036B5815 /* WaveWidgetBrowser.swift in Sources */,
@@ -730,6 +735,7 @@
 				CB6B504CD2E9BB029FD954E0 /* WavePlaybackIntent.swift in Sources */,
 				415B7237307AD4D531A60E49 /* WavePlayer.swift in Sources */,
 				CB5F7D9DCA2A62524D1186CE /* WaveServer.swift in Sources */,
+				65F4703CE0C2F076C4D2B0D5 /* WaveSplash.swift in Sources */,
 				5546151659C4F9ADC8A0FDAD /* WaveTabReselectionObserver.swift in Sources */,
 				A3D6B786C56D31F2092787A3 /* WaveTheme.swift in Sources */,
 				531B7C64376B9830425C33D2 /* WaveWidgetBrowser.swift in Sources */,

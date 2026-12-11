@@ -315,3 +315,11 @@ body.remote-playing #open-song:disabled{opacity:1;cursor:default}
 .sp-mark.have{background:var(--h-accent-soft);border-color:transparent;color:var(--h-accent)}
 .sp-mark.maybe{border-style:dashed}
 .sp-find{font-size:12px;padding:6px 10px}
+/* Entrada de la marca: <1 s, no bloquea clics y desaparece sola. */
+#splash{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:var(--page,#f7f6f3);color:var(--accent-ui);pointer-events:none;animation:splash-out .22s ease-out .5s both}
+#splash svg{width:64px;height:54px;stroke-width:3}
+#splash path{transform-box:fill-box;transform-origin:center;animation:splash-bar .36s cubic-bezier(.23,1,.32,1) both}
+#splash path:nth-child(2){animation-delay:40ms}#splash path:nth-child(3){animation-delay:80ms}#splash path:nth-child(4){animation-delay:120ms}#splash path:nth-child(5){animation-delay:160ms}#splash path:nth-child(6){animation-delay:200ms}
+@keyframes splash-bar{from{transform:scaleY(.05);opacity:0}to{transform:none;opacity:1}}
+@keyframes splash-out{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}
