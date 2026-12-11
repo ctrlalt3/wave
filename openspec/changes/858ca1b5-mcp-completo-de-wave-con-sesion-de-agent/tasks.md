@@ -54,4 +54,6 @@
 - [x] r14 Revisión: AGENT_CHANNELS incluye move, local-*, sync-preview, session-list/history/add-songs, sources, source-changes, track-wave, sync-now y harmonic-edit/analyze; edit-state solo lectura · desktop/agent-channels.cjs
 - [x] r13 Revisión: AGENT_MUTATIONS sin cloud-download ni cloud-undo-local (terminan en scan()) · desktop/agent-channels.cjs
 - [x] r19 Revisión: cloud-download y cloud-undo-local bloqueados para el agente (ya fuera de AGENT_MUTATIONS desde r13) · desktop/agent-channels.cjs
+- [x] r20 Revisión: AGENT_CHANNELS ya cubre la clasificación (lecturas y mutaciones acordadas; session-add y session-download fuera; guard de pick en main.cjs). Sin cambios en el código · desktop/agent-channels.cjs
 - [x] r16 Revisión: data-changed lleva la biblioteca solo si cambió (edit-state local); receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
+- [x] r23 Revisión: data-changed lleva library solo si cambió (move y edit-state local), no en like/played; receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
