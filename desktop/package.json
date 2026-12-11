@@ -32,7 +32,8 @@
       "package.json",
       "server-client.cjs",
       "cloud-client.cjs",
-      "astral.cjs"
+      "astral.cjs",
+      "relay-poller.cjs"
     ],
     "directories": {
       "output": "dist"

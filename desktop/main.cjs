@@ -20,6 +20,10 @@ try {
   astral = require('./astral.cjs').createReporter({dir:()=>path.join(app.getPath('userData'),'astral-queue'),tokenFile:()=>path.join(app.getPath('userData'),'astral-token'),enabled:astralOn,fetch:(...args)=>net.fetch(...args),safe:safeStorage,info:{app:'Wave Desktop',project:'wave',version:app.getVersion(),device:`${process.platform} ${process.arch} ${require('node:os').release()}`}});
   for (const level of ['warn','error']) { const original = console[level].bind(console); console[level] = (...args) => { try { astral.log(`${level}: ${args.map(String).join(' ')}`); } catch {} original(...args); }; }
 } catch {}
+// Polls the iPhone relay only if ASTRAL_TOKEN, RELAY_TOKEN and WAVE_RELAY_URL are set; failures never stop the app.
+let relay = null;
+try { relay = require('./relay-poller.cjs').createRelayPoller({fetch:(...args)=>net.fetch(...args),stateFile:()=>path.join(app.getPath('userData'),'astral-relay-seen.json')}); } catch {}
+app.on('before-quit',()=>{ try { relay?.stop(); } catch {} });
 let reporting = false;
 function report(kind,error,extra) { if (reporting) return; reporting = true; try { astral.record(kind,error,{section:source,...extra}); } catch {} finally { reporting = false; } }
 process.on('uncaughtException',error=>{ report('crash',error); try { dialog.showErrorBox('Wave',error?.message || String(error)); } catch {} });
@@ -178,6 +182,6 @@ app.whenReady().then(async()=>{
     {label:'Wave',submenu:[{role:'about'},{label:'Ajustes…',accelerator:'CmdOrCtrl+,',click:()=>setSource('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
     {label:'Biblioteca',submenu:[{label:'Servidor Wave',accelerator:'CmdOrCtrl+1',click:()=>setSource('server')},{label:'Música de este Mac',accelerator:'CmdOrCtrl+2',click:()=>setSource('local')},{label:'Spotify',accelerator:'CmdOrCtrl+3',click:()=>setSource('spotify')},{type:'separator'},{label:'Enviar sugerencia…',accelerator:'CmdOrCtrl+Shift+U',click:()=>send('wave:suggest-request',source)}]},
     {label:'Edición',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>send('wave:copy-request')},{label:'Pegar',accelerator:'CmdOrCtrl+V',click:()=>send('wave:paste-request')},{label:'Seleccionar todo',accelerator:'CmdOrCtrl+A',click:()=>send('wave:select-request')}]},{label:'Visualización',submenu:[{label:'Atrás',accelerator:'CmdOrCtrl+[',click:()=>send('wave:navigate-request',-1)},{label:'Adelante',accelerator:'CmdOrCtrl+]',click:()=>send('wave:navigate-request',1)},{type:'separator'},{label:'Actualizar biblioteca',accelerator:'CmdOrCtrl+R',click:()=>send('wave:refresh-request',null)},{role:'togglefullscreen'}]},{role:'windowMenu'}
-  ]));await createWindow();astral.start();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow();});
+  ]));await createWindow();astral.start();try{relay?.start();}catch{}app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow();});
 }).catch(error=>{report('crash',error);dialog.showErrorBox('Wave',error.message);app.quit();});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
