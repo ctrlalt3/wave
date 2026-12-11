@@ -104,6 +104,8 @@ targets:
         NSAppleMusicUsageDescription: Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        NSLocalNetworkUsageDescription: Wave Agent se anuncia en tu red local para que tu Mac pueda controlarlo con un token.
+        NSBonjourServices: [_waveagent._tcp]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   WaveTests:

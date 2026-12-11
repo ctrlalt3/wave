@@ -13,7 +13,8 @@ final class AgentNavigation {
     let select = PassthroughSubject<WaveSection, Never>()
 }
 
-// Loopback-only control channel for the WaveAgent build, reached over USB with iproxy.
+// Control channel for the WaveAgent build. Loopback (USB, iproxy) needs no auth; the LAN listener is
+// announced as _waveagent._tcp and every connection must send {"cmd":"auth","token":…} first.
 // One JSON object per line in each direction. Sockets live on `queue`; only state/act hop to the main actor.
 final class AgentServer {
     struct Request: Decodable {
@@ -35,8 +36,30 @@ final class AgentServer {
     static let maxConnections = 4
     private static let errorCodes: Set<String> = ["unknown_cmd", "invalid_limit", "no_current", "missing_at", "unknown_section", "invalid_url", "missing_id", "no_server", "unknown_op"]
     static let idleTimeout: TimeInterval = 30
+    static let serviceType = "_waveagent._tcp"
+
+    // Random token kept in UserDefaults; the desktop reads it once over USB with {"cmd":"token"} (loopback only).
+    static var token: String {
+        let key = "wave.agent.token"
+        if let saved = UserDefaults.standard.string(forKey: key) { return saved }
+        var bytes = [UInt8](repeating: 0, count: 24)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        let made = bytes.map { String(format: "%02x", $0) }.joined()
+        UserDefaults.standard.set(made, forKey: key)
+        return made
+    }
+
+    static func tokenMatches(_ given: String?, expected: String) -> Bool {
+        let a = Array((given ?? "").utf8), b = Array(expected.utf8)
+        guard a.count == b.count else { return false }
+        return zip(a, b).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0
+    }
+
+    private struct Probe: Decodable { let cmd: String?; let token: String? }
     private let queue = DispatchQueue(label: "app.wave.music.agent.server")
     private var listener: NWListener?
+    private var lanListener: NWListener?
+    private var lanConnections: Set<ObjectIdentifier> = []
     private var connections: [ObjectIdentifier: NWConnection] = [:]
     private var retryDelay: TimeInterval = 0.5
     private var retryScheduled = false
@@ -44,7 +67,7 @@ final class AgentServer {
 
     // Called when the scene becomes active; a suspended app usually comes back with a dead listener.
     func start() {
-        queue.async { self.retryDelay = 0.5; self.listen() }
+        queue.async { self.retryDelay = 0.5; self.listen(); self.listenLAN() }
         Task { @MainActor in self.subscribeOnce() }
     }
 
@@ -75,8 +98,29 @@ final class AgentServer {
             default: break
             }
         }
-        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection, lan: false) }
         self.listener = listener
+        listener.start(queue: queue)
+    }
+
+    // Bonjour-announced listener on a system-chosen port; connections here start unauthenticated.
+    private func listenLAN() {
+        guard lanListener == nil, let listener = try? NWListener(using: .tcp) else { return }
+        listener.service = NWListener.Service(type: Self.serviceType)
+        listener.stateUpdateHandler = { [weak self, weak listener] state in
+            guard let self, let listener else { return }
+            switch state {
+            case .ready: AgentLog.shared.append("info", "server", "lan_announced")
+            case .failed, .cancelled:
+                guard self.lanListener === listener else { return }
+                AgentLog.shared.append("error", "server", "lan_\(state)")
+                self.lanListener = nil
+                listener.cancel()
+            default: break
+            }
+        }
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection, lan: true) }
+        lanListener = listener
         listener.start(queue: queue)
     }
 
@@ -89,22 +133,23 @@ final class AgentServer {
         queue.asyncAfter(deadline: .now() + delay) { self.retryScheduled = false; self.listen() }
     }
 
-    private func accept(_ connection: NWConnection) {
+    private func accept(_ connection: NWConnection, lan: Bool) {
         guard connections.count < Self.maxConnections else { AgentLog.shared.append("error", "conn", "max_connections"); return connection.cancel() }
         let id = ObjectIdentifier(connection)
         connections[id] = connection
+        if lan { lanConnections.insert(id) }
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             switch state {
             case .failed: AgentLog.shared.append("error", "conn", "failed"); connection?.cancel()
-            case .cancelled: self?.connections[id] = nil
+            case .cancelled: self?.connections[id] = nil; self?.lanConnections.remove(id)
             default: break
             }
         }
         connection.start(queue: queue)
-        receive(connection, buffer: Data())
+        receive(connection, buffer: Data(), lan: lan, authed: !lan)
     }
 
-    private func receive(_ connection: NWConnection, buffer: Data) {
+    private func receive(_ connection: NWConnection, buffer: Data, lan: Bool, authed: Bool) {
         let idle = DispatchWorkItem { AgentLog.shared.append("info", "conn", "idle_timeout"); connection.cancel() }
         queue.asyncAfter(deadline: .now() + Self.idleTimeout, execute: idle)
         connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { data, _, complete, error in
@@ -125,14 +170,34 @@ final class AgentServer {
                 return
             }
             Task {
+                var authed = authed
                 for line in lines {
+                    let probe = try? JSONDecoder().decode(Probe.self, from: line)
+                    // One attempt: a bad token or a command before auth closes the connection.
+                    func refuse(_ code: String) {
+                        AgentLog.shared.append("error", "conn", code)
+                        connection.send(content: Data(#"{"ok":false,"error":"\#(code)"}"#.utf8) + [10], completion: .contentProcessed { _ in connection.cancel() })
+                    }
+                    if probe?.cmd == "auth" {
+                        guard lan, !authed else { connection.send(content: Data(#"{"ok":true}"#.utf8) + [10], completion: .idempotent); continue }
+                        guard AgentServer.tokenMatches(probe?.token, expected: AgentServer.token) else { return refuse("bad_token") }
+                        authed = true
+                        connection.send(content: Data(#"{"ok":true}"#.utf8) + [10], completion: .idempotent)
+                        continue
+                    }
+                    if !authed { return refuse("auth_required") }
+                    if probe?.cmd == "token" {
+                        let body: [String: Any] = lan ? ["ok": false, "error": "unknown_cmd"] : ["ok": true, "token": AgentServer.token]
+                        connection.send(content: ((try? JSONSerialization.data(withJSONObject: body)) ?? Data()) + [10], completion: .idempotent)
+                        continue
+                    }
                     let response = await AgentServer.handle(line)
                     connection.send(content: response + [10], completion: .idempotent)
                 }
                 if complete || error != nil {
                     connection.cancel()
                 } else {
-                    self.receive(connection, buffer: remaining)
+                    self.receive(connection, buffer: remaining, lan: lan, authed: authed)
                 }
             }
         }
