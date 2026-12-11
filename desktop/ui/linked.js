@@ -112,7 +112,7 @@ async function check(){
 window.addEventListener('wave-linked',load);
 window.addEventListener('wave-source',event=>{if(event.detail==='downloads'&&!$('dl-linked-pane').hidden)load();});
 $('ln-retry').addEventListener('click',load);
-setInterval(()=>{if(!document.hidden)check();},60000);
+if(!window.__agentMode)setInterval(()=>{if(!document.hidden)check();},60000);
 window.addEventListener('focus',check);
 document.addEventListener('DOMContentLoaded',check,{once:true});
 })();
