@@ -66,3 +66,9 @@ La decisión era regenerar con xcodegen, pero el pbxproj se editó a mano con id
 
 ## Revisión — Crítico de eficiencia (2026-12-11)
 El diff añade 765 archivos y unos 33 MB de graphify-out (30 MB de cache/*.json, graph.html, graph.json, manifest) que en la base no estaban versionados ni están en .gitignore. Cada `graphify update` de los hooks Stop/SubagentStop regenerará cache y graph.html, así que cada commit arrastrará ruido de cientos de archivos y el historial crecerá sin límite. Arreglo: añadir `graphify-out/cache/` (y graph.html) a .gitignore y quitarlos del índice. Si el equipo quiere versionar el mapa, que sea solo GRAPH_REPORT.md y graph.json, en un cambio aparte. En iOS de release nada llama a `record` ni a `note`. `record` solo se usa en el botón DEBUG (WaveApp.swift:551) y `note` no tiene llamadas (grep). El `log` va siempre vacío. Todo el bloque de deduplicado y límites (`seen`, `allow`, `fingerprint`, `maxSession`, `maxPerKey`, `minGap`, `lines`) son unas 60 líneas sin ningún camino real en producción, y la app no registra ningún error en iPhone ni en…
+
+## Revisión (arreglos finales)
+- graphify-out fuera del índice y en .gitignore.
+- main.cjs: el token solo se guarda si es texto no vacío; `clearToken: true` lo borra (botón «Quitar token» en Ajustes). `astralOn()`: `config.astral` manda; `!isPackaged` solo sin valor guardado.
+- desktop `npm test`: 15 pasan, 6 fallan igual que sin los cambios (cloud-client/library/organization).
+- iOS: `xcodegen` regenerado; `xcodebuild -scheme Wave` (iOS Simulator genérico) compila.

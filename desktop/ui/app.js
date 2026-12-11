@@ -260,10 +260,15 @@ function reportError(error) {
 }
 window.addEventListener('error', event => reportError(event.error || event.message));
 window.addEventListener('unhandledrejection', event => reportError(event.reason));
-async function refreshAstral() { try { const state = await window.wave.astralStatus(); $('astral-enabled').checked = state.enabled; $('astral-token-state').textContent = state.hasToken ? 'Token guardado en este Mac.' : 'Sin token.'; } catch {} }
+async function refreshAstral() { try { const state = await window.wave.astralStatus(); $('astral-enabled').checked = state.enabled; $('astral-token-state').textContent = state.hasToken ? 'Token guardado en este Mac.' : 'Sin token.'; $('astral-token-clear').hidden = !state.hasToken; } catch {} }
 $('astral-form').addEventListener('submit', async event => {
   event.preventDefault(); notice('', '', 'settings-notice');
   try { await window.wave.astralConfig({enabled: $('astral-enabled').checked, token: $('astral-token').value}); $('astral-token').value = ''; await refreshAstral(); notice('Guardado.', 'success', 'settings-notice'); }
+  catch (error) { notice(error, 'error', 'settings-notice'); }
+});
+$('astral-token-clear').addEventListener('click', async () => {
+  notice('', '', 'settings-notice');
+  try { await window.wave.astralConfig({enabled: $('astral-enabled').checked, clearToken: true}); await refreshAstral(); notice('Token quitado.', 'success', 'settings-notice'); }
   catch (error) { notice(error, 'error', 'settings-notice'); }
 });
 let suggestSection = 'server';

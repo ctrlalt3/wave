@@ -15,7 +15,7 @@ let server, spotify; const tray = new Map();
 const configPath = () => path.join(app.getPath('userData'),'settings.json');
 // Astral must never stop the app from starting: any failure leaves a no-op reporter.
 let configLoaded = false, astral = {record(){return false;},suggest(){throw new Error('Astral no está disponible.');},setToken(){throw new Error('Astral no está disponible.');},updates:async()=>({count:0}),ack:async()=>{},start(){},log(){},status:()=>({enabled:false,hasToken:false})};
-function astralOn() { if (!configLoaded) try { config = JSON.parse(require('node:fs').readFileSync(configPath(),'utf8')); } catch {} return !app.isPackaged || config.astral === true; }
+function astralOn() { if (!configLoaded) try { config = JSON.parse(require('node:fs').readFileSync(configPath(),'utf8')); } catch {} return typeof config.astral === 'boolean' ? config.astral : !app.isPackaged; }
 try {
   astral = require('./astral.cjs').createReporter({dir:()=>path.join(app.getPath('userData'),'astral-queue'),tokenFile:()=>path.join(app.getPath('userData'),'astral-token'),enabled:astralOn,fetch:(...args)=>net.fetch(...args),safe:safeStorage,info:{app:'Wave Desktop',project:'wave',version:app.getVersion(),device:`${process.platform} ${process.arch} ${require('node:os').release()}`}});
   for (const level of ['warn','error']) { const original = console[level].bind(console); console[level] = (...args) => { try { astral.log(`${level}: ${args.map(String).join(' ')}`); } catch {} original(...args); }; }
@@ -140,9 +140,9 @@ app.whenReady().then(async()=>{
   handle('wave:state',()=>({server:config.server,folder:config.folder||'',source,local:localState(),tray:trayState()}));
   handle('wave:source',setSource);
   handle('wave:astral-status',()=>astral.status());
-  handle('wave:astral-config',async({enabled,token})=>{
+  handle('wave:astral-config',async({enabled,token,clearToken})=>{
     if(typeof enabled!=='boolean')throw new Error('Ajuste no válido.');
-    if(token)astral.setToken(token);
+    if(clearToken===true)astral.setToken('');else if(typeof token==='string'&&token.trim())astral.setToken(token);
     config.astral=enabled;await saveConfig();astral.start();return astral.status();
   });
   handle('wave:astral-report',payload=>{if(payload&&typeof payload==='object')report('bug',{name:String(payload.name||'Error').slice(0,100),message:String(payload.message||'').slice(0,2000),stack:String(payload.stack||'').slice(0,16384)},{origin:'renderer'});});
