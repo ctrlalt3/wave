@@ -64,6 +64,18 @@ final class LocalLibraryTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: manifest), original)
     }
 
+    func testTrackSplitsArtistTitleOnlyWhenArtistIsFiller() {
+        func track(_ name: String, _ artist: String) -> WaveTrack {
+            LocalSong(id: "1", file: "1.wav", folder: "Mix/Verano", name: name, artist: artist, duration: 1).track
+        }
+        XCTAssertEqual(track("A - B", "Verano").name, "B")
+        XCTAssertEqual(track("A - B", "Verano").artist, "A")
+        XCTAssertEqual(track("A - B", "Música local").artist, "A")
+        XCTAssertEqual(track("A - B", "Real").name, "A - B")
+        XCTAssertEqual(track("A - B", "Real").artist, "Real")
+        XCTAssertEqual(track("Solo", "Verano").artist, "Verano")
+    }
+
     func testPlaylistFoldersIncludeParentsAndDeduplicateSharedFolders() {
         let songs = [
             LocalSong(id: "1", file: "1.wav", folder: "Colección/Álbum/Disco 1", name: "Uno", artist: "Artista", duration: 1),

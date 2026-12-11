@@ -23,7 +23,8 @@ extension SyncCoordinator {
         guard let file = session.file(at: path) else { return nil }
         let name = SessionIndex.name(path)
         let folder = SessionIndex.name((path as NSString).deletingLastPathComponent)
-        let track = WaveTrack(name: (name as NSString).deletingPathExtension, artist: folder, duration: file.duration, relPath: path, filename: name)
+        let (title, by) = WaveTrack.splitFilledArtist(name: (name as NSString).deletingPathExtension, artist: folder, folder: folder)
+        let track = WaveTrack(name: title, artist: by, duration: file.duration, relPath: path, filename: name)
         if let url = sessionCopy(path) {
             return PlaybackSong(track: track, url: url, source: "local", identity: "session:" + path, sha256: file.sha)
         }

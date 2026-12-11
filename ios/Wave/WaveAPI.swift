@@ -30,6 +30,16 @@ struct WaveTrack: Decodable, Identifiable {
     let filename: String
     var coverUrl: String? = nil
     var id: String { relPath }
+
+    /// Si el artista es de relleno (vacío, la carpeta o «Música local») y el nombre es «Artista - Título», los separa.
+    static func splitFilledArtist(name: String, artist: String, folder: String) -> (name: String, artist: String) {
+        let last = folder.split(separator: "/").last.map(String.init) ?? ""
+        let filler = artist.isEmpty || artist == folder || artist == last || artist == "Música local"
+        guard filler, let range = name.range(of: " - ") else { return (name, artist) }
+        let head = name[..<range.lowerBound].trimmingCharacters(in: .whitespaces)
+        let tail = name[range.upperBound...].trimmingCharacters(in: .whitespaces)
+        return head.isEmpty || tail.isEmpty ? (name, artist) : (tail, head)
+    }
 }
 
 struct LibraryState: Decodable {

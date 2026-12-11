@@ -55,7 +55,8 @@ struct LocalSong: Codable, Identifiable {
     }
 
     var track: WaveTrack {
-        WaveTrack(name: name, artist: artist, duration: duration, relPath: id, filename: originalFilename ?? file)
+        let (title, by) = WaveTrack.splitFilledArtist(name: name, artist: artist, folder: folder)
+        return WaveTrack(name: title, artist: by, duration: duration, relPath: id, filename: originalFilename ?? file)
     }
 }
 
