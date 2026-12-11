@@ -12,13 +12,14 @@ from cloud_api import register_cloud_api
 
 URL = '/api/relay/errors'
 KEY = {'X-Relay-Token': 'relay-secret'}
+PUB = {'X-Relay-Token': 'publish-secret'}
 ERROR = {'title': 'Crash', 'message': 'boom', 'stack': 'at x', 'logs': 'private', 'other': 1}
 
 class RelayTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.env = mock.patch.dict(os.environ, {'RELAY_TOKEN': 'relay-secret'})
+        self.env = mock.patch.dict(os.environ, {'RELAY_TOKEN': 'relay-secret', 'RELAY_PUBLISH_TOKEN': 'publish-secret'})
         self.env.start()
         self.app = Flask(__name__)
         register_cloud_api(self.app, self.root, threading.Lock())
@@ -30,8 +31,10 @@ class RelayTests(unittest.TestCase):
     def test_without_relay_token_every_route_is_404(self):
         os.environ.pop('RELAY_TOKEN')
         self.assertEqual(self.client.post(URL, headers=KEY, json=ERROR).status_code, 404)
-        self.assertEqual(self.client.get(URL, headers=KEY).status_code, 404)
-        self.assertEqual(self.client.post(URL+'/ack', headers=KEY, json={'ids': []}).status_code, 404)
+        self.assertEqual(self.client.get(URL, headers=PUB).status_code, 200)
+        os.environ.pop('RELAY_PUBLISH_TOKEN')
+        self.assertEqual(self.client.get(URL, headers=PUB).status_code, 404)
+        self.assertEqual(self.client.post(URL+'/ack', headers=PUB, json={'ids': []}).status_code, 404)
         (self.root/'.env').write_text('RELAY_TOKEN="relay-secret"\n')
         self.assertEqual(self.client.post(URL, headers=KEY, json=ERROR).status_code, 201)
     def test_wrong_or_missing_relay_header_is_401(self):
@@ -56,19 +59,29 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(len(json.loads(self.file.read_text())), 33)
     def test_expired_items_are_purged_on_write(self):
         self.file.write_text(json.dumps([{'id': 'old', 'received': time.time() - 8 * 86400, 'payload': {}}]))
-        self.assertEqual(self.client.get(URL, headers=KEY).json['items'], [])
+        self.assertEqual(self.client.get(URL, headers=PUB).json['items'], [])
         self.assertEqual(self.client.post(URL, headers=KEY, json=ERROR).status_code, 201)
         self.assertNotIn('old', [i['id'] for i in json.loads(self.file.read_text())])
     def test_post_peek_ack_cycle(self):
         first = self.client.post(URL, headers=KEY, json=ERROR).json['id']
         second = self.client.post(URL, headers=KEY, json=ERROR).json['id']
-        items = self.client.get(URL, headers=KEY).json['items']
+        items = self.client.get(URL, headers=PUB).json['items']
         self.assertEqual([i['id'] for i in items], [first, second])
         self.assertEqual(items[0]['payload'], {'title': 'Crash', 'message': 'boom', 'stack': 'at x'})
-        self.assertEqual(self.client.get(URL, headers=KEY).json['items'], items)
-        self.assertEqual(self.client.post(URL+'/ack', headers=KEY, json={'ids': [first, 'unknown']}).json['removed'], 1)
-        self.assertEqual([i['id'] for i in self.client.get(URL, headers=KEY).json['items']], [second])
-        self.assertEqual(self.client.post(URL+'/ack', headers=KEY, json={}).status_code, 400)
+        self.assertEqual(self.client.get(URL, headers=PUB).json['items'], items)
+        self.assertEqual(self.client.post(URL+'/ack', headers=PUB, json={'ids': [first, 'unknown']}).json['removed'], 1)
+        self.assertEqual([i['id'] for i in self.client.get(URL, headers=PUB).json['items']], [second])
+        self.assertEqual(self.client.post(URL+'/ack', headers=PUB, json={}).status_code, 400)
+    def test_error_read_and_ack_routes_need_publish_token(self):
+        self.client.post(URL, headers=KEY, json=ERROR)
+        for call in (lambda h: self.client.get(URL, headers=h), lambda h: self.client.post(URL+'/ack', headers=h, json={'ids': ['x']})):
+            self.assertEqual(call(KEY).status_code, 401)
+            self.assertEqual(call(PUB).status_code, 200)
+        self.assertEqual(len(json.loads(self.file.read_text())), 1)
+        os.environ.pop('RELAY_PUBLISH_TOKEN')
+        for call in (lambda h: self.client.get(URL, headers=h), lambda h: self.client.post(URL+'/ack', headers=h, json={'ids': ['x']})):
+            self.assertEqual(call(PUB).status_code, 404)
+            self.assertEqual(call(KEY).status_code, 404)
     def test_enforced_auth_needs_device_bearer_and_relay_token(self):
         app = Flask('enforced')
         store = register_auth(app, self.root, enforce=True, db_path=self.root/'auth.db')
@@ -78,23 +91,18 @@ class RelayTests(unittest.TestCase):
         self.assertEqual(client.post(URL, headers=KEY, json=ERROR).status_code, 401)
         self.assertEqual(client.post(URL, headers=bearer, json=ERROR).status_code, 401)
         self.assertEqual(client.post(URL, headers={**bearer, **KEY}, json=ERROR).status_code, 201)
-        self.assertEqual(client.get(URL, headers={**bearer, **KEY}).status_code, 200)
-        os.environ.pop('RELAY_TOKEN')
-        self.assertEqual(client.get(URL, headers={**bearer, **KEY}).status_code, 404)
+        self.assertEqual(client.get(URL, headers={**bearer, **KEY}).status_code, 401)
+        self.assertEqual(client.get(URL, headers={**bearer, **PUB}).status_code, 200)
+        os.environ.pop('RELAY_PUBLISH_TOKEN')
+        self.assertEqual(client.get(URL, headers={**bearer, **PUB}).status_code, 404)
 
 UP = '/api/relay/updates'
-PUB = {'X-Relay-Token': 'publish-secret'}
 NOTE = {'id': 'u1', 'title': 'Mejora', 'message': 'Texto', 'date': '2026-12-11'}
 
 class RelayUpdatesTests(RelayTests):
     def setUp(self):
         super().setUp()
-        self.env2 = mock.patch.dict(os.environ, {'RELAY_PUBLISH_TOKEN': 'publish-secret'})
-        self.env2.start()
         self.store = self.root / '.wave-cloud/relay-updates.json'
-    def tearDown(self):
-        self.env2.stop()
-        super().tearDown()
     def put(self, *notes, headers=PUB):
         return self.client.put(UP, headers=headers, json={'updates': list(notes)})
     def test_publish_routes_need_their_own_token(self):
@@ -119,7 +127,7 @@ class RelayUpdatesTests(RelayTests):
     def test_updates_are_separate_from_errors_and_never_cached(self):
         response = self.put(NOTE)
         self.assertEqual(response.headers['Cache-Control'], 'no-store')
-        self.assertEqual(self.client.get(URL, headers=KEY).json['items'], [])
+        self.assertEqual(self.client.get(URL, headers=PUB).json['items'], [])
         got = self.client.get(UP, headers=KEY)
         self.assertEqual(got.headers['Cache-Control'], 'no-store')
         self.assertEqual(got.json['updates'], [NOTE])
