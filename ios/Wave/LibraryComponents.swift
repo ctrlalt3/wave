@@ -150,7 +150,7 @@ private struct WaveLibraryStyle: ViewModifier {
     @Environment(\.waveLayout) private var layout
     func body(content: Content) -> some View {
         content.frame(maxWidth: .infinity, maxHeight: .infinity).listStyle(.plain).listSectionSpacing(0).listRowSpacing(0).environment(\.defaultMinListRowHeight, 0).scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, layout.compactHeader ? 12 : 16, for: .scrollContent)
+            .contentMargins(.horizontal, 0, for: .scrollContent) // Las filas ya traen su margen: así empiezan donde el título.
             .contentMargins(.top, 0, for: .scrollContent)
             .contentMargins(.bottom, 8, for: .scrollContent).background(WaveTheme.background)
     }
