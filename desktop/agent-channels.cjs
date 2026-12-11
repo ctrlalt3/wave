@@ -4,10 +4,12 @@
 // Bloqueados por regla: diálogos de archivo (folder, harmonic-pick, pickers), shell (reveal, open-spotify, open-volume),
 // portapapeles (clipboard-command, copy, paste), ventana/bandeja (window-control, tray-remove) y todo lo de cuentas y
 // credenciales (Spotify, Beatport, SoundCloud, enroll, tokens): el agente nunca los toca, ni con confirmación.
-const AGENT_READ = ['state', 'volumes', 'artwork', 'waveform-audio', 'server-folders', 'server-tracks', 'edit-state', 'likes', 'cloud-history', 'spotify-status', 'spotify-search', 'local-all', 'cloud-cancel'];
-const AGENT_MUTATIONS = ['set-folder', 'set-server', 'refresh', 'like', 'played', 'relocate', 'cloud-upload', 'cloud-download', 'cloud-undo-local', 'cloud-undo'];
+const AGENT_READ = ['state', 'volumes', 'artwork', 'waveform-audio', 'server-folders', 'server-tracks', 'edit-state', 'likes', 'cloud-history', 'spotify-status', 'spotify-search', 'local-all', 'cloud-cancel',
+  'local-folder', 'sources', 'source-changes', 'track-wave', 'sync-preview', 'session-list', 'session-history'];
+const AGENT_MUTATIONS = ['set-folder', 'set-server', 'refresh', 'like', 'played', 'relocate', 'cloud-upload', 'cloud-download', 'cloud-undo-local', 'cloud-undo',
+  'move', 'session-add-songs', 'sync-now', 'harmonic-edit', 'harmonic-analyze'];
 const AGENT_CHANNELS = new Set([...AGENT_READ, ...AGENT_MUTATIONS].map((name) => 'wave:' + name));
-const AGENT_MUTATION_CHANNELS = new Set([...AGENT_MUTATIONS, 'edit-state'].map((name) => 'wave:' + name));
+const AGENT_MUTATION_CHANNELS = new Set([...AGENT_MUTATIONS].map((name) => 'wave:' + name));
 
 
 // Texto que se enseña a la persona antes de ejecutar; sin entrada aquí, el canal no pide confirmación.

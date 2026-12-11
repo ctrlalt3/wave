@@ -50,3 +50,17 @@
 - [x] r4 Revisión: AGENT_CHANNELS en handle(), sendTo/broadcast, agentSession sin red, ventana del agente perezosa y startBridge · desktop/main.cjs
 - [x] r9 Revisión: errores de getAgentWindow/ops ya no se devuelven por el socket; solo los del puente, el resto se registra y responde «error interno del puente» · desktop/agent-bridge.cjs
 - [x] r11 Revisión: t1, t2, t3, t5, t7, t8 y t9 siguen sin marcar y sin implementar; ticket sin resolver (sesión independiente y test de independencia pendientes)
+- [x] r15 Revisión: guard de argumentos en handle() (session-add-songs exige pick); session-add y session-download fuera de AGENT_CHANNELS; test de efectos pendiente en t8 · desktop/main.cjs
+- [x] r14 Revisión: AGENT_CHANNELS incluye move, local-*, sync-preview, session-list/history/add-songs, sources, source-changes, track-wave, sync-now y harmonic-edit/analyze; edit-state solo lectura · desktop/agent-channels.cjs
+- [x] r13 Revisión: AGENT_MUTATIONS sin cloud-download ni cloud-undo-local (terminan en scan()) · desktop/agent-channels.cjs
+- [x] r19 Revisión: cloud-download y cloud-undo-local bloqueados para el agente (ya fuera de AGENT_MUTATIONS desde r13) · desktop/agent-channels.cjs
+- [x] r20 Revisión: AGENT_CHANNELS ya cubre la clasificación (lecturas y mutaciones acordadas; session-add y session-download fuera; guard de pick en main.cjs). Sin cambios en el código · desktop/agent-channels.cjs
+- [x] r16 Revisión: data-changed lleva la biblioteca solo si cambió (edit-state local); receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
+- [x] r23 Revisión: data-changed lleva library solo si cambió (move y edit-state local), no en like/played; receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
+- [x] r24 Revisión: test de coherencia (canales con handle, herramientas permitidas, tabla desde la lista, sin efectos dialog/shell/clipboard), inactividad del puente y wave-audio en el agente · desktop/test/agent-session.cjs
+- [x] r21 Revisión: edit-state ya figura solo en AGENT_READ (no en AGENT_MUTATIONS ni AGENT_MUTATION_CHANNELS); sin cambios en el código · desktop/agent-channels.cjs
+- [x] r27 Revisión: CHANNELS de agent-server.cjs alineado con AGENT_CHANNELS (fuera cloud-download y cloud-undo-local); disallowedTools()==[] lo cubre test/agent-session.cjs · desktop/mcp/agent-server.cjs
+- [x] r29 Revisión: localState() calcula cloudClient().root una vez fuera del bucle; dataChanged ya solo adjunta library en move/edit-state local · desktop/main.cjs
+- [x] r26 Revisión: cloud-download y cloud-undo-local ya fuera de AGENT_CHANNELS (bloqueados desde r13/r19); el agente no puede escanear ni cambiar library.root · desktop/agent-channels.cjs
+- [x] r25 Revisión: main.cjs solo llama a startBridge con WAVE_AGENT_BRIDGE=1 (sin variable no hay socket ni ventana; startBridge ya devolvía null). La tabla de canales en handoff.md/spec.md queda para t2/t7/t8 · desktop/main.cjs
+- [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/

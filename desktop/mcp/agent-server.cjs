@@ -39,7 +39,7 @@ function connect() {
       conn = null;
       for (const p of pending.values()) p.reject(new Error('puente cerrado: ' + (e?.message || 'desconectado')));
       pending.clear();
-      reject(new Error(`No hay puente en ${SOCK}. Arranca Wave con WAVE_AGENT_BRIDGE=1.`));
+      reject(new Error(`No hay puente en ${SOCK}. Abre Wave (el puente está activo salvo con WAVE_AGENT_BRIDGE=0).`));
     };
     sock.on('error', drop);
     sock.on('close', drop);
