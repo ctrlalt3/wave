@@ -27,12 +27,13 @@ final class AgentLog {
         lock.lock(); defer { lock.unlock() }
         var from = max(since ?? 0, 0)
         var dropped = false
-        if (requested != nil && requested != boot) || from > last { from = 0; dropped = true }
+        let reset = (requested != nil && requested != boot) || from > last
+        if reset { from = 0; dropped = true }
         let first = entries.first?.seq ?? 1
-        if from < first - 1 { dropped = true }
+        if since != nil && from < first - 1 { dropped = true }
         let limit = min(limit, 500)
         let selected: [Entry]
-        if since == nil && !dropped { selected = Array(entries.suffix(limit)) }
+        if since == nil && !reset { selected = Array(entries.suffix(limit)) }
         else { selected = Array(entries.filter { $0.seq > from }.prefix(limit)) }
         return Page(entries: selected, next: selected.last?.seq ?? from, dropped: dropped)
     }
