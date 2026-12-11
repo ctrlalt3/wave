@@ -1,0 +1,2 @@
+// Solo Debug. Los secretos del relay van en Local.xcconfig (no versionado; plantilla en Local.xcconfig.example).
+#include? "Local.xcconfig"
