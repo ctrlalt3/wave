@@ -18,17 +18,19 @@ final class AstralReporter {
     static let ttl: TimeInterval = 7 * 24 * 3600
     static let endpoint = URL(string: "http://127.0.0.1:47821")!
 
-    static let shared = AstralReporter(file: defaultFile, token: debugToken())
+    static let shared = AstralReporter(file: defaultFile, token: debugToken(), relay: AstralRelaySender.configured != nil)
 
     private let file: URL
     private let token: String?
+    private let relay: Bool
     private let session: URLSession
     private let home: String
     private let lock = NSLock()
 
-    init(file: URL, token: String?, session: URLSession = .shared, home: String = NSHomeDirectory()) {
+    init(file: URL, token: String?, relay: Bool = false, session: URLSession = .shared, home: String = NSHomeDirectory()) {
         self.file = file
         self.token = token?.isEmpty == true ? nil : token
+        self.relay = relay
         self.session = session
         self.home = home
     }
@@ -48,7 +50,8 @@ final class AstralReporter {
         #endif
     }
 
-    var enabled: Bool { token != nil }
+    /// Hay canal si existe token de Astral (DEBUG) o relay configurado (iPhone real).
+    var enabled: Bool { token != nil || relay }
 
     /// Quita secretos y rutas personales antes de encolar.
     func redact(_ text: String) -> String {
