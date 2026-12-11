@@ -110,7 +110,7 @@ struct SyncSettingsSection: View {
             }
             NavigationLink("Carpetas sin conexión") { OfflineFoldersView() }
         }
-        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+        .listRowBackground(WaveTheme.surface)
         .task {
             while !Task.isCancelled {
                 await sync.refreshCounts()
@@ -131,15 +131,15 @@ struct DeletionPreviewView: View {
         List {
             if let plan {
                 if plan.isEmpty {
-                    Section { Text(done ?? "No hay nada que borrar.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                    Section { Text(done ?? "No hay nada que borrar.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface)
                 } else {
                     Section {
                         Text("Se borraron en el servidor. Aquí se borrarían \(songsText(plan.items.count)) y se liberarían \(bytesText(plan.bytes)).")
                         Button("Borrar de este iPhone", role: .destructive) { confirming = true }.foregroundStyle(.red).disabled(working)
                     } footer: {
                         Text("No se borra nada hasta que confirmes.").font(.caption).foregroundStyle(WaveTheme.secondary)
-                    }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
-                    Section(header: Text("Se borrarán").listRowInsets(WaveTheme.flushInsets)) {
+                    }.listRowBackground(WaveTheme.surface)
+                    Section("Se borrarán") {
                         ForEach(plan.items.prefix(100)) { item in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name).lineLimit(1)
@@ -147,16 +147,16 @@ struct DeletionPreviewView: View {
                             }
                         }
                         if plan.items.count > 100 { Text("y \(plan.items.count - 100) más").font(.caption).foregroundStyle(WaveTheme.secondary) }
-                    }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                    }.listRowBackground(WaveTheme.surface)
                 }
                 if !plan.keptModified.isEmpty {
                     Section {
                         Text(plan.keptModified.count == 1 ? "1 canción se conserva porque la cambiaste aquí." : "\(plan.keptModified.count) canciones se conservan porque las cambiaste aquí.")
                             .font(.subheadline).foregroundStyle(WaveTheme.secondary)
-                    }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                    }.listRowBackground(WaveTheme.surface)
                 }
             } else {
-                Section { ProgressView() }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                Section { ProgressView() }.listRowBackground(WaveTheme.surface)
             }
         }
         .waveLibraryStyle().wavePage(title: "Borrados pendientes")
@@ -204,9 +204,9 @@ struct OfflineFoldersView: View {
             Section {
                 Text("Por defecto una carpeta se descarga al reproducirla. Sin conexión la deja guardada en este iPhone.")
                     .font(.subheadline).foregroundStyle(WaveTheme.secondary)
-            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+            }.listRowBackground(WaveTheme.surface)
             if folders.isEmpty {
-                Section { Text("Aún no hay carpetas del servidor. Conéctate y sincroniza.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                Section { Text("Aún no hay carpetas del servidor. Conéctate y sincroniza.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface)
             } else {
                 Section {
                     ForEach(folders) { folder in
@@ -223,7 +223,7 @@ struct OfflineFoldersView: View {
                     }
                 } footer: {
                     Text("Si la desactivas, lo ya descargado no se borra.").font(.caption).foregroundStyle(WaveTheme.secondary)
-                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                }.listRowBackground(WaveTheme.surface)
             }
         }
         .waveLibraryStyle().wavePage(title: "Carpetas sin conexión")

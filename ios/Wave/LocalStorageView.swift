@@ -76,9 +76,9 @@ struct LocalStorageView: View {
         List {
             Section { overviewCard }
                 .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 14, trailing: 16))
-                .listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets).listRowSeparator(.hidden)
+                .listRowBackground(Color.clear).listRowSeparator(.hidden)
             if folders.isEmpty {
-                WaveMessage(title: "Nada que gestionar todavía.", detail: "Importa canciones en Mi iPhone para ver aquí el espacio que ocupan.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                WaveMessage(title: "Nada que gestionar todavía.", detail: "Importa canciones en Mi iPhone para ver aquí el espacio que ocupan.").listRowBackground(Color.clear)
             }
             if !otherFolders.isEmpty {
                 Section { folderRows(otherFolders) } header: { WaveSectionHeader(title: "Carpetas") }
@@ -86,7 +86,7 @@ struct LocalStorageView: View {
             if !sessionFolders.isEmpty {
                 Section { folderRows(sessionFolders) } header: { WaveSectionHeader(title: "sesion · subcarpetas") }
             }
-            if let notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            if let notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear) }
         }
         .waveLibraryStyle()
         .wavePage(title: "Gestionar almacenamiento")
@@ -155,7 +155,7 @@ struct LocalStorageView: View {
                         .accessibilityLabel(selectedFolders.contains(folder.id) ? "Deseleccionar carpeta" : "Seleccionar carpeta")
                 }
             }
-            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+            .listRowBackground(WaveTheme.surface)
             .swipeActions(edge: .trailing) {
                 Button("Eliminar carpeta", systemImage: "trash", role: .destructive) {
                     selectedFolders = [folder.id]; confirmingDelete = true
@@ -431,7 +431,7 @@ private struct LocalSongTransferSheet: View {
                 Picker("Carpeta de destino", selection: $destination) {
                     ForEach(destinations, id: \.self) { Text($0).tag($0) }
                 }.pickerStyle(.menu)
-                Section(header: Text("Crear carpeta").listRowInsets(WaveTheme.flushInsets)) {
+                Section("Crear carpeta") {
                     HStack {
                         TextField("Nombre o ruta", text: $folderDraft).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Button { Task { await createFolder() } } label: { Image(systemName: "folder.badge.plus") }

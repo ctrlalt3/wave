@@ -41,6 +41,6 @@ struct SoundSettingsSection: View {
             }
             if let result { Text(result).font(.caption) }
         }
-        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+        .listRowBackground(WaveTheme.surface)
     }
 }

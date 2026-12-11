@@ -21,7 +21,7 @@ struct ReportingSettingsSection: View {
                 .font(.caption).foregroundStyle(WaveTheme.secondary)
             if let notice { Text(notice).font(.caption) }
         }
-        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+        .listRowBackground(WaveTheme.surface)
     }
 
     private func enable() -> Bool {

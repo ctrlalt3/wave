@@ -46,7 +46,7 @@ struct SessionFolderView: View {
                     Text("Sin conexión. Puedes escuchar lo que ya está guardado en este iPhone.")
                         .font(.subheadline).foregroundStyle(WaveTheme.secondary)
                     Button("Conectar") { connected = true }
-                }.listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                }.listRowBackground(Color.clear)
             }
             Section {
                 Button { newName = ""; naming = true } label: { Label("Nueva carpeta", systemImage: "plus.rectangle.on.folder") }
@@ -58,7 +58,7 @@ struct SessionFolderView: View {
                 Button { importingFolder = true; importerShown = true } label: { Label("Añadir carpeta desde Archivos", systemImage: "folder.badge.plus") }
                     .disabled(importing)
                 if importing { ProgressView("Copiando música…") }
-            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+            }.listRowBackground(WaveTheme.surface)
             if isRoot {
                 rootRows
             } else {
@@ -80,17 +80,17 @@ struct SessionFolderView: View {
                     if !songs.isEmpty {
                         Button { let list = queue(); if let first = list.first { player.play(first, queue: list) } } label: { Label("Reproducir carpeta", systemImage: "play.fill") }
                     }
-                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                }.listRowBackground(WaveTheme.surface)
             }
             if let notice = sync.sessionNotice {
-                Text(notice).font(.caption).foregroundStyle(WaveTheme.danger).textSelection(.enabled).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                Text(notice).font(.caption).foregroundStyle(WaveTheme.danger).textSelection(.enabled).listRowBackground(Color.clear)
             }
             if !subfolders.isEmpty {
                 Section {
                     ForEach(subfolders, id: \.self) { child in
                         NavigationLink { SessionFolderView(folder: child) } label: {
                             folderRow(child)
-                        }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                        }.listRowBackground(WaveTheme.surface)
                     }
                 } header: { WaveSectionHeader(title: "Carpetas") }
             }
@@ -102,7 +102,7 @@ struct SessionFolderView: View {
             if subfolders.isEmpty && songs.isEmpty {
                 WaveMessage(title: isRoot ? "Aún no hay sesiones." : "Esta carpeta está vacía.",
                             detail: isRoot ? "Mantén pulsada una carpeta en Mi iPhone para añadirla, o impórtala desde Archivos." : "Añade canciones desde Archivos.")
-                    .listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                    .listRowBackground(Color.clear)
             }
         }
         .waveLibraryStyle()
@@ -180,7 +180,7 @@ struct SessionFolderView: View {
             }
             NavigationLink { SessionHistoryView() } label: { Label("Historial", systemImage: "clock.arrow.circlepath") }
             NavigationLink { SessionTrashView() } label: { Label("Papelera", systemImage: "trash") }
-        }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+        }.listRowBackground(WaveTheme.surface)
     }
 
     private func row(_ path: String, queue: @escaping () -> [PlaybackSong]) -> some View {
@@ -208,7 +208,7 @@ struct SessionFolderView: View {
         }
         .buttonStyle(.plain)
         .disabled(song == nil)
-        .listRowBackground(active ? WaveTheme.selected : WaveTheme.surface).listRowInsets(WaveTheme.flushInsets)
+        .listRowBackground(active ? WaveTheme.selected : WaveTheme.surface)
         .swipeActions(allowsFullSwipe: false) {
             if !pending { Button("Borrar") { deleting = path }.tint(.red) }
             if !pending && connected && !sync.session.uploads.contains(path) && copy == nil {

@@ -87,18 +87,18 @@ struct PlaybackHistoryView: View {
     var body: some View {
         List {
             if history.entries.isEmpty {
-                WaveMessage(title: "Todavía no has reproducido nada.", detail: "Las canciones que escuches aparecerán aquí.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                WaveMessage(title: "Todavía no has reproducido nada.", detail: "Las canciones que escuches aparecerán aquí.").listRowBackground(Color.clear)
             }
-            if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
-            Section(header: Text("\(history.entries.count) reproducciones recientes").listRowInsets(WaveTheme.flushInsets)) {
+            if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear) }
+            Section("\(history.entries.count) reproducciones recientes") {
                 ForEach(history.entries) { entry in
                     Button { Task { await replay(entry) } } label: {
                         TrackRow(track: entry.track, active: player.current?.id == entry.id)
-                    }.buttonStyle(.plain).listRowBackground(player.current?.id == entry.id ? WaveTheme.selected : WaveTheme.surface).listRowInsets(WaveTheme.flushInsets)
+                    }.buttonStyle(.plain).listRowBackground(player.current?.id == entry.id ? WaveTheme.selected : WaveTheme.surface)
                 }
             }
             if !history.entries.isEmpty {
-                Button("Borrar historial", role: .destructive) { Task { await history.clear() } }.listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                Button("Borrar historial", role: .destructive) { Task { await history.clear() } }.listRowBackground(Color.clear)
             }
         }.waveLibraryStyle()
             .wavePage(title: "Historial")

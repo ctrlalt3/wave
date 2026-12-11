@@ -86,7 +86,7 @@ struct AddToSessionView: View {
                     }
                     if adding { ProgressView("Copiando música…") }
                     if let notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.danger).textSelection(.enabled) }
-                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                }.listRowBackground(WaveTheme.surface)
                 Section {
                     if folders.isEmpty {
                         Text("Aún no hay carpetas en Sesión. Crea una.").foregroundStyle(WaveTheme.secondary)
@@ -95,7 +95,7 @@ struct AddToSessionView: View {
                         folderRow(folder)
                     }
                 } header: { WaveSectionHeader(title: "¿Dónde la quieres?") }
-                    .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                    .listRowBackground(WaveTheme.surface)
             }
             .waveLibraryStyle()
             .navigationTitle("Añadir «\(addition.title)»")

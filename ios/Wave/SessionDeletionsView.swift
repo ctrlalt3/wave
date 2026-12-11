@@ -9,20 +9,20 @@ struct SessionDeletionsView: View {
         let paths = sync.session.deleted.keys.sorted()
         List {
             if paths.isEmpty {
-                Section { Text("No hay nada que borrar.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                Section { Text("No hay nada que borrar.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface)
             } else {
                 Section {
                     Text("Se borraron en otro dispositivo. Aquí siguen hasta que confirmes.")
                     Button("Borrar \(songsText(paths.count))", role: .destructive) { confirming = paths }.foregroundStyle(WaveTheme.danger)
-                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
-                Section(header: Text("Se borrarán").listRowInsets(WaveTheme.flushInsets)) {
+                }.listRowBackground(WaveTheme.surface)
+                Section("Se borrarán") {
                     ForEach(paths, id: \.self) { path in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(SessionIndex.name(path))
                             Text((path as NSString).deletingLastPathComponent).font(.caption).foregroundStyle(WaveTheme.secondary)
                         }
                     }
-                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+                }.listRowBackground(WaveTheme.surface)
             }
         }
         .waveLibraryStyle().wavePage(title: "Borrados pendientes")
