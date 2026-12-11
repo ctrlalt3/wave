@@ -43,7 +43,7 @@ function send(channel,value) { sendTo(win?.webContents,channel,value); }
 let cloudController=null;
 function cloudClient(signal){return new CloudClient(server,path.join(app.getPath('userData'),'cloud-library-'+require('node:crypto').createHash('sha256').update(config.server).digest('hex').slice(0,12)),signal);}
 async function cloudJob(fn){cloudController?.abort();const controller=new AbortController();cloudController=controller;try{return await fn(controller.signal);}finally{if(cloudController===controller)cloudController=null;}}
-function localState() { library.tracks.forEach(t=>{t.cloudPath=library.root===cloudClient().root?t.relPath:path.basename(library.root)+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
+function localState() { const same=library.root===cloudClient().root,base=path.basename(library.root); library.tracks.forEach(t=>{t.cloudPath=same?t.relPath:base+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
 function trayState() { return [...tray.values()].map(({id,name,filename})=>({id,name,filename})); }
 let syncCtx = null, syncPending = null;
 // Motor, índice y carpetas elegidas para el servidor actual (estado en userData/sync-<servidor>).
