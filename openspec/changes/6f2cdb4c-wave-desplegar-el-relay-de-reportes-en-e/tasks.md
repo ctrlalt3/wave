@@ -15,7 +15,7 @@
 - [ ] tulopetas.duckdns.org/wave/
 
 ## 3. Código
-- [ ] t1 Artefactos openspec: diseño del despliegue y delta de spec · openspec/changes/6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e/design.md + openspec/changes/6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e/specs/relay-deploy/spec.md · verify: openspec validate 6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e pasa
+- [x] t1 Artefactos openspec: diseño del despliegue y delta de spec · openspec/changes/6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e/design.md + openspec/changes/6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e/specs/relay-deploy/spec.md · verify: openspec validate 6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e pasa
 - [ ] t2 Plantillas nginx y drop-in systemd del relay (dep: t1) · deploy/relay/nginx/relay-zone.conf + deploy/relay/nginx/relay-wave-prefix.conf + deploy/relay/nginx/relay-root.conf + deploy/relay/sounddrop-relay.conf · verify: Si hay docker: docker run --rm con nginx:stable y nginx -t sobre un nginx.conf mínimo que haga include de los tres snippets. Si no, revisión: grep confirma limit_req_status 429, client_max_body_size 256k y que no hay tokens.
 - [ ] t3 deploy/relay/deploy.sh: copia previa, instalación, recarga y rollback (dep: t1, t2) · deploy/relay/deploy.sh · verify: bash -n deploy/relay/deploy.sh; shellcheck deploy/relay/deploy.sh si está instalado; deploy.sh --dry-run en local lista los pasos sin sudo ni escrituras
 - [ ] t4 check_relay.py: verificador remoto y su test con servidor falso (dep: t1) · deploy/relay/check_relay.py + tests/test_check_relay.py · verify: python3 -m unittest tests.test_check_relay -v (sin Flask)
