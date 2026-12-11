@@ -12,28 +12,29 @@
 - [ ] function cloudJob
 - [ ] function loadLocalAll
 - [ ] function loadLocalFolder
-- [ ] function setSource(
 - [ ] wave:source-changed
 - [ ] attachSyncWindow
 - [ ] BrowserWindow.getAllWindows().length
+- [ ] app.on('window-all-closed'
 - [ ] backgroundThrottling
 - [ ] protocol.handle('wave-audio'
 - [ ] contents.focus()
 - [ ] exposeInMainWorld('wave'
 - [ ] wave:refresh
 - [ ] setInterval(renderSyncStatus
+- [ ] requestAnimationFrame
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Base: instantánea del desktop sin commitear · desktop/ + openspec/specs/debug-mcp/ · verify: Existen desktop/main.cjs y desktop/mcp/{server,interact,harness}.cjs y está el commit de t1. El resultado de npm test está anotado en handoff.md.
-- [ ] t2 main.cjs: AGENT_CHANNELS en handle(), sendTo/broadcast y data-changed (dep: t1) · desktop/main.cjs · verify: `cd desktop && npm test` pasa. La tabla está en handoff.md. Ningún canal de AGENT_CHANNELS llega a scanController/cloudController.abort, cloudJob, dialog, shell, clipboard, win ni tray.
-- [ ] t3 Sesión y ventana del agente (perezosa, sin red) (dep: t2) · desktop/main.cjs · verify: Con harness: crear la ventana del agente no cambia BrowserWindow.getFocusedWindow() ni la ruta de la persona. Sin WAVE_AGENT_BRIDGE no se crea la ventana del agente.
-- [ ] t4 Puente local por socket Unix 0600 (dep: t3) · desktop/agent-bridge.cjs · verify: Con harness y WAVE_AGENT_BRIDGE=1, `nc -U <userData>/agent.sock` responde a {"op":"snapshot"} y stat da 0600. Sin la variable no hay socket y lsof no muestra puertos TCP.
-- [ ] t5 interact.cjs y harness sin robar el foco y con la red bloqueada (dep: t1) · desktop/mcp/interact.cjs + desktop/mcp/harness.cjs + desktop/test/mcp.test.cjs · verify: `cd desktop && npm test` pasa. Desde wave-debug con harness, wave_start + wave_type(enter=true) + wave_snapshot funcionan sin cambiar getFocusedWindow().
-- [ ] t6 Servidor MCP 'wave' con inventario completo (dep: t4, t5) · desktop/mcp/agent-server.cjs + desktop/package.json · verify: tools/list por stdio devuelve todas las herramientas con inputSchema. Con harness, wave_navigate cambia solo la vista del agente y wave_person_state no altera la de la persona.
-- [ ] t7 UI en modo agente (mínimo) y estado de la persona en solo lectura (dep: t3) · desktop/ui/app.js + desktop/ui/navigation.js + desktop/preload.cjs · verify: Con harness: navegar en el agente no cambia la ruta, el scroll ni el localStorage de la persona, y person-state refleja la ruta de la persona.
+- [ ] t1 Base: instantánea del desktop sin commitear · desktop/ + openspec/specs/debug-mcp/ · verify: Existen desktop/main.cjs y desktop/mcp/{server,interact,harness}.cjs y está el commit de t1. El resultado de npm test está en handoff.md.
+- [ ] t2 main.cjs: AGENT_CHANNELS en handle(), sendTo/broadcast y data-changed (dep: t1) · desktop/main.cjs · verify: `cd desktop && npm test` pasa y la tabla está en handoff.md. Ningún canal de AGENT_CHANNELS llega a abort, cloudJob, dialog, shell, clipboard, win ni tray.
+- [ ] t3 Sesión y ventana del agente (perezosa, offscreen, sin red) (dep: t2) · desktop/main.cjs · verify: Con harness: crear la ventana del agente no cambia getFocusedWindow() ni la ruta de la persona. rAF resuelve en menos de 1 s en el agente. fetch('https://example.com') falla y wave-audio carga. Sin WAVE_AGENT_BRIDGE no hay ventana.
+- [ ] t4 Puente local por socket Unix 0600 (dep: t3) · desktop/agent-bridge.cjs · verify: Con harness y WAVE_AGENT_BRIDGE=1, `nc -U <userData>/agent.sock` responde a {"op":"snapshot"} y stat da 0600. Sin la variable no hay socket y lsof no muestra TCP.
+- [ ] t5 interact.cjs y harness sin robar el foco y con la red bloqueada (dep: t1) · desktop/mcp/interact.cjs + desktop/mcp/harness.cjs + desktop/test/mcp.test.cjs · verify: `cd desktop && npm test` pasa. Con harness, wave_start + wave_type(enter=true) + wave_snapshot funcionan sin cambiar getFocusedWindow().
+- [ ] t6 Servidor MCP 'wave' con inventario completo (dep: t4, t5) · desktop/mcp/agent-server.cjs + desktop/package.json · verify: tools/list por stdio devuelve todas las herramientas con inputSchema. Con harness, wave_navigate cambia solo la vista del agente.
+- [ ] t7 UI en modo agente y estado de la persona en solo lectura (dep: t3) · desktop/ui/app.js + desktop/ui/navigation.js + desktop/preload.cjs · verify: Con harness: navegar en el agente no cambia la ruta, el scroll ni el localStorage de la persona, y person-state refleja la ruta de la persona.
 - [ ] t8 Test de independencia y documentación (dep: t6, t7) · desktop/test/agent-session.cjs + desktop/README.md + openspec/specs/debug-mcp/spec.md · verify: `cd desktop && npx electron test/agent-session.cjs` sale con 0 y `npm test` pasa.
 - [ ] t9 Verificación final (dep: t1, t2, t3, t4, t5, t6, t7, t8) · verify: Todos los comandos salen con 0 y la ruta, el foco y el scroll de la persona no cambian durante la sesión del agente.
 
