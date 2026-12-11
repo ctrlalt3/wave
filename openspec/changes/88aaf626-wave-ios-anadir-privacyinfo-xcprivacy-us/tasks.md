@@ -17,4 +17,4 @@
 - [ ] t3 Verificación final y cierre openspec (dep: t1, t2) · openspec/changes/88aaf626-wave-ios-anadir-privacyinfo-xcprivacy-us/tasks.md + openspec/changes/88aaf626-wave-ios-anadir-privacyinfo-xcprivacy-us/handoff.md · verify: xcodebuild -project ios/Wave.xcodeproj -scheme Wave -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build termina con BUILD SUCCEEDED y los dos .xcprivacy están en el producto
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
