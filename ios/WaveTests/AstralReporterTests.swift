@@ -59,3 +59,33 @@ final class AstralReporterTests: XCTestCase {
         XCTAssertEqual(r.pending().count, 1)
     }
 }
+
+final class AstralRelayUpdatesTests: XCTestCase {
+    func testFetchesWhitelistedFieldsAndAcksThroughRelay() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RelayUpdatesProtocol.self]
+        RelayUpdatesProtocol.requests = []
+        let sender = AstralRelaySender(token: "relay-tok", endpoint: URL(string: "https://relay.example/api/relay/errors")!, session: URLSession(configuration: configuration))
+        let updates = await sender.updates()
+        XCTAssertEqual(updates, [["id": "u1", "title": "Mejora", "message": "Texto"]])
+        let calls = RelayUpdatesProtocol.requests
+        XCTAssertEqual(calls.map { $0.url?.path }, ["/api/relay/updates", "/api/relay/updates/ack"])
+        XCTAssertEqual(calls.map { $0.value(forHTTPHeaderField: "X-Relay-Token") }, ["relay-tok", "relay-tok"])
+        XCTAssertEqual(calls.last?.httpMethod, "POST")
+    }
+}
+
+private final class RelayUpdatesProtocol: URLProtocol {
+    nonisolated(unsafe) static var requests: [URLRequest] = []
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Self.requests.append(request)
+        let isGet = request.httpMethod == "GET"
+        let body = isGet ? #"{"updates":[{"id":"u1","title":"Mejora","message":"Texto","secreto":"x"},{"id":"u2"}]}"# : #"{"accepted":1}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}

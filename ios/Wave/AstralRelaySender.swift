@@ -36,4 +36,32 @@ struct AstralRelaySender {
         }
         if !sent.isEmpty { reporter.remove(sent) }
     }
+
+    private var updatesURL: URL { endpoint.deletingLastPathComponent().appendingPathComponent("updates") }
+
+    private func authorized(_ url: URL, method: String = "GET", body: Data? = nil) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.httpBody = body
+        request.timeoutInterval = 10
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(token, forHTTPHeaderField: "X-Relay-Token")
+        return WaveAPI.configured(for: url)?.authorized(request) ?? request
+    }
+
+    /// Avisos de mejoras publicados por el desktop (solo id, title, message, date: son texto no confiable). Hace ack de lo recibido;
+    /// el desktop lo reenvía a Astral. Un fallo del ack no pierde los avisos: se devuelven igualmente.
+    func updates() async -> [[String: String]] {
+        guard let (data, response) = try? await session.data(for: authorized(updatesURL)), (response as? HTTPURLResponse)?.statusCode == 200,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let raw = object["updates"] as? [[String: Any]] else { return [] }
+        let items = raw.compactMap { item -> [String: String]? in
+            guard let id = item["id"] as? String, let title = item["title"] as? String, let message = item["message"] as? String else { return nil }
+            var out = ["id": id, "title": title, "message": message]
+            if let date = item["date"] as? String { out["date"] = date }
+            return out
+        }
+        guard !items.isEmpty, let body = try? JSONSerialization.data(withJSONObject: ["ids": items.prefix(50).compactMap { $0["id"] }]) else { return items }
+        _ = try? await session.data(for: authorized(updatesURL.appendingPathComponent("ack"), method: "POST", body: body))
+        return items
+    }
 }

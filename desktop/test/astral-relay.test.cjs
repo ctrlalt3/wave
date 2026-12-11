@@ -123,3 +123,58 @@ test('el desktop vuelve a redactar lo que llega del iPhone antes de reenviarlo',
   const sent = JSON.stringify(target.calls[0].body);
   assert.doesNotMatch(sent, /SECRET123456|COOKIEVAL|OAUTHCODE/);
 });
+
+// Avisos de mejoras: Astral falso con /v1/updates y /v1/updates/ack; relay falso con PUT y acks.
+async function setupUpdates(t, {updates = [], acks = [], ackStatus = 200} = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'astral-relay-'));
+  t.after(() => fs.rm(dir, {recursive: true, force: true}));
+  const state = {updates, acks, ackStatus, confirm: null, put: null};
+  const relay = await serve(t, call => {
+    if (call.headers['x-relay-token'] !== 'pub-tok') return [401];
+    if (call.method === 'GET') return [200, {acks: state.acks.map(id => ({id}))}];
+    if (call.method === 'PUT') { state.put = call.body; return [200, {count: call.body.updates.length}]; }
+    state.confirm = call.body; return [200, {ok: true}];
+  });
+  const astral = await serve(t, call => call.url === '/v1/updates' ? [200, {updates: state.updates}] : [state.ackStatus]);
+  const reporter = new AstralReporter({dir, base: astral.url, token: () => 'astral-tok'});
+  const poller = new AstralRelay({dir, reporter, base: relay.url, relayToken: 'relay-tok', publishToken: 'pub-tok', bearer: () => 'device-tok', gap: 0});
+  t.after(() => poller.stop());
+  return {state, relay, astral, poller};
+}
+
+test('avisos: publica solo la lista blanca de campos y con el token de publicación', async t => {
+  const {state, relay, poller} = await setupUpdates(t, {updates: [{id: 'u1', title: 'T', message: 'M', date: 'd', ticket: 'secreto', path: '/Users/x'}, {id: 'sin-titulo'}]});
+  assert.equal(await poller.updatesCycle(), true);
+  assert.deepEqual(state.put, {updates: [{id: 'u1', title: 'T', message: 'M', date: 'd'}]});
+  assert.ok(relay.calls.every(c => c.headers['x-relay-token'] === 'pub-tok'));
+});
+
+test('avisos: reenvía el ack del iPhone a Astral y lo marca forwarded', async t => {
+  const {state, astral, poller} = await setupUpdates(t, {updates: [{id: 'u1', title: 'T', message: 'M'}, {id: 'u2', title: 'T', message: 'M'}], acks: ['u1']});
+  assert.equal(await poller.updatesCycle(), true);
+  assert.deepEqual(astral.calls.find(c => c.url === '/v1/updates/ack').body, {ids: ['u1']});
+  assert.deepEqual(state.confirm, {forwarded: ['u1'], rejected: []});
+  assert.deepEqual(state.put.updates.map(u => u.id), ['u2']);
+});
+
+test('avisos: si Astral responde 5xx no se marca forwarded y se reintenta', async t => {
+  const {state, poller} = await setupUpdates(t, {updates: [{id: 'u1', title: 'T', message: 'M'}], acks: ['u1'], ackStatus: 500});
+  assert.equal(await poller.updatesCycle(), false);
+  assert.equal(state.confirm, null);
+  assert.deepEqual(state.put.updates.map(u => u.id), ['u1']);
+});
+
+test('avisos: un id fuera de la lista no genera llamada a Astral y queda rejected', async t => {
+  const {state, astral, poller} = await setupUpdates(t, {updates: [{id: 'u1', title: 'T', message: 'M'}], acks: ['ajeno']});
+  assert.equal(await poller.updatesCycle(), true);
+  assert.equal(astral.calls.some(c => c.url === '/v1/updates/ack'), false);
+  assert.deepEqual(state.confirm, {forwarded: [], rejected: ['ajeno']});
+});
+
+test('avisos: sin RELAY_PUBLISH_TOKEN el sondeo no los toca', async t => {
+  const {poller, astral} = await setupUpdates(t);
+  poller.publishToken = '';
+  poller.cycle = async () => true;
+  await poller.poll(); poller.stop();
+  assert.equal(astral.calls.length, 0);
+});

@@ -125,7 +125,10 @@ final class AstralReporter {
     /// Aviso de mejoras: solo DEBUG. Devuelve los avisos y hace ack de lo recibido.
     func updates() async -> [[String: Any]] {
         #if DEBUG
-        guard let token else { return [] }
+        guard let token else {
+            guard let relay = AstralRelaySender.configured else { return [] }
+            return await relay.updates().map { $0 as [String: Any] }
+        }
         var request = URLRequest(url: Self.endpoint.appendingPathComponent("v1/updates"))
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 5

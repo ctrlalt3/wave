@@ -7,8 +7,8 @@ const path = require('node:path');
 const INTERVAL = 5 * 60 * 1000, MAX_BACKOFF = 30 * 60 * 1000, GAP = 1100, TTL = 7 * 24 * 3600 * 1000;
 
 class AstralRelay {
-  constructor({dir, reporter, base, relayToken, bearer = () => null, fetch = globalThis.fetch, now = Date.now, interval = INTERVAL, maxBackoff = MAX_BACKOFF, gap = GAP}) {
-    Object.assign(this, {reporter, relayToken, bearer, fetch, now, interval, maxBackoff, gap});
+  constructor({dir, reporter, base, relayToken, publishToken = '', bearer = () => null, fetch = globalThis.fetch, now = Date.now, interval = INTERVAL, maxBackoff = MAX_BACKOFF, gap = GAP}) {
+    Object.assign(this, {reporter, relayToken, publishToken, bearer, fetch, now, interval, maxBackoff, gap});
     this.base = base ? String(base).replace(/\/?$/, '/') : '';
     this.file = path.join(dir, 'astral-relay-forwarded.json');
     this.timer = null; this.failures = 0; this.stopped = false;
@@ -22,13 +22,14 @@ class AstralRelay {
   async poll() {
     let ok = false;
     try { ok = await this.cycle(); } catch {}
+    if (this.publishToken) { try { ok = (await this.updatesCycle()) && ok; } catch { ok = false; } }
     this.failures = ok ? 0 : this.failures + 1;
     if (this.stopped) return;
     this.timer = setTimeout(() => this.poll(), Math.min(this.interval * 2 ** this.failures, this.maxBackoff));
     this.timer.unref?.();
   }
-  relay(route, options = {}) {
-    const headers = {'Content-Type': 'application/json', 'X-Relay-Token': this.relayToken};
+  relay(route, options = {}, token = this.relayToken) {
+    const headers = {'Content-Type': 'application/json', 'X-Relay-Token': token};
     const bearer = this.bearer();
     if (bearer) headers.Authorization = `Bearer ${bearer}`;
     return this.fetch(new URL(route, this.base).href, {...options, headers});
@@ -72,6 +73,32 @@ class AstralRelay {
     for (const id of acks) delete ids[id];
     await this.save(ids);
     return complete;
+  }
+  // Avisos de mejoras: publica /v1/updates (lista blanca de campos) y reenvía a Astral los acks del iPhone
+  // solo si el id está en la lista actual. Lo que Astral no confirma con 2xx se reintenta en el siguiente sondeo.
+  async updatesCycle() {
+    const response = await this.reporter.request('/v1/updates');
+    if (!response.ok) return false;
+    const body = await response.json(), raw = Array.isArray(body) ? body : body?.updates || [], list = [], max = {title: 120, message: 1000, date: 40};
+    for (const item of raw) {
+      if (list.length >= 50) break;
+      if (!item || typeof item.id !== 'string' || !item.id || item.id.length > 128 || typeof item.title !== 'string' || typeof item.message !== 'string') continue;
+      const out = {id: item.id};
+      for (const key of Object.keys(max)) if (typeof item[key] === 'string') out[key] = this.reporter.redact(item[key]).slice(0, max[key]);
+      list.push(out);
+    }
+    const acks = await this.relay('api/relay/updates/acks', {}, this.publishToken);
+    if (!acks.ok) return false;
+    const pending = ((await acks.json()).acks || []).map(a => a?.id).filter(id => typeof id === 'string');
+    const known = new Set(list.map(item => item.id)), forward = pending.filter(id => known.has(id)), rejected = pending.filter(id => !known.has(id));
+    let forwarded = [], complete = true;
+    if (forward.length) { try { forwarded = (await this.reporter.ack(forward)) ? forward : []; } catch {} complete = forwarded.length === forward.length; }
+    if (forwarded.length || rejected.length) {
+      const confirm = await this.relay('api/relay/updates/acks/confirm', {method: 'POST', body: JSON.stringify({forwarded, rejected})}, this.publishToken);
+      if (!confirm.ok) return false;
+    }
+    const put = await this.relay('api/relay/updates', {method: 'PUT', body: JSON.stringify({updates: list.filter(item => !forwarded.includes(item.id))})}, this.publishToken);
+    return put.ok && complete;
   }
   stop() { this.stopped = true; clearTimeout(this.timer); this.timer = null; }
 }
