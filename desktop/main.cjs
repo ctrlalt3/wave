@@ -53,7 +53,7 @@ function cloudClient(signal){return new CloudClient(server,path.join(app.getPath
 async function cloudJob(fn){const job=jobs.start('cloud');try{return await fn(job.signal);}finally{job.done();}}
 // El progreso va a la ventana de quien lanzó el trabajo.
 function progressTo(channel,value){sendTo((jobs.who()==='agent'?agentWin:win)?.webContents,channel,value);}
-function localState() { library.tracks.forEach(t=>{t.cloudPath=library.root===cloudClient().root?t.relPath:path.basename(library.root)+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
+function localState() { const cloudRoot=cloudClient().root, base=path.basename(library.root); library.tracks.forEach(t=>{t.cloudPath=library.root===cloudRoot?t.relPath:base+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
 function trayState() { return [...tray.values()].map(({id,name,filename})=>({id,name,filename})); }
 let syncCtx = null, syncPending = null;
 // Motor, índice y carpetas elegidas para el servidor actual (estado en userData/sync-<servidor>).
