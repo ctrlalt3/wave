@@ -5,3 +5,6 @@ No hay código que arreglar: falta una operación de git y de despliegue que sol
 
 ## Decisión — Analista (2026-12-11)
 Escala: Para ejecutarlo hay que commitear en el checkout real de la persona (/Users/tulopetas/wave), reescribir con un rebase la rama de otro ticket (astral/858ca1b5) y sustituir la Wave.app instalada que la persona usa a diario. Las tres cosas tocan su trabajo y su entorno real y no se deshacen con facilidad. Los agentes no pueden hacerlas sin autorización expresa.
+
+## Decisión — Analista (2026-12-11)
+Escala: Para ejecutar el ticket hay que commitear en el checkout real de la persona (/Users/tulopetas/wave), reescribir la rama de otro ticket (astral/858ca1b5) y sustituir la Wave.app instalada que la persona usa. Son operaciones sobre su entorno real, difíciles de revertir, y el propio ticket asigna t1 a la persona. Sin su commit, t2–t5 no pueden empezar.
