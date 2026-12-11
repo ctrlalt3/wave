@@ -24,4 +24,4 @@
 - [ ] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test con -scheme WaveAgent y -scheme Wave en verde; strings Wave.app | grep AgentLog no devuelve nada; git diff --stat no incluye ios/Wave/WavePlayer.swift; volver a ejecutar generate-project.py no deja diff en project.pbxproj
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
