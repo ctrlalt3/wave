@@ -44,3 +44,4 @@
 - [x] r1 Socket del puente: umask 0o177 alrededor de listen · desktop/agent-bridge.cjs
 - [x] r2 Revisión: temporizador de inactividad (5 min, unref) que destruye la ventana del agente · desktop/agent-bridge.cjs
 - [x] r5 Revisión: t1-t9 siguen sin marcar y t9 documenta 6 fallos de npm test; revisión registrada, sección no cumplida hasta cerrar t1-t9
+- [x] r6 Revisión: clave "mcp:agent" duplicada en desktop/package.json
