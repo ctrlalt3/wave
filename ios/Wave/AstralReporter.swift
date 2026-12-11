@@ -10,24 +10,24 @@ struct AstralReport: Codable, Equatable {
     var createdAt = Date()
 }
 
-/// Cola en disco de errores y envío directo a Astral. El envío solo existe en DEBUG;
-/// sin canal habilitado no se captura nada (opt-in de ingest-contract.md:64).
+/// Cola en disco de errores y envío directo a Astral (solo DEBUG) o al relay (DEBUG con xcconfig, o Release si la persona lo activa).
+/// Sin canal habilitado no se captura nada (opt-in de ingest-contract.md:64).
 final class AstralReporter {
     static let maxItems = 100
     static let maxBytes = 1_000_000
     static let ttl: TimeInterval = 7 * 24 * 3600
     static let endpoint = URL(string: "http://127.0.0.1:47821")!
 
-    static let shared = AstralReporter(file: defaultFile, token: debugToken(), relay: AstralRelaySender.configured != nil)
+    static let shared = AstralReporter(file: defaultFile, token: debugToken(), relay: { AstralRelaySender.configured != nil })
 
     private let file: URL
     private let token: String?
-    private let relay: Bool
+    private let relay: () -> Bool
     private let session: URLSession
     private let home: String
     private let lock = NSLock()
 
-    init(file: URL, token: String?, relay: Bool = false, session: URLSession = .shared, home: String = NSHomeDirectory()) {
+    init(file: URL, token: String?, relay: @escaping () -> Bool = { false }, session: URLSession = .shared, home: String = NSHomeDirectory()) {
         self.file = file
         self.token = token?.isEmpty == true ? nil : token
         self.relay = relay
@@ -50,8 +50,8 @@ final class AstralReporter {
         #endif
     }
 
-    /// Hay canal si existe token de Astral (DEBUG) o relay configurado (iPhone real).
-    var enabled: Bool { token != nil || relay }
+    /// Hay canal si existe token de Astral (DEBUG) o relay configurado (xcconfig en Debug, opt-in del usuario).
+    var enabled: Bool { token != nil || relay() }
 
     /// Quita secretos y rutas personales antes de encolar.
     func redact(_ text: String) -> String {
@@ -71,9 +71,8 @@ final class AstralReporter {
         return out
     }
 
-    /// Captura las excepciones no controladas (solo con canal habilitado) para enviarlas al volver a primer plano.
+    /// Captura las excepciones no controladas (`record` solo guarda con canal habilitado) para enviarlas al volver a primer plano.
     static func installCrashCapture() {
-        guard shared.enabled else { return }
         NSSetUncaughtExceptionHandler { exception in
             AstralReporter.shared.record(title: exception.name.rawValue, message: exception.reason ?? "", stack: exception.callStackSymbols.joined(separator: "\n"))
         }
@@ -122,30 +121,28 @@ final class AstralReporter {
         #endif
     }
 
-    /// Aviso de mejoras: solo DEBUG. Devuelve los avisos y hace ack de lo recibido.
+    /// Avisos de mejoras. Con token de Astral (DEBUG) van directos y se hace ack; si no, por el relay (con opt-in). Sin canal: nada.
     func updates() async -> [[String: Any]] {
         #if DEBUG
-        guard let token else {
-            guard let relay = AstralRelaySender.configured else { return [] }
-            return await relay.updates().map { $0 as [String: Any] }
+        if let token {
+            var request = URLRequest(url: Self.endpoint.appendingPathComponent("v1/updates"))
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 5
+            guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let items = object["updates"] as? [[String: Any]], !items.isEmpty else { return [] }
+            var ack = URLRequest(url: Self.endpoint.appendingPathComponent("v1/updates/ack"))
+            ack.httpMethod = "POST"
+            ack.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            ack.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            ack.httpBody = try? JSONSerialization.data(withJSONObject: ["ids": items.compactMap { $0["id"] }])
+            ack.timeoutInterval = 5
+            _ = try? await session.data(for: ack)
+            return items
         }
-        var request = URLRequest(url: Self.endpoint.appendingPathComponent("v1/updates"))
-        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 5
-        guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200,
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let items = object["updates"] as? [[String: Any]], !items.isEmpty else { return [] }
-        var ack = URLRequest(url: Self.endpoint.appendingPathComponent("v1/updates/ack"))
-        ack.httpMethod = "POST"
-        ack.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        ack.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        ack.httpBody = try? JSONSerialization.data(withJSONObject: ["ids": items.compactMap { $0["id"] }])
-        ack.timeoutInterval = 5
-        _ = try? await session.data(for: ack)
-        return items
-        #else
-        return []
         #endif
+        guard let relay = AstralRelaySender.configured else { return [] }
+        return await relay.updates().map { $0 as [String: Any] }
     }
 
     func remove(_ ids: [String]) {
