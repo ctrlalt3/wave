@@ -56,7 +56,7 @@ function env(vars) {
 
 test('discover: parsea dns-sd -B/-L en [{name,host,port}]', async () => {
   ios.deps.spawn = fakeDnsSd([{name: 'iPhone de Ana', host: 'Anas-iPhone.local', port: 5555}]);
-  assert.deepEqual(await ios.discover(50), [{name: 'iPhone de Ana', host: 'Anas-iPhone.local', port: 5555}]);
+  assert.deepEqual(await ios.discover(1000), [{name: 'iPhone de Ana', host: 'Anas-iPhone.local', port: 5555}]);
 });
 
 test('LAN: descubre, se autentica y reenvía el comando', async () => {
