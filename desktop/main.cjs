@@ -36,7 +36,7 @@ function broadcast(channel,value) { for (const w of [win,agentWin]) if (w && !w.
 const changed = new Set(); let changedTimer, libraryChanged = false;
 function dataChanged(name,args) {
   if (!AGENT_MUTATION_CHANNELS.has(name)) return; changed.add(name); clearTimeout(changedTimer);
-  if (name === 'wave:edit-state' && args[0] === 'local') libraryChanged = true;
+  if (name === 'wave:move' || name === 'wave:edit-state' && args[0] === 'local') libraryChanged = true;
   changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],...(libraryChanged&&{library:localState()})});changed.clear();libraryChanged=false;},150);
 }
 function send(channel,value) { sendTo(win?.webContents,channel,value); }
