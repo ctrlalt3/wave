@@ -1,4 +1,6 @@
-const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage: rawSafeStorage, systemPreferences} = require('electron');
+const {guardSafeStorage} = require('./touch-guard.cjs');
+const safeStorage = guardSafeStorage({safeStorage: rawSafeStorage, systemPreferences});
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -491,6 +493,7 @@ app.whenReady().then(async()=>{
   if (config.folder) { if (!isSystemRoot(config.folder)) config.recentFolders = [config.folder, ...(config.recentFolders || []).filter(f => f !== config.folder)].slice(0, 8); delete config.folder; await saveConfig(); }
   if (config.defaultFolder && isSystemRoot(config.defaultFolder)) { delete config.defaultFolder; await saveConfig(); }
   config.recentFolders = (config.recentFolders || []).filter(f => typeof f === 'string' && !isSystemRoot(f));
+  await safeStorage.unlock('Desbloquear Wave y su acceso guardado');
   deviceToken = await new DeviceToken({userData:app.getPath('userData'),safeStorage}).load();
   const newServer = base => { const next = new ServerLibrary(base,(...args)=>net.fetch(...args),()=>deviceToken.for(next.base)); return next; };
   server = newServer(config.server); spotify = new SpotifySearch(server,(...args)=>net.fetch(...args));
