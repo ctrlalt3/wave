@@ -16,7 +16,7 @@
 - [x] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Cliente iOS y tools ios_state/ios_act (ios.cjs) + tests · desktop/mcp/ios.cjs + desktop/test/mcp-ios.test.cjs · verify: cd desktop && node --test test/mcp-ios.test.cjs en verde; node -e "require('./mcp/ios.cjs')" carga
+- [x] t1 Cliente iOS y tools ios_state/ios_act (ios.cjs) + tests · desktop/mcp/ios.cjs + desktop/test/mcp-ios.test.cjs · verify: cd desktop && node --test test/mcp-ios.test.cjs en verde; node -e "require('./mcp/ios.cjs')" carga
 - [ ] t2 Registrar ios.cjs en server.cjs (dep: t1) · desktop/mcp/server.cjs · verify: cd desktop && npm test en verde. Con un Client MCP por stdio, tools/list incluye ios_state e ios_act. Sin iproxy, ios_state devuelve isError con el mensaje sobre iproxy/WaveAgent y el proceso sigue vivo.
 - [ ] t3 Delta de spec debug-mcp (iOS) y nota en CLAUDE.md · openspec/changes/725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr/specs/debug-mcp/spec.md + CLAUDE.md · verify: openspec validate 725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr pasa
 - [ ] t4 Verificación final (dep: t1, t2, t3) · verify: npm test en verde; openspec validate en verde; error legible sin iproxy en ≤5 s
