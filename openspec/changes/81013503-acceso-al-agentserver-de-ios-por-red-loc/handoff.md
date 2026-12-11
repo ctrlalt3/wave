@@ -1,5 +1,12 @@
 # Handoff — 81013503-acceso-al-agentserver-de-ios-por-red-loc
 
+## t5 — Verificación final (BLOQUEADA, no ejecutada)
+- No se ejecutó nada de la verificación: `python3 ios/scripts/test-project.py` y los dos `xcodebuild` fueron denegados por aprobación del sandbox. La checklist del iPhone 15 Pro tampoco se hizo.
+- Lo que sí se comprobó por lectura: en `ios/` no hay ningún archivo con `WaveAgent`, `WAVE_AGENT` ni `agent.lan`. No existen `ios/WaveAgent` ni `ios/WaveAgentTests`. Por eso no hay target que compilar.
+- t1, t3 y t4 siguen sin hacer. t5 depende de las cuatro.
+- t5 queda sin marcar [x] en tasks.md.
+- Para desbloquear: la persona fusiona b462fbf8 en main y rebasa astral/81013503. Luego se hacen t1, t3 y t4 en ese orden, y después esta verificación con permiso para ejecutar `test-project.py` y `xcodebuild`.
+
 ## Análisis — Analista (2026-12-11)
 Bloqueado: AgentServer no existe en esta rama. Solo hay un esqueleto (`enum AgentServer {}`) en el worktree b462fbf8, sin commit, y allí t2, t3, t5 y t6 están pendientes. Antes hay que fusionar b462fbf8. Con eso hecho, el plan es este: 1) Info.plist de WaveAgent, a través de generate-project.py: añadir NSLocalNetworkUsageDescription y NSBonjourServices [_waveagent._tcp]. Wave no cambia. 2) AgentServer: el acceso por LAN es opt-in (flag `agent.lan` o argumento de arranque) y sigue solo bajo WAVE_AGENT. Con él activo, un NWListener anuncia `_waveagent._tcp` por Bonjour. El registro TXT no lleva el token. Toda conexión que no sea loopback debe enviar primero `{"cmd":"auth","token":…}`. El token es aleatorio de 32 bytes (SecRandomCopyBytes), se guarda en el Keychain del agente y se compara en tiempo constante. Si falla, se cierra la conexión. El token solo se obtiene por USB/loopback (`cmd token`) o desde la interfaz del agente. Loopback sigue sin autenticación. 3) Documentarlo…
 
@@ -49,3 +56,6 @@ t3 sigue bloqueada y no se ha hecho. Lo comprobé en el worktree: `ios/WaveAgent
 ## t4 — Tests de autenticación del protocolo (BLOQUEADA)
 No hice cambios. t4 sigue bloqueada: en esta rama no existen ios/WaveAgent ni ios/WaveAgentTests, y t3, de la que depende, no está hecha. Sin AgentServer, `handle(_:context:)` ni el almacén de token no hay nada contra lo que escribir ni compilar los tests. No ejecuté xcodebuild. t4 sigue sin marcar [x]. No hice commit porque no hay cambios.
 t4 bloqueada hasta que la persona fusione b462fbf8 en main, rebase esta rama y t3 implemente Channel, ConnectionContext, handle(_:context:) y el almacén de token inyectable. Entonces crear en AgentServerTests.swift los casos: auth correcto o incorrecto, JSON inválido, otro cmd como primera línea, auth fallido seguido de act en el mismo buffer (no se ejecuta), cmd token forbidden en LAN y agent_info sin token. Usar almacén en memoria y no tocar los tests existentes de handle(_:).
+
+## t5 — Verificación final y handoff (BLOQUEADA)
+t5 bloqueada y no verificada. No se pudieron ejecutar test-project.py ni los dos xcodebuild: el sandbox pidió aprobación y no la hubo. La checklist del iPhone 15 Pro tampoco se hizo. Por lectura, ios/ no contiene WaveAgent, WAVE_AGENT ni agent.lan, y no existen ios/WaveAgent ni ios/WaveAgentTests. t1, t3 y t4 siguen sin hacer, así que no hay target que compilar. Escribí la entrada de t5 en handoff.md con el estado y los pasos para desbloquear. tasks.md no se tocó y t5 queda sin [x]. El commit de handoff.md está pendiente porque el sandbox lo bloqueó. Hay que aprobarlo o hacerlo a mano. t5 bloqueada, no verificada. Falta: fusionar b462fbf8 en main y rebasar astral/81013503 (lo hace la persona). Después: t1, t3 y t4, en ese orden. Luego t5: ejecutar python3 ios/scripts/test-project.py, xcodebuild de WaveAgent (generic/platform=iOS) y Wave -configuration Release, y la checklist de design.md en el iPhone 15 Pro. Pendiente:…
