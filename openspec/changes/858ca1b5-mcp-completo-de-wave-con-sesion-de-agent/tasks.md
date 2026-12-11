@@ -69,3 +69,5 @@
 - [x] r35 Revisión: el `setInterval` de `check()` no arranca en modo agente (`window.__agentMode`) · desktop/ui/linked.js
 - [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/
 - [x] r38 Revisión: cloud-download y cloud-undo-local fuera de AGENT_MUTATIONS (escanean y pueden cambiar library.root); sin reapertura por la fusión · desktop/agent-channels.cjs
+- [x] r39 Revisión: set-folder, set-server y refresh en la lista del agente con confirmAgent: decisión consciente (el diálogo lo abre main sobre la ventana de la persona, no el agente) · desktop/agent-channels.cjs
+- [x] r40 Revisión: t8 cubre `handlers.set` en (a) y excluye los canales con CONFIRM del recorrido (d), admitiendo solo `dialog.showMessageBox` en ellos · desktop/test/agent-session.cjs
