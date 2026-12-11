@@ -20,12 +20,13 @@ const {BeatportClient, ownedMatcher, parseBeatportUrl, normalizeName} = require(
 const {readSource, matchAll} = require('./playlist-convert.cjs');
 const {which} = require('./harmonic.cjs');
 const {AstralReporter} = require('./astral-reporter.cjs');
+const {AstralRelay} = require('./astral-relay.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'wave-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true,corsEnabled:true}}]);
 const DEFAULT_SERVER = 'https://tulopetas.duckdns.org/wave/';
 const UI_URL = pathToFileURL(path.join(__dirname,'ui/index.html')).href;
 let win, source = 'server', config = {}, scanController = null, copying = false, editing = Promise.resolve();
 let library = {root:'',tracks:[],folders:[],files:new Map(),state:{hidden:[],orders:{}}};
-let deviceToken, server, spotify, harmonic, beatport, spotifyConnect, reporter; const tray = new Map();
+let deviceToken, server, spotify, harmonic, beatport, spotifyConnect, reporter, relay; const tray = new Map();
 // Monitor: observa sin cambiar el comportamiento por defecto ante una excepción.
 process.on('uncaughtExceptionMonitor',error=>{reporter?.capture({message:error?.message||String(error),stack:error?.stack,extra:{origin:'main'}}).catch(()=>{});});
 process.on('unhandledRejection',error=>{reporter?.capture({message:error?.message||String(error),stack:error?.stack,extra:{origin:'main-rejection'}}).catch(()=>{});});
@@ -521,6 +522,9 @@ app.whenReady().then(async()=>{
   handle('wave:astral-error',error=>{if(error&&typeof error==='object')return reporter.capture({message:error.message,stack:error.stack,extra:{origin:'renderer',...(error.extra&&typeof error.extra==='object'?error.extra:{})}});return false;});
   handle('wave:astral-updates',()=>reporter.updates());
   handle('wave:astral-ack',ids=>reporter.ack(ids));
+  // Errores del iPhone vía relay de Wave (D10): solo con ASTRAL_TOKEN, RELAY_TOKEN y WAVE_RELAY_URL.
+  let relayBase='';try{relayBase=serverURL(process.env.WAVE_RELAY_URL||'');}catch{}
+  relay=new AstralRelay({dir:app.getPath('userData'),reporter,base:relayBase,relayToken:process.env.RELAY_TOKEN,bearer:()=>deviceToken.for(relayBase),fetch:(...args)=>net.fetch(...args)});relay.start();
   handle('wave:enroll-status',()=>({enrolled:Boolean(deviceToken.for(server.base))}));
   handle('wave:enroll',async code=>{if(typeof code!=='string'||!/^[A-Za-z0-9-]{4,32}$/.test(code.trim()))throw new Error('El código no es válido.');const token=await server.enroll(code,os.hostname().slice(0,60)||'Mac');await deviceToken.save(server.base,token);return {enrolled:true};});
   handle('wave:sync-folders',async()=>{const {index}=await syncFor();const {folders}=await server.loadFolders();return {available:folders.filter(f=>f.parent===''&&f.path!==sessions.PREFIX).map(f=>({name:f.path,count:f.count})),selected:index.folders};});
@@ -649,4 +653,4 @@ app.whenReady().then(async()=>{
   ]));await createWindow();startSync();app.on('activate',async()=>{if(!BrowserWindow.getAllWindows().length){await createWindow();attachSyncWindow();pushSyncStatus();}});
 }).catch(error=>{dialog.showErrorBox('Wave',error.message);app.quit();});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
-app.on('before-quit',()=>{reporter?.stop();syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});
+app.on('before-quit',()=>{reporter?.stop();relay?.stop();syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});

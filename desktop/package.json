@@ -41,6 +41,7 @@
       "playlist-convert.cjs",
       "device-token.cjs",
       "astral-reporter.cjs",
+      "astral-relay.cjs",
       "sync-engine.cjs",
       "sync-plan.cjs",
       "sync-scheduler.cjs",

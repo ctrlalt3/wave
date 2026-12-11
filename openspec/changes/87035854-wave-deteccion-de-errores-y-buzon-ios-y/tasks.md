@@ -27,7 +27,7 @@
 - [x] t4 Renderer desktop: captura de errores y aviso de mejoras (dep: t3) · desktop/preload.cjs + desktop/ui/app.js · verify: npm test y npm run test:smoke. Con wave-debug, un wave_eval que lanza un error lo deja en la cola, y el aviso se ve en wave_screenshot.
 - [ ] t5 iOS AstralReporter: cola en disco y envío solo en DEBUG (dep: t1) · ios/Wave/AstralReporter.swift + ios/Wave/WaveApp.swift + ios/WaveTests/AstralReporterTests.swift · verify: cd ios && xcodegen generate && xcodebuild test -scheme Wave -destination 'platform=iOS Simulator,name=iPhone 16'
 - [ ] t6 iOS en iPhone real: envío al relay con xcconfig local solo en Debug (dep: t2, t5) · ios/project.yml + ios/Config/Local.xcconfig.example + .gitignore + ios/Wave/AstralRelaySender.swift · verify: xcodebuild -configuration Release build. El Info.plist del .app de Release no tiene ni RELAY_TOKEN ni ASTRAL_TOKEN con valor, y xcodebuild test pasa.
-- [ ] t7 desktop/astral-relay.cjs: poller peek → reenvío → ack (dep: t2, t3) · desktop/astral-relay.cjs + desktop/test/astral-relay.test.cjs + desktop/main.cjs + desktop/package.json · verify: cd desktop && npm test
+- [x] t7 desktop/astral-relay.cjs: poller peek → reenvío → ack (dep: t2, t3) · desktop/astral-relay.cjs + desktop/test/astral-relay.test.cjs + desktop/main.cjs + desktop/package.json · verify: cd desktop && npm test
 - [ ] t8 Verificación final, grep de secretos y prueba de punta a punta en local (dep: t1, t2, t3, t4, t5, t6, t7) · verify: Todo verde, el grep sin hallazgos y el ciclo completo comprobado en local. El resultado se deja en handoff.md.
 
 ## 5. Revisión
