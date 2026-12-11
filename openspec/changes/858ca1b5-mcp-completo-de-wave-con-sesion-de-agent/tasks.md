@@ -58,3 +58,4 @@
 - [x] r16 Revisión: data-changed lleva la biblioteca solo si cambió (edit-state local); receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
 - [x] r23 Revisión: data-changed lleva library solo si cambió (move y edit-state local), no en like/played; receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs
 - [x] r21 Revisión: edit-state ya figura solo en AGENT_READ (no en AGENT_MUTATIONS ni AGENT_MUTATION_CHANNELS); sin cambios en el código · desktop/agent-channels.cjs
+- [x] r25 Revisión: main.cjs solo llama a startBridge con WAVE_AGENT_BRIDGE=1 (sin variable no hay socket ni ventana; startBridge ya devolvía null). La tabla de canales en handoff.md/spec.md queda para t2/t7/t8 · desktop/main.cjs
