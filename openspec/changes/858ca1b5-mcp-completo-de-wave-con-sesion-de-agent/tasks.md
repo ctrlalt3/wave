@@ -76,3 +76,5 @@
 - [x] r44 Revisión: runAgent ya no llama a confirmAgent (sin dialog.showMessageBox; CONFIRM vacío) · desktop/main.cjs
 - [x] r45 Revisión: set-folder, set-server y refresh fuera de AGENT_MUTATIONS y CONFIRM (ya bloqueados; sin dialog de confirmación) · desktop/agent-channels.cjs
 - [x] r46 Revisión: localState() calcula cloudClient().root una vez antes del bucle (ya aplicado en r43) · desktop/main.cjs
+- [x] r48 Revisión: set-folder, set-server y refresh ya no están en AGENT_MUTATIONS ni en CONFIRM (CONFIRM vacío; confirmAgent queda como no-op hasta retirar sus tests) · desktop/agent-channels.cjs
+- [x] r47 Revisión: dataChanged trata edit-state local como mutación (rama muerta corregida; library viaja en data-changed) · desktop/main.cjs
