@@ -63,5 +63,7 @@
 - [x] r29 Revisión: localState() calcula cloudClient().root una vez fuera del bucle; dataChanged ya solo adjunta library en move/edit-state local · desktop/main.cjs
 - [x] r26 Revisión: cloud-download y cloud-undo-local ya fuera de AGENT_CHANNELS (bloqueados desde r13/r19); el agente no puede escanear ni cambiar library.root · desktop/agent-channels.cjs
 - [x] r25 Revisión: main.cjs solo llama a startBridge con WAVE_AGENT_BRIDGE=1 (sin variable no hay socket ni ventana; startBridge ya devolvía null). La tabla de canales en handoff.md/spec.md queda para t2/t7/t8 · desktop/main.cjs
+- [x] r32 Revisión: el intervalo de 250 ms del progreso no arranca en modo agente · desktop/ui/spotify-remote.js
 - [x] r31 Revisión: `startRemote` no sondea Spotify en modo agente (`window.__agentMode`) · desktop/ui/spotify-remote.js
+- [x] r33 Revisión: `onDataChanged` no llama a `syncLikes()` en modo agente (`window.__agentMode`) · desktop/ui/app.js
 - [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/
