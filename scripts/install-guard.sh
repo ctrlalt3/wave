@@ -18,5 +18,9 @@ for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -v '^a
   n=$(git rev-list --count HEAD..$b)
   (( n > 0 )) && { echo "✗ la rama $b tiene $n commits que HEAD no tiene"; fail=1; }
 done
-(( fail )) && { echo "No instales: fusiona primero lo que falta."; exit 1; }
+# Sin token del relay, el buzón del iPhone guarda las sugerencias y nunca las envía (pasó con las builds 45–47).
+if [[ $platform == ios ]] && ! grep -Eq '^[[:space:]]*WAVE_RELAY_TOKEN[[:space:]]*=[[:space:]]*[^[:space:]]' ios/Config/Local.xcconfig 2>/dev/null; then
+  echo "✗ falta WAVE_RELAY_TOKEN en ios/Config/Local.xcconfig: el buzón no enviaría nada"; fail=1
+fi
+(( fail )) && { echo "No instales: arregla primero lo que falta."; exit 1; }
 echo "✓ $platform: HEAD contiene todo lo instalado y todas las ramas locales"
