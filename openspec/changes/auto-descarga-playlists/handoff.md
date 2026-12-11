@@ -40,3 +40,10 @@
 - Mac: sin cambios; `linked.js` pone el botón en todas las fuentes y envía el token. Revisado en código, no se ha pulsado en la app.
 - `.venv/bin/python -m unittest discover tests`: 229 OK. `npm test`: 126 OK. `xcodebuild build-for-testing` genérico sin firma: OK (tests de iOS compilados, no ejecutados).
 - No implementado: pegar un enlace en el Mac no liga la playlist. Haría falta llamar a `POST /api/download` con carpeta `Descargas` desde una opción «Seguir en el servidor» en «Pegar enlaces» (`server-client.cjs`, `main.cjs`, `preload.cjs`, `downloads.js`, un test): unas 40-60 líneas, medio día.
+
+## Cierre desde fuera (2026-12-11)
+- t1: en vez de la instantánea, se fusionó feature/dj-harmonic-descargas (ba86100, que ya contiene el desktop de /Users/tulopetas/wave) en astral/858ca1b5; main.cjs se resolvió tomando el de feature y reaplicando AGENT_CHANNELS, sendTo/broadcast/data-changed, agentSession sin red, ventana perezosa y startBridge.
+- t5: interact.cjs ya no llama a contents.focus() al teclear Intro.
+- t7: la UI no llama a wave.source; la navegación del agente es local a su página y `wave:source` está fuera de AGENT_CHANNELS, así que no hay cambios en ui/.
+- t8: desktop/test/agent-session.cjs (`npx electron test/agent-session.cjs` sale con 0: socket 0600, ventana oculta y no enfocable, foco y ruta intactos, person-state igual, fetch externo bloqueado, canal no permitido rechazado) y README.
+- t9: `cd desktop && npm test` 126/126. Aviso: la UI del agente pide al cargar canales fuera de la lista (p. ej. wave:source-changes) y los ve rechazados en consola; es ruido, no afecta a la persona.
