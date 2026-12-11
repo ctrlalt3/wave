@@ -66,4 +66,5 @@
 - [x] r32 Revisión: el intervalo de 250 ms del progreso no arranca en modo agente · desktop/ui/spotify-remote.js
 - [x] r31 Revisión: `startRemote` no sondea Spotify en modo agente (`window.__agentMode`) · desktop/ui/spotify-remote.js
 - [x] r33 Revisión: `onDataChanged` no llama a `syncLikes()` en modo agente (`window.__agentMode`) · desktop/ui/app.js
+- [x] r35 Revisión: el `setInterval` de `check()` no arranca en modo agente (`window.__agentMode`) · desktop/ui/linked.js
 - [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/
