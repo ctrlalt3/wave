@@ -28,10 +28,3 @@ Wave reconstruida e instalada (copia anterior en `desktop/dist/backup-instalada/
 
 ## 3.3 con datos de prueba (2026-12-10)
 wave-debug + beatportdl falso + motor real (`engineDir` en `/Volumes/General/Archivos-tulopetas/Mac-2026-12-09/Music/DJ-Harmonic-Clone`; la ruta por defecto en `~/Music` ya no existe): 2 canciones pasan En cola → Descargando → Hecha y «Analizar al terminar» analiza las 2; un fallo muestra el motivo y sigue; «Detener» deja el resto en Cancelada. Único cambio: la cola ya no repite la URL en «Descargar sin ver» (`ui/downloads.js`). `npm test` 112/112. Falta solo la descarga real de 2 canciones (cuenta del usuario, sesión de beatportdl caducada).
-
-## Cierre desde fuera (2026-12-11)
-- t1: en vez de la instantánea, se fusionó feature/dj-harmonic-descargas (ba86100, que ya contiene el desktop de /Users/tulopetas/wave) en astral/858ca1b5; main.cjs se resolvió tomando el de feature y reaplicando AGENT_CHANNELS, sendTo/broadcast/data-changed, agentSession sin red, ventana perezosa y startBridge.
-- t5: interact.cjs ya no llama a contents.focus() al teclear Intro.
-- t7: la UI no llama a wave.source; la navegación del agente es local a su página y `wave:source` está fuera de AGENT_CHANNELS, así que no hay cambios en ui/.
-- t8: desktop/test/agent-session.cjs (`npx electron test/agent-session.cjs` sale con 0: socket 0600, ventana oculta y no enfocable, foco y ruta intactos, person-state igual, fetch externo bloqueado, canal no permitido rechazado) y README.
-- t9: `cd desktop && npm test` 126/126. Aviso: la UI del agente pide al cargar canales fuera de la lista (p. ej. wave:source-changes) y los ve rechazados en consola; es ruido, no afecta a la persona.

@@ -59,10 +59,3 @@ Diferencias con desktop: iOS no cuenta reproducciones (usa el historial); servid
 Un bug corregido en `desktop/ui/eq-ui.js`: al cancelar mientras buscaba canciones (o sin canciones), la música que sonaba se quedaba en pausa. Comprobado en wave-debug; `npm test` 96 OK, Python 126 OK.
 Revisados sin fallos: CORS/ruta sin EQ, vida del tap y cambio de pista, cancelar en iOS, parser FLAC. Swift sin cambios.
 Sigue pendiente 4.3 (usuario) y desplegar el servidor.
-
-## Cierre desde fuera (2026-12-11)
-- t1: en vez de la instantánea, se fusionó feature/dj-harmonic-descargas (ba86100, que ya contiene el desktop de /Users/tulopetas/wave) en astral/858ca1b5; main.cjs se resolvió tomando el de feature y reaplicando AGENT_CHANNELS, sendTo/broadcast/data-changed, agentSession sin red, ventana perezosa y startBridge.
-- t5: interact.cjs ya no llama a contents.focus() al teclear Intro.
-- t7: la UI no llama a wave.source; la navegación del agente es local a su página y `wave:source` está fuera de AGENT_CHANNELS, así que no hay cambios en ui/.
-- t8: desktop/test/agent-session.cjs (`npx electron test/agent-session.cjs` sale con 0: socket 0600, ventana oculta y no enfocable, foco y ruta intactos, person-state igual, fetch externo bloqueado, canal no permitido rechazado) y README.
-- t9: `cd desktop && npm test` 126/126. Aviso: la UI del agente pide al cargar canales fuera de la lista (p. ej. wave:source-changes) y los ve rechazados en consola; es ruido, no afecta a la persona.

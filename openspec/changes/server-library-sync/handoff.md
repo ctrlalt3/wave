@@ -140,10 +140,3 @@ Pendiente: `auth.py new-code` ignora `WAVE_BASE_DIR`.
 ## 4.4 Revisión de docs (2026-12-10)
 - Corregido: iOS no borra solo (pide confirmar en «Borrados pendientes»); `OnDemandCache` no está conectada, se quitó la caché del README; nombres de Ajustes.
 - 4.4 sin marcar: pasos no probados en la app real; la activación de `WAVE_AUTH_ENFORCE` consta arriba (2026-12-09), no se comprobó en el servidor.
-
-## Cierre desde fuera (2026-12-11)
-- t1: en vez de la instantánea, se fusionó feature/dj-harmonic-descargas (ba86100, que ya contiene el desktop de /Users/tulopetas/wave) en astral/858ca1b5; main.cjs se resolvió tomando el de feature y reaplicando AGENT_CHANNELS, sendTo/broadcast/data-changed, agentSession sin red, ventana perezosa y startBridge.
-- t5: interact.cjs ya no llama a contents.focus() al teclear Intro.
-- t7: la UI no llama a wave.source; la navegación del agente es local a su página y `wave:source` está fuera de AGENT_CHANNELS, así que no hay cambios en ui/.
-- t8: desktop/test/agent-session.cjs (`npx electron test/agent-session.cjs` sale con 0: socket 0600, ventana oculta y no enfocable, foco y ruta intactos, person-state igual, fetch externo bloqueado, canal no permitido rechazado) y README.
-- t9: `cd desktop && npm test` 126/126. Aviso: la UI del agente pide al cargar canales fuera de la lista (p. ej. wave:source-changes) y los ve rechazados en consola; es ruido, no afecta a la persona.
