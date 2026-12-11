@@ -94,6 +94,37 @@ final class AgentServerTests: XCTestCase {
         XCTAssertEqual(lines.last?.contains(#""ok":true"#), true)
     }
 
+    func testLogsCommandPagesAndNeverEchoesCmd() async throws {
+        let log = AgentLog(capacity: 3)
+        for index in 1...5 { log.append("info", "cmd", "m\(index)") }
+        let tail = log.page(since: nil, limit: 100, boot: nil)
+        XCTAssertEqual(tail.entries.map(\.seq), [3, 4, 5])
+        XCTAssertEqual(tail.next, 5)
+        XCTAssertFalse(tail.dropped)
+        let behind = log.page(since: 1, limit: 100, boot: nil)
+        XCTAssertTrue(behind.dropped)
+        let paged = log.page(since: 3, limit: 1, boot: nil)
+        XCTAssertEqual(paged.entries.map(\.seq), [4])
+        let restarted = log.page(since: 99, limit: 100, boot: nil)
+        XCTAssertTrue(restarted.dropped)
+        XCTAssertTrue(log.page(since: 0, limit: 100, boot: "otro").dropped)
+        _ = await AgentServer.handle(Data(#"{"cmd":"SECRET"}"#.utf8), log: log)
+        let logged = log.page(since: nil, limit: 100, boot: nil).entries.map(\.msg).joined()
+        XCTAssertTrue(logged.contains("unknown_cmd"))
+        XCTAssertFalse(logged.contains("SECRET"))
+        let bad = await AgentServer.handle(Data(#"{"cmd":"logs","limit":0}"#.utf8), log: log)
+        XCTAssertTrue(String(decoding: bad, as: UTF8.self).contains("invalid_limit"))
+    }
+
+    func testLogTruncatesAndKeepsHostOnly() {
+        let log = AgentLog(capacity: 2)
+        log.append("error", "player", AgentLog.sanitize("fallo https://host.example/a?token=x " + String(repeating: "a", count: 3000)))
+        let msg = log.page(since: nil, limit: 1, boot: nil).entries[0].msg
+        XCTAssertLessThanOrEqual(msg.utf8.count, 1024)
+        XCTAssertTrue(msg.contains("host.example"))
+        XCTAssertFalse(msg.contains("token"))
+    }
+
     func testFiniteReplacesNonFiniteWithZero() {
         XCTAssertEqual(AgentServer.finite(.nan), 0)
         XCTAssertEqual(AgentServer.finite(.infinity), 0)

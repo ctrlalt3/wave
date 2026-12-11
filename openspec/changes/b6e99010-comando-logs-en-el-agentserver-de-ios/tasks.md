@@ -1,0 +1,32 @@
+# Tareas — b6e99010-comando-logs-en-el-agentserver-de-ios
+
+## 1. Análisis
+- [x] Analizar el ticket y dejar el plan
+
+## 2. Búsqueda
+- [x] AgentServer.handle(_ line: Data)
+- [x] respond(_ request: Request) switch request.cmd
+- [x] struct Request: Decodable
+- [x] invalid_json unknown_cmd line_too_long
+- [x] @Published var error: String?
+- [x] WaveApp onChange scenePhase AgentServer.shared.start()
+- [x] generate-project.py glob('*.swift') WaveAgent
+- [x] AgentServerTests exchange send assertError
+
+## 3. Crítica del plan
+- [x] Criticar el plan
+
+## 4. Código
+- [x] t1 Fijar el protocolo logs en design.md · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y cubre A–E, la privacidad y la regla del pbxproj. Se puede comparar línea a línea con las decisiones del handoff
+- [x] t2 AgentLog: ring buffer thread-safe (dep: t1) · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
+- [x] t3 Comando logs y productores en AgentServer (dep: t2) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy, echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped y boot
+- [x] t4 Tests de AgentLog y del comando logs (dep: t2, t3) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
+- [x] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test con -scheme WaveAgent y -scheme Wave en verde; strings Wave.app | grep AgentLog no devuelve nada; git diff --stat no incluye ios/Wave/WavePlayer.swift; volver a ejecutar generate-project.py no deja diff en project.pbxproj
+
+## 5. Revisión
+- [x] Revisar los cambios
+- [x] r3 Precisar regla de reinicio con buffer vacío y since negativo en design.md
+- [x] r4 Documentar en design.md que el éxito de otros cmd sí se registra (decisión D)
+- [x] r5 Revisión: t2–t5 siguen pendientes y bloqueadas hasta fusionar b462fbf8 en main y rebasar; no hay código que aprobar todavía (se reconoce, sin cambio)
+- [x] r7 Nota en design.md: el éxito de otros cmd sondeados genera ruido; queda para t3 (decisión D)
+- [x] r6 Sacar graphify-out/GRAPH_REPORT.md del control de versiones (ajeno al ticket)

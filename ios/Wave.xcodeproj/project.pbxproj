@@ -33,6 +33,7 @@
 		2FB641236CE64AC4072DC83F /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91EA6153B13D3B4A43AE213 /* Downloads.swift */; };
 		3015EBAEF0171A7BB35B18AF /* WaveEQ.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737D3D8DB73E1E52100C2F1D /* WaveEQ.swift */; };
 		362F97C9DF8C442D7AB76453 /* WaveTabReselectionObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A308190A828FCF537A17875B /* WaveTabReselectionObserver.swift */; };
+		37394F555DEE0664C8CF0D0A /* AgentLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E47973B2AD4BE03DB488B71 /* AgentLog.swift */; };
 		385CDEE3894326121769F91D /* SyncStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006E6D1AC9E072D99C10909E /* SyncStatusView.swift */; };
 		38EEB620922802C0C8B9A39C /* EQWizard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E7F37FEA0DD6C99C879A09F /* EQWizard.swift */; };
 		3C593AD5BF675A9D28D76C1B /* CloudLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C087E688B9481BA8B51E5C /* CloudLibrary.swift */; };
@@ -217,6 +218,7 @@
 		4C0E08639F99C99209A4A024 /* DockActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockActivity.swift; sourceTree = "<group>"; };
 		4D6AC1BDB56B5A1F603AE26D /* DeviceMusicLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceMusicLibrary.swift; sourceTree = "<group>"; };
 		4DF3CA6B804B266116013C15 /* AgentServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentServerTests.swift; sourceTree = "<group>"; };
+		4E47973B2AD4BE03DB488B71 /* AgentLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLog.swift; sourceTree = "<group>"; };
 		508EABA814AB639B89BA2D9E /* Wave.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Wave.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		524DA6D8DEFFFA7ED5972523 /* PlaybackSeekBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSeekBarTests.swift; sourceTree = "<group>"; };
 		52CCDA3AD43E0DF193893538 /* WidgetLibraryIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetLibraryIntegration.swift; sourceTree = "<group>"; };
@@ -271,6 +273,7 @@
 		24A0DF5DB4817C5EBF184DE2 /* WaveAgent */ = {
 			isa = PBXGroup;
 			children = (
+				4E47973B2AD4BE03DB488B71 /* AgentLog.swift */,
 				87BC9802811010CF8E81D839 /* AgentServer.swift */,
 				E4810A1E6F8788C363B366C3 /* Info.plist */,
 				5801905EB8325048680373E5 /* WaveAgent.entitlements */,
@@ -656,6 +659,7 @@
 			files = (
 				660A13E9C9AA1C9D92C65ED0 /* AdaptiveLayout.swift in Sources */,
 				0D655911CB59377940F6125B /* AddToSession.swift in Sources */,
+				37394F555DEE0664C8CF0D0A /* AgentLog.swift in Sources */,
 				066F25234055852E35D2635E /* AgentServer.swift in Sources */,
 				3C593AD5BF675A9D28D76C1B /* CloudLibrary.swift in Sources */,
 				F821747D0C102054276BABE6 /* DeviceMusicLibrary.swift in Sources */,
