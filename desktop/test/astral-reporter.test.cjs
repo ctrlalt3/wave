@@ -86,7 +86,7 @@ test('cola acotada por ítems y TTL', async t => {
 
 test('env limpio de wave-debug: un error de wave_eval no se envía a Astral', async t => {
   const src = await fs.readFile(path.join(__dirname, '../mcp/server.cjs'), 'utf8');
-  assert.match(src, /if \(!real\) for \(const key of \['ASTRAL_TOKEN','RELAY_TOKEN','WAVE_RELAY_URL'\]\) delete env\[key\]/);
+  assert.match(src, /if \(!real\) for \(const key of \['ASTRAL_TOKEN','RELAY_TOKEN','WAVE_RELAY_URL','RELAY_PUBLISH_TOKEN'\]\) delete env\[key\]/);
   const env = {ASTRAL_TOKEN: 'tok-real', RELAY_TOKEN: 'r', WAVE_RELAY_URL: 'https://x'};
   for (const key of ['ASTRAL_TOKEN', 'RELAY_TOKEN', 'WAVE_RELAY_URL']) delete env[key];
   const {dir, calls} = await setup(t);
