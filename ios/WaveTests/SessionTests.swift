@@ -128,6 +128,17 @@ final class SessionCoordinatorTests: XCTestCase {
         XCTAssertEqual(reborn.session.uploads.sorted(), expected)
     }
 
+    func testSameSongInTwoFoldersIsListedInBothButStoredOnce() async throws {
+        _ = await sync.importIntoSession([try file("tema.mp3", "uno")], folder: "sesion/DJ/a")
+        _ = await sync.importIntoSession([try file("tema.mp3", "uno")], folder: "sesion/DJ/b")
+        XCTAssertEqual(sync.session.songs(in: "sesion/DJ/a"), ["sesion/DJ/a/tema.mp3"])
+        XCTAssertEqual(sync.session.songs(in: "sesion/DJ/b"), ["sesion/DJ/b/tema.mp3"])
+        let ids = try ["sesion/DJ/a/tema.mp3", "sesion/DJ/b/tema.mp3"].map {
+            try FileManager.default.attributesOfItem(atPath: sync.sessionURL($0).path)[.systemFileNumber] as? Int
+        }
+        XCTAssertEqual(ids[0], ids[1], "un solo archivo en disco")
+    }
+
     func testImportingAFolderAtTheRootKeepsItsSubfolders() async throws {
         let source = base.appendingPathComponent("00sesion", isDirectory: true)
         try FileManager.default.createDirectory(at: source.appendingPathComponent("dark/vocal"), withIntermediateDirectories: true)
