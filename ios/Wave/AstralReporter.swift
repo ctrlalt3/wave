@@ -53,7 +53,8 @@ final class AstralReporter: @unchecked Sendable {
         return value.isEmpty || value.hasPrefix("$(") ? nil : value
     }
     private static var relayURL: URL? {
-        let server = UserDefaults.standard.string(forKey: "wave.server") ?? "https://tulopetas.duckdns.org/wave/"
+        let saved = UserDefaults.standard.string(forKey: "wave.server")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let server = saved.isEmpty ? "https://tulopetas.duckdns.org/wave/" : saved
         return (try? WaveAPI(server: server))?.base.appendingPathComponent("api/relay/report")
     }
 
