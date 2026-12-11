@@ -34,7 +34,11 @@ enum WaveWidgetDestination: String, CaseIterable {
     }
 }
 enum WaveWidgetStore {
+    #if WAVE_AGENT
+    static let group = "group.app.wave.music.agent"
+    #else
     static let group = "group.app.wave.music"
+    #endif
     static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) }
     static var available: Bool { container != nil }
     static func read(from root: URL? = container) -> WaveWidgetSnapshot {
