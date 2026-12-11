@@ -281,6 +281,7 @@ async function showSource(next) {
   for(const name of ['server','local','spotify','soundcloud','session','harmonic','downloads','settings'])$(`${name}-nav`).classList.toggle('active',next===name);
   window.dispatchEvent(new CustomEvent('wave-source',{detail:next}));
   if(lib())renderLibrary();else syncPlayer();renderTray();recordNavigation();
+  if(window.__agentMode)return;
   if(next==='local'&&!libraries.local.loaded&&rememberedFolder)await localAction(window.wave.refresh);
   if(next==='server'&&!libraries.server.loaded)await loadServer();
   if(next==='spotify')window.wave.spotifyStatus().then(status=>{if(!status.configured)notice('Spotify no está configurado en el servidor.','error','spotify-notice');}).catch(error=>notice(error,'error','spotify-notice'));
@@ -350,7 +351,7 @@ window.wave.onSyncStatus(v=>{syncInfo=v;renderSyncStatus();});
 window.wave.syncStatus().then(v=>{syncInfo=v;renderSyncStatus();}).catch(()=>{});
 $('sync-now').addEventListener('click',async()=>{try{syncInfo=await window.wave.syncNow();renderSyncStatus();}catch(error){notice(error,'error','settings-notice');}});
 if(!window.__agentMode)setInterval(renderSyncStatus,30000);
-document.addEventListener('DOMContentLoaded',()=>{window.wave.state().then(state=>{rememberedFolder=state.defaultFolder;folderPrefs={defaultFolder:state.defaultFolder,recentFolders:state.recentFolders};tray=state.tray;$('server-url').value=state.server;window.wave.enrollStatus().then(r=>showEnroll(r.enrolled));loadSyncFolders();if(state.local.folder)adoptLocal(state.local);renderTray();sourceTransition=showSource(state.source);}).catch(error=>notice(error));},{once:true});
+document.addEventListener('DOMContentLoaded',()=>{window.wave.state().then(state=>{rememberedFolder=state.defaultFolder;folderPrefs={defaultFolder:state.defaultFolder,recentFolders:state.recentFolders};tray=state.tray;$('server-url').value=state.server;if(!window.__agentMode){window.wave.enrollStatus().then(r=>showEnroll(r.enrolled));loadSyncFolders();}if(state.local.folder)adoptLocal(state.local);renderTray();sourceTransition=showSource(state.source);}).catch(error=>notice(error));},{once:true});
 
 // Astral: errors, suggestions box and finished improvements.
 const reported = new Map();
