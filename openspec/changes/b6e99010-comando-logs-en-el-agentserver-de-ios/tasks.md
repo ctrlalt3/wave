@@ -36,3 +36,4 @@
 - [x] r10 Revisión: tests de limit>500, dos start(), line_too_long desde receive y act ok; listener_create_failed sin test (sin inyección de NWListener)
 - [x] r12 Revisión: msg se recorta a 1 KB en bytes UTF-8, no en caracteres (AgentLog.swift)
 - [x] r13 Revisión: sin since no se evalúa el desbordamiento; devuelve la cola reciente con dropped=false (ya cubierto en AgentLog.swift:33,36 por r8)
+- [x] r16 Revisión: `}` y `else if` en la misma línea en AgentServer.handle (estilo del archivo)
