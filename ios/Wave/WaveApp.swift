@@ -25,6 +25,7 @@ struct WaveApp: App {
         // Wave never depends on the server unless the user explicitly
         // reconnects this session — the switch always starts disconnected.
         WaveConnectivity.connected = false
+        AstralReporter.installCrashCapture()
         WaveTheme.applyNavigationTypography()
         Task { await WaveWidgetBootstrap.refresh() }
     }
@@ -137,7 +138,7 @@ struct WaveHome: View {
             }
         }
         .onChange(of: phase) { _, value in
-            if value == .active { sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
+            if value == .active { Task { await AstralReporter.shared.flush(); await AstralRelaySender.configured?.flush(AstralReporter.shared) }; sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
         }
         .onChange(of: automaticDockActive) { _, active in if !active { dockDismissed = false } }
         .onChange(of: layout.isLandscape) { _, landscape in if !landscape { manualDock = false } }

@@ -66,6 +66,8 @@ async function launch(run, kind, {musicDir, engineDir} = {}) {
   // HOME temporal y proxy muerto para que los subprocesos (yt-dlp, scdl) no lean datos reales ni salgan a internet.
   const env = {...process.env, HOME:home, WAVE_MCP_TEMP:temp, HTTP_PROXY:'http://127.0.0.1:9', HTTPS_PROXY:'http://127.0.0.1:9', NO_PROXY:'127.0.0.1,localhost', http_proxy:'http://127.0.0.1:9', https_proxy:'http://127.0.0.1:9', no_proxy:'127.0.0.1,localhost'};
   delete env.ELECTRON_RUN_AS_NODE;
+  // Sin cuentas reales, los errores de prueba no deben llegar al Astral real.
+  if (!real) for (const key of ['ASTRAL_TOKEN','RELAY_TOKEN','WAVE_RELAY_URL']) delete env[key];
   check();
   const child = run.child = spawn(require('electron'),[path.join(__dirname,'harness.cjs')],{env, stdio:['ignore','pipe','pipe','ipc']});
   for (const [stream,level] of [[child.stdout,'info'],[child.stderr,'error']]) readline.createInterface({input:stream}).on('line',line => session.log('main',level,line));

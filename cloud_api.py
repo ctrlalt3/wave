@@ -1,6 +1,7 @@
 """Versioned, additive folder uploads shared by Wave desktop and iOS."""
 import fcntl
 import hashlib
+import hmac
 import json
 import os
 import shutil
@@ -12,6 +13,9 @@ from urllib.parse import quote
 from flask import Blueprint, jsonify, request, send_file
 
 AUDIO = {'.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aiff', '.aif', '.webm'}
+# Error relay towards Astral: only contract fields are kept (`logs` never travels through the relay).
+RELAY_FIELDS = ('title', 'message', 'stack', 'extra', 'notes')
+RELAY_ITEM_MAX, RELAY_MAX_ITEMS, RELAY_MAX_BYTES, RELAY_TTL = 256 * 1024, 200, 8 * 1024 * 1024, 7 * 86400
 
 
 class SharedRLock:
@@ -337,6 +341,71 @@ def register_cloud_api(app, base, stats_lock):
             value['relocation'] = [source, destination]
             atomic(journal, value)
             return jsonify(path=destination, **result)
+
+    relay_file = cloud / 'relay.json'
+
+    def relay_denied():
+        token = os.environ.get('RELAY_TOKEN', '').strip()
+        env = base / '.env'
+        if not token and env.exists():
+            for line in env.read_text().splitlines():
+                key, _, value = line.partition('=')
+                if key.strip() == 'RELAY_TOKEN':
+                    token = value.strip().strip('"\'')
+        if not token:
+            return jsonify(error='not_found'), 404
+        if not hmac.compare_digest(request.headers.get('X-Relay-Token', '').encode(), token.encode()):
+            return jsonify(error='unauthorized'), 401
+        return None
+
+    def relay_items(now):
+        items = json.loads(relay_file.read_text()) if relay_file.exists() else []
+        return [i for i in items if now - i['received'] < RELAY_TTL]
+
+    def relay_size(item):
+        return len(json.dumps(item, ensure_ascii=False).encode())
+
+    @api.post('/api/relay/errors')
+    def relay_post():
+        if denied := relay_denied():
+            return denied
+        if (request.content_length or 0) > RELAY_ITEM_MAX or len(raw := request.stream.read(RELAY_ITEM_MAX + 1)) > RELAY_ITEM_MAX:
+            return jsonify(error='El error supera 256 KB.'), 413
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data[k].strip() for k in ('title', 'message')):
+            raise ValueError('Faltan title o message.')
+        now = time.time()
+        item = {'id': str(uuid.uuid4()), 'received': now, 'payload': {k: data[k] for k in RELAY_FIELDS if k in data}}
+        with lock:
+            items = relay_items(now)
+            if len(items) >= RELAY_MAX_ITEMS or sum(map(relay_size, items)) + relay_size(item) > RELAY_MAX_BYTES:
+                atomic(relay_file, items)
+                return jsonify(error='El buzón está lleno.'), 429
+            atomic(relay_file, items + [item])
+        return jsonify(id=item['id']), 201
+
+    @api.get('/api/relay/errors')
+    def relay_peek():
+        if denied := relay_denied():
+            return denied
+        with lock:
+            return jsonify(items=relay_items(time.time())), 200, {'Cache-Control': 'no-store'}
+
+    @api.post('/api/relay/errors/ack')
+    def relay_ack():
+        if denied := relay_denied():
+            return denied
+        ids = (request.get_json(silent=True) or {}).get('ids')
+        if not isinstance(ids, list):
+            raise ValueError('Faltan ids.')
+        with lock:
+            items = relay_items(time.time())
+            kept = [i for i in items if i['id'] not in ids]
+            atomic(relay_file, kept)
+        return jsonify(removed=len(items) - len(kept))
 
     app.register_blueprint(api)
     return canonical

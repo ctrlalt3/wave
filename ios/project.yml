@@ -30,6 +30,13 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WAVE_APP"
         MARKETING_VERSION: '0.16.6'
         CURRENT_PROJECT_VERSION: '42'
+      configs:
+        # Relay de errores solo en Debug (Config/Local.xcconfig); en Release se fuerzan vacíos, aunque vengan del entorno.
+        Release:
+          RELAY_TOKEN: ''
+          WAVE_RELAY_URL: ''
+    configFiles:
+      Debug: Config/Debug.xcconfig
     dependencies:
       - target: WaveWidgets
         embed: true
@@ -43,6 +50,8 @@ targets:
         NSAppleMusicUsageDescription: Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        RELAY_TOKEN: $(RELAY_TOKEN)
+        WAVE_RELAY_URL: $(WAVE_RELAY_URL)
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
