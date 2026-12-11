@@ -13,7 +13,7 @@
 - [ ] iproxy
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Cliente iOS y tools ios_state/ios_act (ios.cjs) + tests · desktop/mcp/ios.cjs + desktop/test/mcp-ios.test.cjs · verify: cd desktop && node --test test/mcp-ios.test.cjs en verde; node -e "require('./mcp/ios.cjs')" carga
