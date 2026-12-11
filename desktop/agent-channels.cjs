@@ -6,7 +6,7 @@
 // credenciales (Spotify, Beatport, SoundCloud, enroll, tokens): el agente nunca los toca, ni con confirmación.
 const AGENT_READ = ['state', 'volumes', 'artwork', 'waveform-audio', 'server-folders', 'server-tracks', 'edit-state', 'likes', 'cloud-history', 'spotify-status', 'spotify-search', 'local-all', 'cloud-cancel',
   'local-folder', 'sources', 'source-changes', 'track-wave', 'sync-preview', 'session-list', 'session-history'];
-const AGENT_MUTATIONS = ['set-folder', 'set-server', 'refresh', 'like', 'played', 'relocate', 'cloud-upload', 'cloud-download', 'cloud-undo-local', 'cloud-undo',
+const AGENT_MUTATIONS = ['set-folder', 'set-server', 'refresh', 'like', 'played', 'relocate', 'cloud-upload', 'cloud-undo',
   'move', 'session-add-songs', 'sync-now', 'harmonic-edit', 'harmonic-analyze'];
 const AGENT_CHANNELS = new Set([...AGENT_READ, ...AGENT_MUTATIONS].map((name) => 'wave:' + name));
 const AGENT_MUTATION_CHANNELS = new Set([...AGENT_MUTATIONS].map((name) => 'wave:' + name));

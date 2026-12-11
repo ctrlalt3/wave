@@ -68,3 +68,4 @@
 - [x] r33 Revisión: `onDataChanged` no llama a `syncLikes()` en modo agente (`window.__agentMode`) · desktop/ui/app.js
 - [x] r35 Revisión: el `setInterval` de `check()` no arranca en modo agente (`window.__agentMode`) · desktop/ui/linked.js
 - [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/
+- [x] r38 Revisión: cloud-download y cloud-undo-local fuera de AGENT_MUTATIONS (escanean y pueden cambiar library.root); sin reapertura por la fusión · desktop/agent-channels.cjs
