@@ -341,7 +341,7 @@ function renderSyncStatus(){const v=syncInfo;if(!v)return;for(const id of ['sync
 window.wave.onSyncStatus(v=>{syncInfo=v;renderSyncStatus();});
 window.wave.syncStatus().then(v=>{syncInfo=v;renderSyncStatus();}).catch(()=>{});
 $('sync-now').addEventListener('click',async()=>{try{syncInfo=await window.wave.syncNow();renderSyncStatus();}catch(error){notice(error,'error','settings-notice');}});
-setInterval(renderSyncStatus,30000);
+if(!window.__agentMode)setInterval(renderSyncStatus,30000);
 document.addEventListener('DOMContentLoaded',()=>{window.wave.state().then(state=>{rememberedFolder=state.defaultFolder;folderPrefs={defaultFolder:state.defaultFolder,recentFolders:state.recentFolders};tray=state.tray;$('server-url').value=state.server;window.wave.enrollStatus().then(r=>showEnroll(r.enrolled));loadSyncFolders();if(state.local.folder)adoptLocal(state.local);renderTray();sourceTransition=showSource(state.source);}).catch(error=>notice(error));},{once:true});
 
 const artworkCache=new Map();
@@ -383,7 +383,7 @@ $('discover-move').onclick=async()=>{try{const values=await window.wave.serverFo
 $('relocate-close').onclick=()=>$('relocate-dialog').close();
 $('relocate-confirm').onclick=async()=>{const track=currentDiscover();if(!track)return;$('relocate-confirm').disabled=true;try{const result=await window.wave.relocate(track.cloudPath||track.relPath,$('relocate-folder').value);$('relocate-dialog').close();cloudToast(`Canción enviada a ${$('relocate-folder').value}. Actualiza la copia local para descargar su nueva ubicación.`);discoverIndex++;await renderDiscover();libraries.server.loaded=false;}catch(error){cloudToast(error.message);}finally{$('relocate-confirm').disabled=false;}};
 window.addEventListener('focus',syncLikes);
-setInterval(()=>{if(!document.hidden)syncLikes();},15000);
+if(!window.__agentMode)setInterval(()=>{if(!document.hidden)syncLikes();},15000);
 
 function updatePlayerHeart(){const track=playing?.track;$('player-like').disabled=!track||playing.source==='soundcloud';$('player-like').classList.toggle('liked',Boolean(track&&sharedLikes[track.cloudPath||track.relPath]));$('player-like').setAttribute('aria-pressed',String(Boolean(track&&sharedLikes[track.cloudPath||track.relPath])));}
 $('player-like').onclick=()=>{if(playing)setFavorite(playing.track,playing.source).catch(()=>{});};window.addEventListener('wave-track',updatePlayerHeart);
