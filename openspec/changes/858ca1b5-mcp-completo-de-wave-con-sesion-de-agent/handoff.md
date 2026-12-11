@@ -242,3 +242,11 @@ Rechaza. Se rechaza. El lado main está bien encaminado: AGENT_CHANNELS en agent
 
 ## Revisión — Crítico de lógica (2026-12-11)
 El modo agente no existe. app.js:344 y 386 comprueban `window.__agentMode`, pero preload.cjs no lo define y nadie lee `additionalArguments:['--wave-agent']` (main.cjs:452). Un grep de `__agentMode` y `wave-agent` solo da esas dos líneas. t7 está marcada [x] sin implementar. Con el puente conectado, la ventana del agente (backgroundThrottling:false, así que `document.hidden` es false) ejecuta `syncLikes` cada 15 s (`wave:likes`, una petición al servidor desde main) y `renderSyncStatus` cada 30 s. `linked.js:115` hace `check` cada 60 s, `spotify-remote.js:94` hace poll cada 1 s y `spotify-remote.js:117` corre cada 250 ms. Arreglo: el preload expone `__agentMode` a partir de `process.argv`, y un helper único `every()` cubre todo `setInterval` de ui/*.js. Nadie recibe `wave:data-changed`. preload.cjs no expone `onDataChanged` y ningún archivo de ui/ se suscribe. Tras un `move` o `edit-state local` del agente, `scan()` reasigna `library` en main, pero la UI de la persona sigue con la lista vieja. Sus siguientes acciones (mover, like, relocate) irán…
+
+## Fusión con feature y cierre de r13-r29
+- Merge de feature/dj-harmonic-descargas. Manda 17B2A75F y CD309768: local-all, cloud-upload/download/undo-local/cancel permitidos (controladores propios en job-slots.cjs); set-folder, set-server y refresh con confirmAgent. Descartados r13/r19/r26/r27 (sacaban cloud-download y cloud-undo-local) y la cancelación única `cloudController`.
+- Conservado de r14/r15/r16/r23: lecturas y mutaciones extra (local-folder, sources, source-changes, track-wave, sync-preview, session-list/history, move, session-add-songs con guard de `pick`, sync-now, harmonic-*) y data-changed con `library`.
+- r25 revisado: nada en desktop/mcp ni README arranca Wave con WAVE_AGENT_BRIDGE=1, así que el puente quedaba apagado en la app instalada. Ahora está activo por defecto y `WAVE_AGENT_BRIDGE=0` lo apaga.
+- r28: `onDataChanged` en preload.cjs; app.js aplica `library` (si la fuente local coincide) y, sin ella, refresca likes o recarga el servidor según el canal.
+- Bug extra: `window.__agentMode` no existía; preload lo expone ahora desde `--wave-agent`.
+- `npm test` 174/174. `test/agent-session.cjs` (Electron) no se ha ejecutado.

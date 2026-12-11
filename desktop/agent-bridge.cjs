@@ -1,5 +1,5 @@
 // Puente local para el agente: socket Unix 0600 en userData, sin TCP, JSON por línea.
-// Solo se arranca con WAVE_AGENT_BRIDGE=1. Las dependencias llegan inyectadas desde main.cjs.
+// Activo por defecto (nada más arranca Wave para el MCP); WAVE_AGENT_BRIDGE=0 lo apaga. Las dependencias llegan inyectadas desde main.cjs.
 const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,7 +9,7 @@ const { AGENT_CHANNELS } = require('./agent-channels.cjs');
 const pub = (msg) => Object.assign(new Error(msg), { pub: true });
 
 function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = process.env, idleMs = 5 * 60 * 1000 }) {
-  if (env.WAVE_AGENT_BRIDGE !== '1') return null;
+  if (env.WAVE_AGENT_BRIDGE === '0') return null;
   const file = path.join(userData, 'agent.sock');
   try { fs.unlinkSync(file); } catch {}
   let clients = 0;

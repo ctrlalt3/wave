@@ -22,7 +22,7 @@ import mutagen
 from mutagen.mp3 import MP3
 from mutagen.id3 import ID3
 
-from wave_security import safe_library_path, is_soundcloud_url, resolve_soundcloud_url
+from wave_security import safe_library_path, is_soundcloud_url, resolve_soundcloud_url, register_limits
 from auth import register_auth
 import sync_scheduler
 
@@ -33,6 +33,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 CORS(app, origins=[o.strip() for o in os.environ.get("WAVE_CORS_ORIGINS", "").split(",") if o.strip()])
 
 BASE_DIR = Path(os.environ.get("WAVE_BASE_DIR") or Path(__file__).parent).resolve()
+register_limits(app)  # before auth so abusive clients are cut off first
 register_auth(app, BASE_DIR, exempt=("/api/remote/play", "/api/spotify/callback"))
 from desktop_api import register_desktop_api
 register_desktop_api(app, BASE_DIR)

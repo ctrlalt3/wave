@@ -2,7 +2,7 @@
 // Servidor MCP 'wave' por stdio. Todo pasa por el puente (agent-bridge.cjs): actúa sobre la ventana
 // del agente, nunca sobre la de la persona. Inventario: vistas = fuentes de la barra (servidor, local,
 // spotify, ajustes); menús Biblioteca/Ajustes/Atrás/Adelante = wave_navigate; Copiar, Pegar,
-// Seleccionar todo y Actualizar quedan fuera (portapapeles y escaneo bloqueados para el agente).
+// Seleccionar todo quedan fuera (portapapeles bloqueado); Actualizar es wave_refresh, con confirmación.
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -39,7 +39,7 @@ function connect() {
       conn = null;
       for (const p of pending.values()) p.reject(new Error('puente cerrado: ' + (e?.message || 'desconectado')));
       pending.clear();
-      reject(new Error(`No hay puente en ${SOCK}. Arranca Wave con WAVE_AGENT_BRIDGE=1.`));
+      reject(new Error(`No hay puente en ${SOCK}. Abre Wave (el puente está activo salvo con WAVE_AGENT_BRIDGE=0).`));
     };
     sock.on('error', drop);
     sock.on('close', drop);
@@ -109,7 +109,7 @@ const tools = {
 // en agent-channels.cjs, que valida t8 contra CHANNELS); main rechaza el resto. Las mutaciones se ven en la ventana de la persona por wave:data-changed.
 const CHANNELS = {
   'state': 'Estado general: servidor, carpeta, fuente y bandeja.',
-  'local-all': 'Todas las canciones locales ya cargadas (no escanea).',
+  'local-all': 'Lee todas las canciones locales, con su propio control de cancelación aparte del de la persona.',
   'local-folder': 'Canciones de una carpeta local ya cargada (no escanea). args: [carpeta].',
   'sources': 'Fuentes configuradas.',
   'source-changes': 'Cambios pendientes de las fuentes.',
@@ -127,11 +127,17 @@ const CHANNELS = {
   'spotify-status': 'Estado de Spotify en el servidor.',
   'spotify-search': 'Búsqueda en Spotify. args: [consulta, offset, mercado].',
   'move': 'Mueve canciones dentro de la biblioteca (rechazado si hay un escaneo en curso).',
+  'set-folder': 'Cambia la carpeta de música de la biblioteca local. Pide confirmación a la persona en su ventana. args: [ruta absoluta].',
+  'set-server': 'Cambia el servidor de Wave. Pide confirmación a la persona en su ventana. args: [url].',
+  'refresh': 'Vuelve a escanear la carpeta abierta. Pide confirmación a la persona en su ventana.',
   'like': 'Marca o quita un favorito. args: [track, liked:boolean].',
   'played': 'Registra una reproducción. args: [id].',
   'relocate': 'Reubica una canción en la nube. args: [track, carpeta].',
   'session-add-songs': 'Añade canciones a una sesión. args: [id, pick]; pick es obligatorio (sin él no hay diálogo y se rechaza).',
   'cloud-upload': 'Sube la biblioteca local a la nube.',
+  'cloud-download': 'Descarga la biblioteca de la nube.',
+  'cloud-undo-local': 'Deshace la última descarga local.',
+  'cloud-cancel': 'Cancela la subida o descarga de la nube lanzada por el agente (no toca la de la persona).',
   'cloud-undo': 'Deshace un cambio de la nube. args: [id].',
   'sync-now': 'Sincroniza ahora.',
   'harmonic-edit': 'Edita datos armónicos.',

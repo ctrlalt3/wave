@@ -315,6 +315,12 @@ $('server-form').addEventListener('submit',async event=>{event.preventDefault();
 $('spotify-form').addEventListener('submit',event=>{event.preventDefault();searchSpotify($('spotify-query').value);});$('spotify-query').addEventListener('input',()=>{$('spotify-external').disabled=$('spotify-query').value.trim().length<2;});
 $('spotify-prev').addEventListener('click',()=>searchSpotify(spotifyState.query,Math.max(0,spotifyState.offset-10)));$('spotify-next').addEventListener('click',()=>searchSpotify(spotifyState.query,spotifyState.offset+10));$('spotify-external').addEventListener('click',()=>window.wave.openSpotify(`https://open.spotify.com/search/${encodeURIComponent($('spotify-query').value.trim()||spotifyState.query)}`).catch(error=>notice(error,'error','spotify-notice')));
 let sourceTransition=Promise.resolve();window.wave.onSource(next=>{sourceTransition=showSource(next);});window.wave.onTray(value=>{tray=value;renderTray();});window.wave.onRefresh(refreshCurrent);
+// Cambios hechos por el agente: con `library` se aplica tal cual; si no, se refresca solo lo que tocó.
+window.wave.onDataChanged(({channels=[],library:next}={})=>{
+  if(next&&source==='local'&&libraries.local.root===next.folder){const l=libraries.local;localGeneration++;l.tracks=next.tracks;l.folders=next.folders;l.state=next.state;l.loadedFolders=new Set(next.loadedFolders||[]);renderLibrary();}
+  if(channels.includes('wave:like')||channels.includes('wave:played'))syncLikes();
+  if(!next&&source==='server'&&channels.some(c=>/relocate|cloud|sync-now|set-server/.test(c)))loadServer();
+});
 function isEditingText() { return document.activeElement?.matches('textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"])'); }
 function copyCommand(){if(isEditingText())window.wave.clipboardCommand('copy');else copySelection();}
 function pasteCommand(){if(isEditingText())window.wave.clipboardCommand('paste');else if(source==='local'&&tray.length&&!lib().all)pasteSongs();}
@@ -324,6 +330,8 @@ window.wave.onCopy(copyCommand);window.wave.onPaste(pasteCommand);window.wave.on
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',()=>{if(playing)audio.play().catch(error=>notice(error));});navigator.mediaSession.setActionHandler('pause',()=>audio.pause());navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));}
 function showEnroll(on){$('enroll-state').textContent=on?'Este Mac tiene acceso al servidor.':'Sin alta. Funciona mientras el servidor lo permita.';$('enroll-forget').hidden=!on;$('enroll-code').hidden=on;$('enroll-form').querySelector('.primary').hidden=on;}
 $('enroll-form').addEventListener('submit',async event=>{event.preventDefault();notice('','','settings-notice');try{await window.wave.enroll($('enroll-code').value);$('enroll-code').value='';showEnroll(true);notice('Listo, este Mac ya tiene acceso.','success','settings-notice');}catch(error){notice(error,'error','settings-notice');}});
+window.wave.relayCopyAvailable().then(on=>{$('relay-copy').disabled=!on;}).catch(()=>{});
+$('relay-copy').addEventListener('click',async()=>{try{await window.wave.relayCopy();notice('Código copiado. Pégalo en Ajustes de Wave en el iPhone.','success','settings-notice');}catch(error){notice(error,'error','settings-notice');}});
 $('enroll-forget').addEventListener('click',async()=>{try{await window.wave.enrollForget();showEnroll(false);}catch(error){notice(error,'error','settings-notice');}});
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
@@ -425,5 +433,17 @@ function toggleLayout(key){try{localStorage.setItem(key,layoutOn(key)?'0':'1');}
 $('toggle-header').addEventListener('click',()=>toggleLayout('wave_compact_header'));
 $('toggle-sidebar').addEventListener('click',()=>toggleLayout('wave_sidebar_collapsed'));
 $('folders-toggle').addEventListener('click',()=>toggleLayout('wave_folders_collapsed'));
+const reportRendererError=(message,stack)=>window.wave.reportError({message:String(message||'Error'),stack:String(stack||'')}).catch(()=>{});
+window.addEventListener('error',event=>reportRendererError(event.message,event.error?.stack));
+window.addEventListener('unhandledrejection',event=>reportRendererError(event.reason?.message||event.reason,event.reason?.stack));
+// Mejoras que llegan de Astral: un aviso por mejora; al cerrarlo se da por vista.
+window.wave.getUpdates().then(updates=>{
+  for(const update of Array.isArray(updates)?updates.slice(0,3):[]){
+    if(!update?.id)continue;
+    const key=`astral-${update.id}`;
+    toast(String(update.title||update.message||'Wave tiene una mejora nueva'),'success',key);
+    toasts.get(key)?.querySelector('.icon-button')?.addEventListener('click',()=>window.wave.ackUpdate(update.id).catch(()=>{}));
+  }
+}).catch(()=>{});
 document.addEventListener('keydown',event=>{if(event.metaKey&&event.ctrlKey&&event.key.toLowerCase()==='s'){event.preventDefault();toggleLayout('wave_sidebar_collapsed');}if(event.metaKey&&event.altKey&&(event.key.toLowerCase()==='h'||event.code==='KeyH')){event.preventDefault();toggleLayout('wave_compact_header');}});
 applyLayout();

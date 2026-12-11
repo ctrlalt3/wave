@@ -1,4 +1,6 @@
-const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage: rawSafeStorage, systemPreferences} = require('electron');
+const {guardSafeStorage} = require('./touch-guard.cjs');
+const safeStorage = guardSafeStorage({safeStorage: rawSafeStorage, systemPreferences});
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -19,14 +21,21 @@ const sessions = require('./sync-sessions.cjs');
 const {BeatportClient, ownedMatcher, parseBeatportUrl, normalizeName} = require('./beatport-client.cjs');
 const {readSource, matchAll} = require('./playlist-convert.cjs');
 const {which} = require('./harmonic.cjs');
-const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS} = require('./agent-channels.cjs');
+const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS, confirmAgent} = require('./agent-channels.cjs');
 const {startBridge} = require('./agent-bridge.cjs');
+const {createJobSlots} = require('./job-slots.cjs');
+const jobs = createJobSlots();
+const {AstralReporter} = require('./astral-reporter.cjs');
+const {AstralRelay} = require('./astral-relay.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'wave-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true,corsEnabled:true}}]);
 const DEFAULT_SERVER = 'https://tulopetas.duckdns.org/wave/';
 const UI_URL = pathToFileURL(path.join(__dirname,'ui/index.html')).href;
-let win, agentWin, agentLoading, agentSession, bridge, source = 'server', config = {}, scanController = null, copying = false, editing = Promise.resolve();
+let win, agentWin, agentLoading, agentSession, bridge, source = 'server', config = {}, copying = false, editing = Promise.resolve();
 let library = {root:'',tracks:[],folders:[],files:new Map(),state:{hidden:[],orders:{}}};
-let deviceToken, server, spotify, harmonic, beatport, spotifyConnect; const tray = new Map();
+let deviceToken, server, spotify, harmonic, beatport, spotifyConnect, reporter, relay; const tray = new Map();
+// Monitor: observa sin cambiar el comportamiento por defecto ante una excepción.
+process.on('uncaughtExceptionMonitor',error=>{reporter?.capture({message:error?.message||String(error),stack:error?.stack,extra:{origin:'main'}}).catch(()=>{});});
+process.on('unhandledRejection',error=>{reporter?.capture({message:error?.message||String(error),stack:error?.stack,extra:{origin:'main-rejection'}}).catch(()=>{});});
 const configPath = () => path.join(app.getPath('userData'),'settings.json');
 async function saveConfig() { await fs.writeFile(configPath(),JSON.stringify(config,null,2),{mode:0o600}); }
 function sendTo(wc,channel,value) { if (wc && !wc.isDestroyed()) wc.send(channel,value); }
@@ -40,10 +49,11 @@ function dataChanged(name,args) {
   changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],...(libraryChanged&&{library:localState()})});changed.clear();libraryChanged=false;},150);
 }
 function send(channel,value) { sendTo(win?.webContents,channel,value); }
-let cloudController=null;
 function cloudClient(signal){return new CloudClient(server,path.join(app.getPath('userData'),'cloud-library-'+require('node:crypto').createHash('sha256').update(config.server).digest('hex').slice(0,12)),signal);}
-async function cloudJob(fn){cloudController?.abort();const controller=new AbortController();cloudController=controller;try{return await fn(controller.signal);}finally{if(cloudController===controller)cloudController=null;}}
-function localState() { const same=library.root===cloudClient().root,base=path.basename(library.root); library.tracks.forEach(t=>{t.cloudPath=same?t.relPath:base+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
+async function cloudJob(fn){const job=jobs.start('cloud');try{return await fn(job.signal);}finally{job.done();}}
+// El progreso va a la ventana de quien lanzó el trabajo.
+function progressTo(channel,value){sendTo((jobs.who()==='agent'?agentWin:win)?.webContents,channel,value);}
+function localState() { library.tracks.forEach(t=>{t.cloudPath=library.root===cloudClient().root?t.relPath:path.basename(library.root)+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
 function trayState() { return [...tray.values()].map(({id,name,filename})=>({id,name,filename})); }
 let syncCtx = null, syncPending = null;
 // Motor, índice y carpetas elegidas para el servidor actual (estado en userData/sync-<servidor>).
@@ -370,14 +380,14 @@ function setSource(next) {
 async function scan(folder, keep = []) {
   // Una nueva lectura cancela la anterior: elegir carpeta nunca queda bloqueado.
   // Solo se lee la carpeta abierta (y las que ya estaban abiertas al actualizar); el resto, al navegar.
-  scanController?.abort(); const controller = new AbortController(); scanController = controller;
+  const job = jobs.start('scan'), controller = {signal: job.signal};
   try {
     const next = await openLibrary(folder);
     for (const rel of keep) { if (controller.signal.aborted) break; if (rel && next.folders.some(f => f.path === rel)) await loadFolder(next, rel, {signal: controller.signal}).catch(() => {}); else if (rel) { const parts = rel.split('/'); for (let i = 1; i <= parts.length; i++) { const sub = parts.slice(0, i).join('/'); if (!next.folders.some(f => f.path === sub)) break; await loadFolder(next, sub, {signal: controller.signal}).catch(() => {}); } } }
     if (controller.signal.aborted) { const error = new Error('Lectura de la carpeta cancelada.'); error.name = 'AbortError'; throw error; }
     // Se recuerda en Recientes, pero no se abre al iniciar salvo que el usuario la marque.
     config.recentFolders = [next.root, ...(config.recentFolders || []).filter(f => f !== next.root)].slice(0, 8); await saveConfig(); library = next; return localState();
-  } finally { if (scanController === controller) scanController = null; }
+  } finally { job.done(); }
 }
 const keepLoaded = () => library.root && library.loadedFolders ? [...library.loadedFolders] : [];
 async function loadLocalFolder(rel) {
@@ -389,9 +399,9 @@ async function loadLocalFolder(rel) {
 }
 async function loadLocalAll() {
   if (!library.root) throw new Error('Elige primero una carpeta de música.');
-  scanController?.abort(); const controller = new AbortController(); scanController = controller; const target = library;
-  try { await loadAll(target, {signal: controller.signal, onProgress: progress => send('wave:scan-progress', {...progress, root: target.root})}); return localState(); }
-  finally { if (scanController === controller) scanController = null; }
+  const job = jobs.start('scan'), target = library;
+  try { await loadAll(target, {signal: job.signal, onProgress: progress => progressTo('wave:scan-progress', {...progress, root: target.root})}); return localState(); }
+  finally { job.done(); }
 }
 // Devuelve true si la llamada viene de la ventana del agente.
 function trusted(event) {
@@ -405,7 +415,9 @@ async function runAgent(name,args) {
   if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
   // Sin `pick` este handler abre un diálogo nativo.
   if (name === 'wave:session-add-songs' && !args[2]) throw new Error('canal no permitido para el agente');
-  const result = await handlers.get(name)(...args); dataChanged(name,args); return result;
+  // Diálogo hoja sobre la ventana de la persona: no cambia su vista ni le roba el foco a otra app.
+  await confirmAgent(name,args,async text=>{if(!win||win.isDestroyed())return false;const {response}=await dialog.showMessageBox(win,{type:'question',buttons:['Permitir','Cancelar'],defaultId:1,cancelId:1,...text});return response===0;});
+  const result = await jobs.as('agent',()=>handlers.get(name)(...args)); dataChanged(name,args); return result;
 }
 function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
 function serialize(fn) { const result = editing.then(fn); editing = result.catch(()=>{}); return result; }
@@ -490,6 +502,7 @@ app.whenReady().then(async()=>{
   if (config.folder) { if (!isSystemRoot(config.folder)) config.recentFolders = [config.folder, ...(config.recentFolders || []).filter(f => f !== config.folder)].slice(0, 8); delete config.folder; await saveConfig(); }
   if (config.defaultFolder && isSystemRoot(config.defaultFolder)) { delete config.defaultFolder; await saveConfig(); }
   config.recentFolders = (config.recentFolders || []).filter(f => typeof f === 'string' && !isSystemRoot(f));
+  await safeStorage.unlock('Desbloquear Wave y su acceso guardado');
   deviceToken = await new DeviceToken({userData:app.getPath('userData'),safeStorage}).load();
   const newServer = base => { const next = new ServerLibrary(base,(...args)=>net.fetch(...args),()=>deviceToken.for(next.base)); return next; };
   server = newServer(config.server); spotify = new SpotifySearch(server,(...args)=>net.fetch(...args));
@@ -578,7 +591,21 @@ app.whenReady().then(async()=>{
   handle('wave:local-folder',rel=>loadLocalFolder(rel));
   handle('wave:move',(entries,dest)=>serialize(async()=>{if(!library.root)throw new Error('Abre primero una carpeta de música.');if(typeof dest!=='string')throw new Error('Destino no válido.');const results=await moveEntries(library,entries,dest);const keep=[...new Set([...keepLoaded(),dest])];return {results,library:await scan(library.root,keep)};}));
   handle('wave:local-all',()=>loadLocalAll());
-  handle('wave:server',async value=>{const next=serverURL(value);config.server=next;await saveConfig();server=newServer(next);spotify=new SpotifySearch(server,(...args)=>net.fetch(...args));setSource('server');return next;});
+  const applyServer=async value=>{const next=serverURL(value);config.server=next;await saveConfig();server=newServer(next);spotify=new SpotifySearch(server,(...args)=>net.fetch(...args));return next;};
+  handle('wave:server',async value=>{const next=await applyServer(value);setSource('server');return next;});
+  // Solo para el agente (sin ipcMain): cambian la configuración sin mover la vista de la persona; confirmAgent ya preguntó.
+  handlers.set('wave:set-server',value=>applyServer(value));
+  handlers.set('wave:set-folder',folder=>{if(typeof folder!=='string'||!path.isAbsolute(folder))throw new Error('Carpeta no válida.');return scan(folder);});
+  reporter=new AstralReporter({dir:app.getPath('userData'),fetch:(...args)=>net.fetch(...args),token:()=>process.env.ASTRAL_TOKEN||config.astralToken});
+  handle('wave:astral-error',error=>{if(error&&typeof error==='object')return reporter.capture({message:error.message,stack:error.stack,extra:{origin:'renderer',...(error.extra&&typeof error.extra==='object'?error.extra:{})}});return false;});
+  handle('wave:astral-updates',()=>reporter.updates());
+  handle('wave:astral-ack',ids=>reporter.ack(ids));
+  // Errores del iPhone vía relay de Wave (D10): solo con ASTRAL_TOKEN, RELAY_READ_TOKEN y WAVE_RELAY_URL.
+  let relayBase='';try{relayBase=serverURL(process.env.WAVE_RELAY_URL||'');}catch{}
+  relay=new AstralRelay({dir:app.getPath('userData'),reporter,base:relayBase,relayToken:process.env.RELAY_READ_TOKEN,publishToken:process.env.RELAY_PUBLISH_TOKEN||'',bearer:()=>deviceToken.for(relayBase),fetch:(...args)=>net.fetch(...args)});relay.start();
+  // El código de informes del iPhone nunca llega a la interfaz: solo se copia al portapapeles.
+  handle('wave:relay-copy-available',()=>Boolean(process.env.RELAY_TOKEN));
+  handle('wave:relay-copy',()=>{if(!process.env.RELAY_TOKEN)throw new Error('Este Mac no tiene código de informes.');clipboard.writeText(process.env.RELAY_TOKEN);return true;});
   handle('wave:enroll-status',()=>({enrolled:Boolean(deviceToken.for(server.base))}));
   handle('wave:enroll',async code=>{if(typeof code!=='string'||!/^[A-Za-z0-9-]{4,32}$/.test(code.trim()))throw new Error('El código no es válido.');const token=await server.enroll(code,os.hostname().slice(0,60)||'Mac');await deviceToken.save(server.base,token);return {enrolled:true};});
   handle('wave:sync-folders',async()=>{const {index}=await syncFor();const {folders}=await server.loadFolders();return {available:folders.filter(f=>f.parent===''&&f.path!==sessions.PREFIX).map(f=>({name:f.path,count:f.count})),selected:index.folders};});
@@ -599,9 +626,9 @@ app.whenReady().then(async()=>{
   handle('wave:session-restore',id=>sessionRestore(id));
   handle('wave:sync-confirm',id=>serialize(()=>syncConfirm(id)));
   handle('wave:enroll-forget',async()=>{await deviceToken.clear();return {enrolled:false};});
-  handle('wave:cloud-upload',()=>serialize(()=>cloudJob(async signal=>{if(library.lazy)await loadAll(library,{signal,onProgress:progress=>send('wave:scan-progress',{...progress,root:library.root})});return cloudClient(signal).upload(library);})));
+  handle('wave:cloud-upload',()=>serialize(()=>cloudJob(async signal=>{if(library.lazy)await loadAll(library,{signal,onProgress:progress=>progressTo('wave:scan-progress',{...progress,root:library.root})});return cloudClient(signal).upload(library);})));
   handle('wave:cloud-download',()=>serialize(()=>cloudJob(async signal=>{const client=cloudClient(signal);await client.recover();const result=await client.download();return {...result,library:await scan(client.root)};})));
-  handle('wave:cloud-cancel',()=>{const active=Boolean(cloudController);cloudController?.abort();return active;});
+  handle('wave:cloud-cancel',()=>jobs.cancel('cloud'));
   handle('wave:cloud-undo-local',()=>serialize(async()=>{const client=cloudClient();await client.undo();return scan(client.root);}));
   handle('wave:cloud-history',()=>server.request('api/cloud/history'));
   handle('wave:cloud-undo',id=>serialize(()=>cloudClient().post('api/cloud/undo/'+id)));
@@ -704,8 +731,8 @@ app.whenReady().then(async()=>{
     {label:'Wave',submenu:[{role:'about'},{label:'Ajustes…',accelerator:'CmdOrCtrl+,',click:()=>setSource('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
     {label:'Biblioteca',submenu:[{label:'Servidor Wave',accelerator:'CmdOrCtrl+1',click:()=>setSource('server')},{label:'Música de este Mac',accelerator:'CmdOrCtrl+2',click:()=>setSource('local')},{label:'Spotify',accelerator:'CmdOrCtrl+3',click:()=>setSource('spotify')},{label:'SoundCloud',accelerator:'CmdOrCtrl+7',click:()=>setSource('soundcloud')},{label:'Sesión',accelerator:'CmdOrCtrl+6',click:()=>setSource('session')},{type:'separator'},{label:'Análisis armónico',accelerator:'CmdOrCtrl+4',click:()=>setSource('harmonic')},{label:'Descargas',accelerator:'CmdOrCtrl+5',click:()=>setSource('downloads')}]},
     {label:'Edición',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>send('wave:copy-request')},{label:'Pegar',accelerator:'CmdOrCtrl+V',click:()=>send('wave:paste-request')},{label:'Seleccionar todo',accelerator:'CmdOrCtrl+A',click:()=>send('wave:select-request')}]},{label:'Visualización',submenu:[{label:'Atrás',accelerator:'CmdOrCtrl+[',click:()=>send('wave:navigate-request',-1)},{label:'Adelante',accelerator:'CmdOrCtrl+]',click:()=>send('wave:navigate-request',1)},{type:'separator'},{label:'Actualizar biblioteca',accelerator:'CmdOrCtrl+R',click:()=>send('wave:refresh-request',null)},{role:'togglefullscreen'}]},{role:'windowMenu'}
-  ]));await createWindow();startSync();if(process.env.WAVE_AGENT_BRIDGE==='1')bridge = startBridge({userData:app.getPath('userData'),getAgentWindow,destroyAgentWindow,ops:agentOps});app.on('activate',async()=>{if(!win||win.isDestroyed()){await createWindow();attachSyncWindow();pushSyncStatus();}});
+  ]));await createWindow();startSync();bridge = startBridge({userData:app.getPath('userData'),getAgentWindow,destroyAgentWindow,ops:agentOps});app.on('activate',async()=>{if(!win||win.isDestroyed()){await createWindow();attachSyncWindow();pushSyncStatus();}});
 }).catch(error=>{dialog.showErrorBox('Wave',error.message);app.quit();});
 app.on('before-quit',()=>{bridge?.close();});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
-app.on('before-quit',()=>{syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});
+app.on('before-quit',()=>{reporter?.stop();relay?.stop();syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});
