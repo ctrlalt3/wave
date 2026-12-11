@@ -4,23 +4,22 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] desktop/mcp/server.cjs tools/list tools/call
-- [ ] interact.cjs isError content
-- [ ] AgentServer port listen
-- [ ] NWListener NWConnection WaveAgent
-- [ ] AgentServer op
-- [ ] iproxy
+- [ ] static let port: NWEndpoint.Port
+- [ ] case "act"
+- [ ] mcp.registerTool('wave_api'
+- [ ] for (const module of [interact,logs,backend])
+- [ ] ### Requirement: Interacción con la interfaz
 - [ ] WAVE_IOS_PORT
-- [ ] Requirement: Interacción con la interfaz debug-mcp
+- [ ] iproxy
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Cliente iOS por iproxy (ios.cjs) · desktop/mcp/ios.cjs · verify: node -e "require('./desktop/mcp/ios.cjs')" carga sin errores. Sin iproxy, state() rechaza en 5 s o menos con un mensaje que nombra iproxy y WaveAgent. Una op fuera de la lista se rechaza sin abrir el socket.
-- [ ] t2 Registrar ios_state e ios_act en server.cjs (dep: t1) · desktop/mcp/server.cjs · verify: tools/list incluye ios_state e ios_act. Sin dispositivo, las dos devuelven isError con el mensaje sobre iproxy y WaveAgent, y el proceso sigue vivo.
-- [ ] t3 Delta de spec debug-mcp (iOS) · openspec/changes/725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr/specs/debug-mcp/spec.md · verify: openspec validate 725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr pasa
-- [ ] t4 Verificación final (dep: t1, t2, t3) · verify: Las dos tools responden con el dispositivo conectado. Sin iproxy, error legible en 5 s o menos. openspec validate en verde.
+- [ ] t1 Cliente iOS y tools ios_state/ios_act (ios.cjs) + tests · desktop/mcp/ios.cjs + desktop/test/mcp-ios.test.cjs · verify: cd desktop && node --test test/mcp-ios.test.cjs en verde; node -e "require('./mcp/ios.cjs')" carga
+- [ ] t2 Registrar ios.cjs en server.cjs (dep: t1) · desktop/mcp/server.cjs · verify: cd desktop && npm test en verde. Con un Client MCP por stdio, tools/list incluye ios_state e ios_act. Sin iproxy, ios_state devuelve isError con el mensaje sobre iproxy/WaveAgent y el proceso sigue vivo.
+- [ ] t3 Delta de spec debug-mcp (iOS) y nota en CLAUDE.md · openspec/changes/725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr/specs/debug-mcp/spec.md + CLAUDE.md · verify: openspec validate 725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr pasa
+- [ ] t4 Verificación final (dep: t1, t2, t3) · verify: npm test en verde; openspec validate en verde; error legible sin iproxy en ≤5 s
 
 ## 5. Revisión
 - [ ] Revisar los cambios
