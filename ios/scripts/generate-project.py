@@ -21,6 +21,7 @@ info = {
     'CFBundleURLTypes': [{'CFBundleURLName': 'app.wave.music.ios', 'CFBundleURLSchemes': ['wave']}],
     'UIApplicationSceneManifest': {'UIApplicationSupportsMultipleScenes': True},
     'UISupportedInterfaceOrientations': orientations, 'UISupportedInterfaceOrientations~ipad': orientations,
+    'NSAppTransportSecurity': {'NSAllowsLocalNetworking': True},
     'NSAppleMusicUsageDescription': 'Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.'
 }
 (ROOT / 'Info.plist').write_bytes(plistlib.dumps(info, sort_keys=False))
@@ -86,7 +87,7 @@ info_ref = add('info-ref', 'PBXFileReference', lastKnownFileType='text.plist.xml
 add('products-group', 'PBXGroup', children=[app_product, test_product, widget_product], name='Products', sourceTree='<group>')
 add('main-group', 'PBXGroup', children=source_groups + [info_ref, products], sourceTree='<group>')
 base = {'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'SWIFT_VERSION': '5.0',
-        'TARGETED_DEVICE_FAMILY': '1,2', 'CLANG_ENABLE_MODULES': 'YES', 'CODE_SIGN_STYLE': 'Automatic',
+        'TARGETED_DEVICE_FAMILY': '1,2', 'CLANG_ENABLE_MODULES': 'YES', 'CODE_SIGN_STYLE': 'Automatic', 'DEVELOPMENT_TEAM': '3LDYV29R6S',
         'MARKETING_VERSION': version, 'CURRENT_PROJECT_VERSION': build, 'PRODUCT_NAME': '$(TARGET_NAME)'}
 app_settings = {**base, 'PRODUCT_BUNDLE_IDENTIFIER': 'app.wave.music.ios', 'INFOPLIST_FILE': 'Info.plist',
                 'GENERATE_INFOPLIST_FILE': 'NO', 'CODE_SIGN_ENTITLEMENTS': 'Wave/Wave.entitlements',

@@ -3,20 +3,36 @@ import WidgetKit
 import UniformTypeIdentifiers
 import UIKit
 
+final class WaveAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        BlobDownloader.launchCompletions[identifier] = completionHandler
+    }
+}
+
 @main
 @MainActor
 struct WaveApp: App {
+    @UIApplicationDelegateAdaptor(WaveAppDelegate.self) private var appDelegate
     @AppStorage("wave.appearance") private var appearance = WaveAppearance.system.rawValue
-    @AppStorage("wave.accent") private var accent = WaveAccent.system.rawValue
+    @AppStorage(WaveAccent.key) private var accent = WaveAccent.wave.rawValue
     @StateObject private var player = WavePlayer.shared
     @StateObject private var local = LocalLibrary()
     @StateObject private var device = DeviceMusicLibrary()
     @StateObject private var preferences = LibraryPreferences()
+    @StateObject private var sync = SyncCoordinator.standard()
+    @StateObject private var history = PlaybackHistory()
+    init() {
+        // Wave never depends on the server unless the user explicitly
+        // reconnects this session — the switch always starts disconnected.
+        WaveConnectivity.connected = false
+        WaveTheme.applyNavigationTypography()
+        Task { await WaveWidgetBootstrap.refresh() }
+    }
     var body: some Scene {
         WindowGroup {
-            WaveHome().environmentObject(player).environmentObject(player.progress).environmentObject(local).environmentObject(device).environmentObject(preferences)
-                .tint((WaveAccent(rawValue: accent) ?? .system).color)
-                .accentColor((WaveAccent(rawValue: accent) ?? .system).color)
+            WaveHome().environmentObject(sync).environmentObject(player).environmentObject(player.progress).environmentObject(local).environmentObject(device).environmentObject(preferences).environmentObject(history)
+                .tint((WaveAccent(rawValue: accent) ?? .wave).color)
+                .accentColor((WaveAccent(rawValue: accent) ?? .wave).color)
                 .preferredColorScheme((WaveAppearance(rawValue: appearance) ?? .system).scheme)
                 .foregroundStyle(WaveTheme.ink)
         }
@@ -24,60 +40,84 @@ struct WaveApp: App {
 }
 
 enum WaveSection: String, CaseIterable, Identifiable {
-    case server, local, playlists, spotify, settings
+    case local, server, playlists, session, downloads
     var id: String { rawValue }
     var title: String {
-        switch self { case .server: return "Servidor"; case .local: return UIDevice.current.userInterfaceIdiom == .pad ? "Mi iPad" : "Mi iPhone"; case .playlists: return "Playlists"; case .spotify: return "Spotify"; case .settings: return "Ajustes" }
+        switch self { case .server: return "Servidor"; case .local: return UIDevice.current.userInterfaceIdiom == .pad ? "Mi iPad" : "Mi iPhone"; case .playlists: return "Playlists"; case .session: return "Sesión"; case .downloads: return "Descargas" }
     }
     var icon: String {
-        switch self { case .server: return "icloud"; case .local: return "music.note"; case .playlists: return "music.note.list"; case .spotify: return "magnifyingglass"; case .settings: return "gearshape" }
+        switch self { case .server: return "icloud"; case .local: return "music.note"; case .playlists: return "music.note.list"; case .session: return "folder"; case .downloads: return "arrow.down.circle" }
     }
 }
 
 struct WaveHome: View {
-    @AppStorage("wave.server") private var synchronizationServer = ""
+    @AppStorage(WaveServer.key) private var synchronizationServer = ""
+    @AppStorage("wave.connected") private var connected = false
     @Environment(\.scenePhase) private var phase
+    @EnvironmentObject private var sync: SyncCoordinator
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var section: WaveSection = .server
+    @State private var section: WaveSection = .local
     @State private var expanded = false
+    @State private var showsSettings = false
     @StateObject private var charging = WaveChargingMonitor()
     @AppStorage("wave.dock.automatic") private var automaticDock = true
     @State private var dockDismissed = false
     @State private var manualDock = false
     @State private var widgetCatalogTask: Task<Void, Never>?
+    @AppStorage("wave.cloud.syncMode") private var cloudSyncMode = "manual"
+    @AppStorage("wave.cloud.uploadSelection") private var cloudUploadSelection = "[]"
+    @State private var cloudSyncTask: Task<Void, Never>?
     @State private var layout = WaveAdaptiveLayout.portrait
     @EnvironmentObject private var local: LocalLibrary
     @EnvironmentObject private var preferences: LibraryPreferences
     @EnvironmentObject private var player: WavePlayer
+    @EnvironmentObject private var history: PlaybackHistory
     private var automaticDockActive: Bool { automaticDock && charging.isCharging && charging.isDeviceLandscape && layout.isLandscape }
     private var showsDock: Bool { manualDock || (automaticDockActive && !dockDismissed) }
     var body: some View {
         GeometryReader { geometry in
-            let measured = WaveAdaptiveLayout(size: geometry.size)
+            let measured = WaveAdaptiveLayout(size: geometry.size, safeLeading: geometry.safeAreaInsets.leading, safeTrailing: geometry.safeAreaInsets.trailing)
             HStack(spacing: 0) {
-                WaveSidebar(section: $section, expanded: $expanded, layout: measured) { manualDock = true }
-                    .frame(width: measured.sidebarWidth).clipped()
-                    .accessibilityHidden(!measured.usesSidebar)
-                compactTabs.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(WaveTheme.background)
+                if measured.sidebarOnTrailingEdge {
+                    compactTabs.frame(maxWidth: .infinity, maxHeight: .infinity).background(WaveTheme.background)
+                    sidebar(measured)
+                } else {
+                    sidebar(measured)
+                    compactTabs.frame(maxWidth: .infinity, maxHeight: .infinity).background(WaveTheme.background)
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .background(WaveTheme.background)
             .accessibilityHidden(showsDock)
             .environment(\.waveLayout, measured)
-            .overlay {
-                if showsDock {
-                    WaveDockView { manualDock = false; dockDismissed = true }
-                        .environment(\.waveLayout, measured)
-                }
+            .fullScreenCover(isPresented: Binding(get: { showsDock }, set: { presented in
+                if !presented { manualDock = false; dockDismissed = true }
+            })) {
+                WaveDockView(protectedInsets: geometry.safeAreaInsets) { manualDock = false; dockDismissed = true }
+                    .ignoresSafeArea(.container)
+                    .statusBarHidden(true)
+                    .environment(\.waveLayout, measured)
             }
             .onChange(of: measured, initial: true) { _, value in layout = value }
         }
         .background(WaveTheme.background.ignoresSafeArea())
+        .sheet(isPresented: $showsSettings) {
+            NavigationStack {
+                WaveSettingsView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { showsSettings = false } } }
+            }.environment(\.waveLayout, layout)
+        }
+        .onChange(of: showsDock) { _, shown in if shown { showsSettings = false } }
+        .onChange(of: player.current?.id) { _, _ in
+            if let song = player.current { Task { await history.record(song) } }
+        }
         .task {
             player.connectFavorites(preferences)
+            preferences.attach(sync)
+            sync.start()
             await preferences.load()
             await local.load()
+            await history.load()
             if local.ready { await preferences.prepareLocalPlaylists(local.songs, replacements: local.duplicateReplacements) }
             if WavePlaybackStorage.read() != nil { await player.restoreWidgetQueue() }
             player.publishWidgetLibrary(localCount: local.songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count)
@@ -89,14 +129,29 @@ struct WaveHome: View {
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
             }
         }
+        .task(id: cloudSyncMode) {
+            guard cloudSyncMode == "automatic" else { return }
+            while !Task.isCancelled {
+                scheduleAutomaticCloudSync()
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            }
+        }
         .onChange(of: phase) { _, value in
-            if value == .active { Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true) }
+            if value == .active { sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
         }
         .onChange(of: automaticDockActive) { _, active in if !active { dockDismissed = false } }
         .onChange(of: layout.isLandscape) { _, landscape in if !landscape { manualDock = false } }
-        .onReceive(local.$songs) { songs in player.publishWidgetLibrary(localCount: songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count); publishWidgetCatalog() }
+        .onReceive(local.$songs) { songs in
+            player.publishWidgetLibrary(localCount: songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count)
+            publishWidgetCatalog()
+            scheduleAutomaticCloudSync()
+        }
+        .onReceive(local.$customFolders) { _ in publishWidgetCatalog() }
         .onReceive(preferences.$state) { state in player.publishWidgetLibrary(localCount: local.songs.count, favoritesCount: state.favorites.count, playlistsCount: state.visiblePlaylists.count) }
-        .onChange(of: synchronizationServer) { _, _ in publishWidgetCatalog() }
+        .onChange(of: synchronizationServer) { _, _ in publishWidgetCatalog(); sync.foreground() }
+        .onChange(of: cloudSyncMode) { _, _ in scheduleAutomaticCloudSync() }
+        .onChange(of: cloudUploadSelection) { _, _ in scheduleAutomaticCloudSync() }
+        .onChange(of: connected) { _, value in if value { sync.foreground(); Task { await synchronizeFavorites() }; scheduleAutomaticCloudSync() } }
         .onChange(of: local.ready) { _, _ in publishWidgetCatalog() }
         .onOpenURL { url in handleWidgetURL(url) }
         .alert("No se pudo guardar el cambio", isPresented: Binding(get: { preferences.error != nil }, set: { if !$0 { preferences.error = nil } })) {
@@ -108,7 +163,7 @@ struct WaveHome: View {
         let songs = local.songs.filter { !$0.hidden }.map { song in
             WaveWidgetBrowserItem(id: song.id, title: song.name, subtitle: song.artist, kind: .song, playbackID: local.playable(song).id, folderPath: song.folder)
         }
-        let folders = local.songs.filter { !$0.hidden }.map(\.folder)
+        let folders = Array(Set(LocalSong.playlistFolders(for: local.songs)).union(local.customFolders)).sorted()
         let server = synchronizationServer
         widgetCatalogTask?.cancel()
         widgetCatalogTask = Task {
@@ -120,8 +175,29 @@ struct WaveHome: View {
             catch { local.notice = "No se pudo actualizar la biblioteca del widget: " + error.localizedDescription }
         }
     }
+    private func scheduleAutomaticCloudSync() {
+        guard connected, cloudSyncMode == "automatic", phase == .active, local.ready, preferences.ready, cloudSyncTask == nil else { return }
+        cloudSyncTask = Task { @MainActor in
+            defer { cloudSyncTask = nil }
+            do { try await synchronizeSelectedCloud() }
+            catch { local.notice = "No se pudo sincronizar la selección: " + error.localizedDescription }
+        }
+    }
+    @MainActor private func synchronizeSelectedCloud() async throws {
+        let uploadIDs = Set((try? JSONDecoder().decode([String].self, from: Data(cloudUploadSelection.utf8))) ?? [])
+        // Las descargas nunca son automáticas: solo con los botones de Ajustes > Nube.
+        guard !uploadIDs.isEmpty else { return }
+        let api = try WaveAPI(server: synchronizationServer)
+        try await local.publishCloud(api, preferences: preferences, selectedIDs: uploadIDs)
+    }
+    private func sidebar(_ layout: WaveAdaptiveLayout) -> some View {
+        WaveSidebar(section: $section, expanded: $expanded, layout: layout, openSettings: { showsSettings = true }) { manualDock = true }
+            .frame(width: layout.sidebarWidth).clipped()
+            .accessibilityHidden(!layout.usesSidebar)
+    }
     private func handleWidgetURL(_ url: URL) {
         guard let destination = WaveWidgetDestination(url: url) else { return }
+        showsSettings = false
         switch destination {
         case .player: Task { await player.restoreWidgetQueue(); expanded = true }
         case .playlists: select(.playlists)
@@ -153,7 +229,7 @@ struct WaveHome: View {
     }
 
     private func synchronizeFavorites() async {
-        guard let api = try? WaveAPI(server: synchronizationServer), preferences.ready else { return }
+        guard connected, let api = try? WaveAPI(server: synchronizationServer), preferences.ready else { return }
         await preferences.synchronizeServer(api)
     }
 
@@ -182,60 +258,80 @@ struct WaveHome: View {
 
     @ViewBuilder private func content(_ item: WaveSection) -> some View {
         NavigationStack {
-            switch item {
-            case .server: ServerLibraryView()
-            case .local: LocalLibraryView()
-            case .playlists: PlaylistLibraryView()
-            case .spotify: SpotifyView()
-            case .settings: WaveSettingsView()
+            Group {
+                switch item {
+                case .server: ServerLibraryView()
+                case .local: LocalLibraryView()
+                case .playlists: PlaylistLibraryView()
+                case .session: SessionFolderView()
+                case .downloads: DownloadsView()
+                }
+            }.toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showsSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Ajustes")
+                }
             }
         }
+        // El título es de sistema y no admite padding: se baja la pila entera.
+        .padding(.top, 24).background(WaveTheme.background)
     }
 }
 
 struct ServerLibraryView: View {
     @EnvironmentObject private var preferences: LibraryPreferences
-    @AppStorage("wave.server") private var server = "https://tulopetas.duckdns.org/wave/"
+    @AppStorage(WaveServer.key) private var server = ""
+    @AppStorage("wave.connected") private var connected = false
     @State private var folders: [WaveFolder] = []
     @State private var api: WaveAPI?
     @State private var loading = false
     @State private var error: String?
     @State private var search = ""
+    @State private var discoverSession: DiscoverSession?
     var body: some View {
         List {
+            if !connected {
+                WaveMessage(title: "Estás sin conexión.", detail: "Conéctate para ver la biblioteca del servidor.").listRowBackground(Color.clear)
+                Button("Conectar") { connected = true }
+            }
             if loading { ProgressView("Conectando con Wave…").listRowBackground(Color.clear) }
             if let error {
-                Text(error).foregroundStyle(.red).listRowBackground(Color.clear)
+                Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear)
                 Button("Volver a conectar") { Task { await load() } }
             }
-            if !loading && error == nil && folders.isEmpty {
+            if connected && !loading && error == nil && folders.isEmpty {
                 WaveMessage(title: "Tu colección, en su sitio.", detail: "Las carpetas del servidor aparecerán aquí.").listRowBackground(Color.clear)
             }
             if let api {
-                DiscoverSection(api: api, serverFolders: folders).listRowBackground(Color.clear)
+                DiscoverSection(presentedSession: $discoverSession, api: api, serverFolders: folders).listRowBackground(Color.clear)
                 NavigationLink {
                     ServerFolderView(folder: WaveFolder(name: "Todas las canciones", count: total), api: api, allTracks: true)
-                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected)
+                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                 Section {
                     ForEach(folders.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { folder in
-                        NavigationLink { ServerFolderView(folder: folder, api: api) } label: {
-                            PlaylistRow(name: folder.name, count: folder.count, remoteCover: api.artworkURL(folder.coverUrl))
-                        }.listRowBackground(WaveTheme.surface)
+                        HStack(spacing: 8) {
+                            NavigationLink { ServerFolderView(folder: folder, api: api) } label: {
+                                PlaylistRow(name: folder.name, count: folder.count, remoteCover: api.artworkURL(folder.coverUrl))
+                            }.buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                            DiscoverFolderButton(folder: folder.name, presentedSession: $discoverSession, api: api)
+                        }.modifier(SessionAddMenu(addition: .serverFolder(folder.name, api)))
+                            .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                             .swipeActions {
                                 if let playlist = preferences.state.playlists.first(where: { $0.source == .server && $0.folder == folder.name && $0.server == api.base.absoluteString }) {
-                                    Button("Quitar playlist", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
+                                    Button("Quitar de Playlists", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
                                 }
                             }
                     }
-                } header: { WaveSectionHeader(title: "Playlists · \(folders.count)") }
+                }
             }
         }.waveLibraryStyle()
-            .wavePage(title: "Servidor Wave", search: $search, prompt: "Buscar carpetas")
-            .refreshable { await load() }.task(id: server) { await load() }
-            .toolbar { Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }.disabled(loading).accessibilityLabel("Actualizar biblioteca") }
+            .wavePage(title: "Servidor Wave", search: $search, prompt: "Buscar carpetas", root: true)
+            .refreshable { if connected { await load() } }.task(id: server) { if connected { await load() } }
+            .onChange(of: connected) { _, value in if value { Task { await load() } } else { folders = []; api = nil; error = nil } }
+            .fullScreenCover(item: $discoverSession) { DiscoverFeed(session: $0) }
     }
     private var total: Int { folders.reduce(0) { $0 + $1.count } }
     @MainActor private func load() async {
+        guard connected else { return }
         let requestedServer = server
         loading = true; error = nil; folders = []; api = nil
         defer { if requestedServer == server { loading = false } }
@@ -256,6 +352,7 @@ struct ServerFolderView: View {
     var allTracks = false
     var favoritesOnly = false
     @EnvironmentObject private var preferences: LibraryPreferences
+    @EnvironmentObject private var local: LocalLibrary
     @State private var tracks: [WaveTrack] = []
     @State private var loading = false
     @State private var error: String?
@@ -264,6 +361,8 @@ struct ServerFolderView: View {
     @State private var advanced = false
     @State private var hidden = Set<String>()
     @State private var saving = false
+    @State private var downloading = false
+    @State private var downloadNotice: String?
     @EnvironmentObject private var player: WavePlayer
     private var visible: [WaveTrack] { sort.sorted(tracks.filter { (advanced || !hidden.contains($0.id)) && (!favoritesOnly || preferences.liked(api.base.absoluteString + $0.id)) && (search.isEmpty || ($0.name + " " + $0.artist).localizedCaseInsensitiveContains(search)) }) }
     var body: some View {
@@ -275,8 +374,14 @@ struct ServerFolderView: View {
                     Label("Reproducir playlist", systemImage: "play.fill")
                 }.listRowBackground(WaveTheme.selected)
             }
+            if !allTracks {
+                Button { Task { await downloadPlaylist() } } label: {
+                    Label(downloading ? "Descargando…" : "Descargar playlist completa", systemImage: "arrow.down.circle")
+                }.disabled(downloading || !WaveConnectivity.connected).listRowBackground(Color.clear)
+                if let downloadNotice { Text(downloadNotice).font(.caption).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear) }
+            }
             if loading { ProgressView("Cargando canciones…").listRowBackground(Color.clear) }
-            if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.clear) }
+            if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear) }
             if !loading && error == nil && visible.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Prueba otra búsqueda o carpeta.").listRowBackground(Color.clear) }
             Section("\(visible.count) canciones") {
                 ForEach(visible) { track in
@@ -325,6 +430,16 @@ struct ServerFolderView: View {
         catch is CancellationError { }
         catch { self.error = error.localizedDescription }
     }
+    @MainActor private func downloadPlaylist() async {
+        guard !downloading else { return }
+        downloading = true; downloadNotice = nil
+        defer { downloading = false }
+        do {
+            try await local.downloadCloud(api, folder: folder.name)
+            downloadNotice = "Playlist descargada para uso sin conexión."
+        }
+        catch { downloadNotice = error.localizedDescription }
+    }
     @MainActor private func setHidden(_ track: WaveTrack) async {
         guard !saving else { return }
         saving = true
@@ -354,11 +469,19 @@ struct LocalLibraryView: View {
     @State private var search = ""
     @State private var descending = false
     @State private var likedOnly = false
+    @State private var discoverSession: DiscoverSession?
     private var folders: [String] {
-        preferences.state.visiblePlaylists.filter { $0.source == .local }.map(\.folder)
+        Array(Set(LocalSong.childFolders(in: nil, songs: local.songs)).union(local.customFolders.filter { !$0.contains("/") }))
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+    private var hiddenFolders: [String] {
+        preferences.state.hiddenLocalFolderPaths.filter { path in
+            local.songs.contains { $0.folder == path || $0.folder.hasPrefix(path + "/") }
+        }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
     private var visibleFolders: [String] {
         folders.filter { folder in
+            !preferences.state.isLocalFolderHidden(folder) &&
             (search.isEmpty || folder.localizedCaseInsensitiveContains(search)) &&
             (!likedOnly || local.songs(in: folder, recursive: true).contains { local.liked($0, in: preferences) })
         }.sorted { descending ? $0.localizedStandardCompare($1) == .orderedDescending : $0.localizedStandardCompare($1) == .orderedAscending }
@@ -370,12 +493,23 @@ struct LocalLibraryView: View {
                 Button { importingFolder = false; importer = true } label: { Label("Importar canciones", systemImage: "plus") }.disabled(local.importing || !local.ready)
                 Button { importingFolder = true; importer = true } label: { Label("Añadir carpeta", systemImage: "folder.badge.plus") }.disabled(local.importing || !local.ready || !preferences.ready || preferences.saving)
                 Text("Las carpetas de dentro se añaden como playlists.").font(.caption).foregroundStyle(WaveTheme.secondary)
-            } label: { Text("Añadir").font(.headline) }.listRowBackground(WaveTheme.surface)
+            } label: { Text("Añadir").font(WaveTheme.headingFont) }.listRowBackground(WaveTheme.surface)
             if local.importing { ProgressView("Importando música…").listRowBackground(Color.clear) }
             if let notice = local.notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).textSelection(.enabled).listRowBackground(Color.clear) }
-            CloudLibrarySection()
-            DiscoverSection().listRowBackground(Color.clear)
-            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected)
+            DiscoverSection(presentedSession: $discoverSession).listRowBackground(Color.clear)
+            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
+            if !hiddenFolders.isEmpty {
+                Section {
+                    ForEach(hiddenFolders, id: \.self) { folder in
+                        Button {
+                            Task { await preferences.addFolder(folder, source: .local) }
+                        } label: {
+                            Label("Mostrar \(folder)", systemImage: "eye")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }.disabled(preferences.saving)
+                    }
+                } header: { WaveSectionHeader(title: "Carpetas ocultas") }
+            }
             Section {
                 HStack {
                     Menu {
@@ -388,21 +522,26 @@ struct LocalLibraryView: View {
                     WaveMessage(title: "Tu colección, en su sitio.", detail: "Importa canciones o una carpeta desde Archivos.").listRowBackground(Color.clear)
                 }
                 ForEach(visibleFolders, id: \.self) { folder in
-                    NavigationLink { LocalTracksView(folder: folder, playlistTitle: folder.split(separator: "/").last.map(String.init) ?? folder) } label: { LocalPlaylistRow(folder: folder) }
-                        .listRowBackground(WaveTheme.surface)
+                    HStack(spacing: 8) {
+                        NavigationLink { LocalTracksView(folder: folder, playlistTitle: folder.split(separator: "/").last.map(String.init) ?? folder) } label: { LocalPlaylistRow(folder: folder) }
+                            .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                        DiscoverFolderButton(folder: folder, presentedSession: $discoverSession)
+                    }.modifier(SessionAddMenu(addition: .localFolder(folder)))
+                        .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                         .swipeActions {
                             if let playlist = preferences.state.playlists.first(where: { $0.source == .local && $0.folder == folder }) {
                                 Button("Quitar playlist", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
                             }
                         }
                 }
-            } header: { WaveSectionHeader(title: "Mis playlist · \(visibleFolders.count)") }
+            }
             Section("Música de tu dispositivo") {
-                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface)
+                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
             }
         }.waveLibraryStyle()
-            .wavePage(title: WaveSection.local.title, search: $search, prompt: "Buscar playlists")
+            .wavePage(title: WaveSection.local.title, search: $search, prompt: "Buscar playlists", root: true)
             .task { device.reload() }
+            .fullScreenCover(item: $discoverSession) { DiscoverFeed(session: $0) }
             .fileImporter(isPresented: $importer, allowedContentTypes: importingFolder ? [.folder] : [.audio], allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls):
@@ -419,7 +558,6 @@ struct LocalLibraryView: View {
 
 struct LocalTracksView: View {
     var folder: String?
-    var includeSubfolders = false
     var playlistTitle: String? = nil
     var favoritesOnly = false
     @EnvironmentObject private var preferences: LibraryPreferences
@@ -429,22 +567,28 @@ struct LocalTracksView: View {
     @State private var sort: TrackSort = .manual
     @State private var advanced = false
     @State private var likedOnly = false
-    // true whenever we must look past this exact folder into its subfolders —
-    // shared with Descubre's own folder scan so a heart saved there always
-    // surfaces here too.
-    private var recursive: Bool { includeSubfolders || favoritesOnly || likedOnly }
+    @State private var discoverSession: DiscoverSession?
     private var children: [String] {
         guard let folder else { return [] }
         let candidates = local.songs(in: nil, recursive: true, advanced: advanced).filter { !(favoritesOnly || likedOnly) || local.liked($0, in: preferences) }
-        let folders = LocalSong.childFolders(in: folder, songs: candidates).filter { child in
-            search.isEmpty || child.localizedCaseInsensitiveContains(search) || candidates.contains {
+        let sourceSongs = (favoritesOnly || likedOnly) ? candidates : local.songs
+        let prefix = folder + "/"
+        let customChildren = local.customFolders.compactMap { path -> String? in
+            guard path.hasPrefix(prefix) else { return nil }
+            let remainder = String(path.dropFirst(prefix.count))
+            return remainder.isEmpty || remainder.contains("/") ? nil : path
+        }
+        let folders = Array(Set(LocalSong.childFolders(in: folder, songs: sourceSongs)).union(customChildren)).filter { child in
+            !preferences.state.isLocalFolderHidden(child) &&
+            (search.isEmpty || child.localizedCaseInsensitiveContains(search) || candidates.contains {
                 ($0.folder == child || $0.folder.hasPrefix(child + "/")) && ($0.name + " " + $0.artist).localizedCaseInsensitiveContains(search)
-            }
+            })
         }
         return sort == .nameDescending ? Array(folders.reversed()) : folders
     }
     private var visible: [LocalSong] {
-        let songs = local.songs(in: folder, recursive: recursive, advanced: advanced).filter { song in
+        // Con las subcarpetas, como el número de la fila de la carpeta y como Descubre.
+        let songs = local.songs(in: folder, recursive: true, advanced: advanced).filter { song in
             (!(favoritesOnly || likedOnly) || local.liked(song, in: preferences)) && (search.isEmpty || (song.name + " " + song.artist).localizedCaseInsensitiveContains(search))
         }
         switch sort {
@@ -471,10 +615,14 @@ struct LocalTracksView: View {
             if !children.isEmpty {
                 Section {
                     ForEach(children, id: \.self) { child in
-                        NavigationLink {
-                            LocalTracksView(folder: child, playlistTitle: child.split(separator: "/").last.map(String.init) ?? child)
-                        } label: { LocalPlaylistRow(folder: child) }
-                            .listRowBackground(WaveTheme.surface)
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                LocalTracksView(folder: child, playlistTitle: child.split(separator: "/").last.map(String.init) ?? child)
+                            } label: { LocalPlaylistRow(folder: child) }
+                                .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+                            DiscoverFolderButton(folder: child, presentedSession: $discoverSession)
+                        }.modifier(SessionAddMenu(addition: .localFolder(child)))
+                            .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                     }
                 } header: { WaveSectionHeader(title: "Carpetas") }
             }
@@ -500,9 +648,10 @@ struct LocalTracksView: View {
             }
         }.waveLibraryStyle()
             .wavePage(title: favoritesOnly ? "Me gusta" : playlistTitle ?? folder ?? "Todas las canciones", search: $search, prompt: "Carpeta, canción o artista")
+            .fullScreenCover(item: $discoverSession) { DiscoverFeed(session: $0) }
             .toolbar {
                 if let folder {
-                    if !preferences.state.playlists.contains(where: { $0.source == .local && $0.folder == folder }) {
+                    if !preferences.state.visiblePlaylists.contains(where: { $0.source == .local && $0.folder == folder }) {
                         Button { Task { await preferences.addFolder(folder, source: .local) } } label: { Image(systemName: "text.badge.plus") }
                             .accessibilityLabel("Añadir carpeta como playlist").disabled(!preferences.ready || preferences.saving)
                     }
@@ -516,44 +665,83 @@ struct WaveSettingsView: View {
     @AppStorage("wave.dock.dimWhenIdle") private var dimWhenIdle = true
     @AppStorage("wave.dock.automatic") private var automaticDock = true
     @AppStorage("wave.appearance") private var appearance = WaveAppearance.system.rawValue
-    @AppStorage("wave.accent") private var accent = WaveAccent.system.rawValue
+    @AppStorage(WaveAccent.key) private var accent = WaveAccent.wave.rawValue
     @AppStorage("wave.liquidGlass") private var liquidGlass = true
-    @AppStorage("wave.server") private var server = "https://tulopetas.duckdns.org/wave/"
+    @AppStorage(WaveServer.key) private var server = ""
+    @AppStorage("wave.connected") private var connected = false
+    @AppStorage("wave.settings.expanded.conexion") private var connectionExpanded = true
+    @AppStorage("wave.settings.expanded.apariencia") private var appearanceExpanded = true
+    @AppStorage("wave.settings.expanded.servidor") private var serverExpanded = true
+    @AppStorage("wave.settings.expanded.horizontal") private var dockExpanded = true
+    @AppStorage("wave.settings.expanded.local") private var localExpanded = true
+    @AppStorage("wave.settings.expanded.acerca") private var aboutExpanded = true
     @State private var draft = ""
     @State private var notice: String?
+    @State private var code = ""
+    @State private var enrolling = false
+    @State private var enrolled = false
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—" }
+    private var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—" }
     var body: some View {
+        // Orden: conexión primero (condiciona el resto), luego apariencia y
+        // servidor, nube, reposo/widgets, biblioteca local y acerca de, al final.
         Form {
-            Section("Apariencia") {
+            WaveCollapsibleSection(title: "Conexión", expanded: $connectionExpanded) {
+                Toggle("Conectado al servidor", isOn: $connected)
+                Text(connected
+                     ? "Wave sincroniza con el servidor mientras esto esté activado."
+                     : "Wave arranca siempre desconectado y funciona sin conexión: música local, playlists y Me gusta locales siguen disponibles. Actívalo para explorar el servidor o sincronizar con la nube.")
+                    .font(.caption).foregroundStyle(WaveTheme.secondary)
+            }.listRowBackground(WaveTheme.surface)
+            WaveCollapsibleSection(title: "Apariencia", expanded: $appearanceExpanded) {
                 Toggle("Liquid Glass y animación del reproductor", isOn: $liquidGlass)
                 Picker("Modo", selection: $appearance) { ForEach(WaveAppearance.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }
                 Picker("Color", selection: $accent) { ForEach(WaveAccent.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }
-                Text("Sistema sigue el modo claro u oscuro del iPhone y usa los colores nativos de iOS.").font(.caption).foregroundStyle(WaveTheme.secondary)
+                Text("Wave es el color propio de la app. En Modo, Sistema usa el claro u oscuro del iPhone.").font(.caption).foregroundStyle(WaveTheme.secondary)
             }.listRowBackground(WaveTheme.surface)
-            Section("Servidor Wave") {
+            SoundSettingsSection()
+            WaveCollapsibleSection(title: "Servidor Wave", expanded: $serverExpanded) {
                 TextField("URL HTTPS del servidor", text: $draft).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 Button("Guardar conexión") {
-                    do { _ = try WaveAPI(server: draft); server = draft; notice = "Conexión guardada." }
+                    do { let api = try WaveAPI(server: draft); server = api.base.absoluteString; draft = server; enrolled = api.token != nil; notice = "Conexión guardada." }
                     catch { notice = error.localizedDescription }
+                }
+                if !server.isEmpty {
+                    if enrolled { Label("Este dispositivo está dado de alta.", systemImage: "checkmark.circle") }
+                    TextField("Código de alta", text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    Button(enrolled ? "Dar de alta de nuevo" : "Dar de alta este dispositivo") { Task { await enroll() } }
+                        .disabled(enrolling || code.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Text("El código se genera en el servidor o desde otro dispositivo ya dado de alta. Sirve una vez y caduca a los 10 minutos.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 }
                 if let notice { Text(notice).font(.caption) }
             }.listRowBackground(WaveTheme.surface)
-            Section("Horizontal y En reposo") {
+            SyncSettingsSection()
+            CloudLibrarySection()
+            WaveCollapsibleSection(title: "Horizontal y En reposo", expanded: $dockExpanded) {
                 Toggle("En reposo al cargar en horizontal", isOn: $automaticDock)
                 Toggle("Atenuar tras 20 segundos sin tocar", isOn: $dimWhenIdle)
-                Text("Toca la pantalla para iluminarla. La atenuación sólo afecta a la vista de Wave.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 Text("El menú aparece a la izquierda al girar el dispositivo. La vista En reposo de Wave muestra reloj y música mientras la app está abierta.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 if !WaveWidgetStore.available { Text("Los widgets no están conectados. Revisa las instrucciones de instalación de esta versión.").font(.caption).foregroundStyle(WaveTheme.secondary) }
                 Text("Los widgets Elegir canción y Reproduciendo permiten seleccionar música y controlarla desde Inicio o En reposo de iOS. El widget grande Biblioteca y reproductor reúne ambos.").font(.caption).foregroundStyle(WaveTheme.secondary)
             }.listRowBackground(WaveTheme.surface)
-            Section("Música local") {
+            WaveCollapsibleSection(title: "Música local", expanded: $localExpanded) {
                 Text("En Mi iPhone o Mi iPad puedes abrir tu biblioteca de Música o importar archivos desde Archivos.")
                 Text("Los originales permanecen en su ubicación. Las copias importadas ocupan espacio en este dispositivo.")
+                NavigationLink("Gestionar almacenamiento") { LocalStorageView() }
             }.font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(WaveTheme.surface)
-            Section("Wave para iOS · 0.12.0") {
+            WaveCollapsibleSection(title: "Wave para iOS", expanded: $aboutExpanded) {
                 Text("Servidor, archivos locales y biblioteca de Música del dispositivo.")
-                Text("Versión instalada: \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—") · build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")").font(.caption.monospacedDigit())
+                Text("Versión instalada: \(version) · build \(build)").font(.caption.monospacedDigit())
             }.font(.caption).listRowBackground(WaveTheme.surface)
         }.waveLibraryStyle()
-            .wavePage(title: "Ajustes").onAppear { draft = server }
+            .wavePage(title: "Ajustes").onAppear { draft = server; enrolled = (try? WaveAPI(server: server))?.token != nil }
+    }
+    @MainActor private func enroll() async {
+        enrolling = true; defer { enrolling = false }
+        do {
+            let api = try WaveAPI(server: server)
+            try await api.enroll(code: code, name: UIDevice.current.name)
+            code = ""; enrolled = true; notice = "Dispositivo dado de alta."
+        } catch { notice = error.localizedDescription }
     }
 }

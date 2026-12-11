@@ -11,6 +11,8 @@ struct PlaybackSong: Identifiable {
     var mediaItem: MPMediaItem? = nil
     var coverURL: URL? = nil
     var serverBase: URL? = nil
+    /// Id de sync (SHA-256 del contenido) si se conoce.
+    var sha256: String? = nil
     var id: String { identity }
 
     static func server(_ track: WaveTrack, api: WaveAPI) throws -> PlaybackSong {
@@ -83,9 +85,10 @@ final class WavePlayer: ObservableObject {
             guard let self else { return }
             if self.current?.mediaItem != nil { self.syncDevicePlayback(); return }
             let seconds = self.player.currentTime().seconds
-            if !self.seeking { self.elapsed = seconds.isFinite ? max(0, seconds) : 0 }
+            let position = seconds.isFinite ? max(0, seconds) : 0
+            if !self.seeking && position != self.elapsed { self.elapsed = position }
             let length = self.player.currentItem?.duration.seconds ?? 0
-            if length.isFinite && length > 0 { self.duration = length }
+            if length.isFinite && length > 0 && length != self.duration { self.duration = length }
             self.updateNowPlaying()
             self.publishWidgetSnapshot()
         }
@@ -214,7 +217,7 @@ final class WavePlayer: ObservableObject {
             elapsed = 0
             duration = song.track.duration
             error = nil
-            let item = AVPlayerItem(url: url)
+            let item = Self.item(for: url)
             itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
                 guard item.status == .failed else { return }
                 let message = item.error?.localizedDescription ?? "No se pudo reproducir este formato de audio."
@@ -224,10 +227,21 @@ final class WavePlayer: ObservableObject {
                 }
             }
             player.replaceCurrentItem(with: item)
+            applyEQ()
             if autoPlay { player.play() } else { player.pause(); playing = false }
             updateNowPlaying()
             publishWidgetSnapshot(force: true)
         } catch { self.error = error.localizedDescription }
+    }
+
+    static func item(for url: URL) -> AVPlayerItem {
+        WaveAPI.configured(for: url).map { AVPlayerItem(asset: $0.asset(url)) } ?? AVPlayerItem(url: url)
+    }
+
+    /// El tap solo se engancha si hay ajuste activo: sin él, el audio sigue la ruta sin procesado.
+    func applyEQ() {
+        guard WaveEQ.current != nil, let item = player.currentItem else { return }
+        Task { await WaveEQ.attach(to: item) }
     }
 
     func resume() {
@@ -306,6 +320,30 @@ final class WavePlayer: ObservableObject {
         if repeatQueue && !queue.isEmpty { destination = (destination + queue.count) % queue.count }
         guard queue.indices.contains(destination) else { return }
         play(queue[destination], queue: queue)
+    }
+
+    // Used when songs are deleted from local storage: drops them from the
+    // queue and, if one of them is currently playing, advances to the next
+    // survivor (or stops if none remain) instead of trying to keep playing a
+    // file that no longer exists.
+    func removeFromQueue(ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        let filtered = queue.filter { !ids.contains($0.id) }
+        guard let current, ids.contains(current.id) else {
+            queue = filtered
+            publishWidgetSnapshot(force: true)
+            return
+        }
+        let index = queue.firstIndex(where: { $0.id == current.id })
+        let after = index.map { Array(queue[($0 + 1)...]) } ?? []
+        if let next = after.first(where: { !ids.contains($0.id) }) ?? filtered.first {
+            play(next, queue: filtered, autoPlay: playing)
+        } else {
+            pause()
+            self.current = nil
+            self.queue = []
+            publishWidgetSnapshot(force: true)
+        }
     }
 
     func connectFavorites(_ preferences: LibraryPreferences) {

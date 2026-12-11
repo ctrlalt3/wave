@@ -1,4 +1,5 @@
 """Versioned, additive folder uploads shared by Wave desktop and iOS."""
+import fcntl
 import hashlib
 import json
 import os
@@ -13,6 +14,36 @@ from flask import Blueprint, jsonify, request, send_file
 AUDIO = {'.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aiff', '.aif', '.webm'}
 
 
+class SharedRLock:
+    """Re-entrant lock held across threads and gunicorn workers (RLock + flock on a lock file)."""
+    def __init__(self, path):
+        self._r, self._path, self._fd, self._depth = threading.RLock(), str(path), None, 0
+
+    def __enter__(self):
+        self._r.acquire()
+        try:
+            if self._depth == 0:
+                self._fd = open(self._path, 'a')
+                fcntl.flock(self._fd, fcntl.LOCK_EX)
+            self._depth += 1
+        except BaseException:
+            if self._fd and self._depth == 0:
+                self._fd.close()
+                self._fd = None
+            self._r.release()
+            raise
+        return self
+
+    def __exit__(self, *_):
+        try:
+            self._depth -= 1
+            if self._depth == 0:
+                self._fd.close()
+                self._fd = None
+        finally:
+            self._r.release()
+
+
 def register_cloud_api(app, base, stats_lock):
     base = Path(base)
     library = (base / 'downloads').resolve()
@@ -24,7 +55,10 @@ def register_cloud_api(app, base, stats_lock):
     cache_file = cloud / 'hash-cache.json'
     hashes = json.loads(cache_file.read_text()) if cache_file.exists() else {}
     aliases_file = cloud / 'aliases.json'
-    lock = threading.RLock()
+    lock = SharedRLock(cloud / '.lock')
+
+    def compat():
+        return app.extensions.get('wave_compat')
     api = Blueprint('cloud', __name__)
 
     def atomic(file, value):
@@ -118,16 +152,19 @@ def register_cloud_api(app, base, stats_lock):
             value['status'] = 'failed'
             atomic(journal, value)
             raise
+        if compat():
+            compat().rescan()
         return {'id': identifier, 'expires': value['expires'], 'changed': len(changed)}
 
     # Recover a file transaction interrupted during process shutdown.
-    for journal in journals.glob('*.json'):
-        value = json.loads(journal.read_text())
-        if value.get('status') == 'prepared':
-            for p, key in value['before'].items():
-                install(p, key)
-            value['status'] = 'failed'
-            atomic(journal, value)
+    with lock:  # another worker may be mid-commit: wait for it before judging a journal
+        for journal in journals.glob('*.json'):
+            value = json.loads(journal.read_text())
+            if value.get('status') == 'prepared':
+                for p, key in value['before'].items():
+                    install(p, key)
+                value['status'] = 'failed'
+                atomic(journal, value)
 
     @api.errorhandler(ValueError)
     def invalid(error):
@@ -136,6 +173,7 @@ def register_cloud_api(app, base, stats_lock):
     @api.get('/api/cloud/manifest')
     def manifest():
         with lock:
+            hashes.update(json.loads(cache_file.read_text()) if cache_file.exists() else {})
             tracks = []
             for file in sorted(library.rglob('*')):
                 if not file.is_file() or file.suffix.lower() not in AUDIO:
@@ -147,7 +185,10 @@ def register_cloud_api(app, base, stats_lock):
                     continue
                 signature = [file.stat().st_size, file.stat().st_mtime_ns, file.stat().st_ino]
                 cached = hashes.get(path, {})
-                key = cached.get('hash') if cached.get('signature') == signature else digest(file)
+                key = cached.get('hash') if cached.get('signature') == signature else None
+                if key is None and compat():
+                    key = compat().known_hash(path, signature)
+                key = key or digest(file)
                 hashes[path] = {'signature': signature, 'hash': key}
                 tracks.append({'path': path, 'hash': key, 'size': file.stat().st_size,
                                'url': '/api/cloud/blob/' + key})
@@ -163,6 +204,7 @@ def register_cloud_api(app, base, stats_lock):
             file = blobs / key
             if not file.is_file():
                 file = None
+                hashes.update(json.loads(cache_file.read_text()) if cache_file.exists() else {})
                 for relative, cached in hashes.items():
                     if cached['hash'] == key:
                         candidate = target(relative)

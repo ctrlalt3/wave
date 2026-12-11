@@ -6,13 +6,25 @@ const {Readable} = require('node:stream');
 const {pipeline} = require('node:stream/promises');
 const {resolveTrack, inside} = require('./library.cjs');
 const {safePath} = require('./server-client.cjs');
+const {Transform} = require('node:stream');
+// Aborta si no llega ningún bloque en `ms` milisegundos (en vez de un límite total fijo).
+function idleWatch(ms, parent) {
+ const controller=new AbortController();let timer;
+ const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(new Error('La transferencia se ha detenido: sin datos durante 60 s.')),ms);};
+ const stop=()=>clearTimeout(timer);
+ if(parent){if(parent.aborted)controller.abort(parent.reason);else parent.addEventListener('abort',()=>{stop();controller.abort(parent.reason);},{once:true});}
+ reset();
+ const tap=new Transform({transform(chunk,_e,done){reset();done(null,chunk);},flush(done){stop();done();}});
+ return {signal:controller.signal,tap,stop};
+}
+function cancelled(signal){if(signal?.aborted){const error=new Error('Operación cancelada.');error.name='AbortError';throw error;}}
 async function hash(file) {
  const h=crypto.createHash('sha256');const handle=await fs.open(file);
  try {for await(const chunk of handle.createReadStream())h.update(chunk);return h.digest('hex');}finally{await handle.close();}
 }
 class CloudClient {
- constructor(server,root){this.server=server;this.root=root;this.journal=path.join(root,'.wave-download-undo.json');}
- async post(endpoint,body){return this.server.request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});}
+ constructor(server,root,signal){this.server=server;this.root=root;this.signal=signal;this.journal=path.join(root,'.wave-download-undo.json');}
+ async post(endpoint,body){return this.server.request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),...(this.signal?{signal:AbortSignal.any([this.signal,AbortSignal.timeout(120000)])}:{})});}
  async upload(library){
   if(!library.tracks.length)throw new Error('La carpeta no contiene música.');
   const manifest=await this.server.request('api/cloud/manifest');
@@ -20,9 +32,10 @@ class CloudClient {
   const session=await this.post('api/cloud/upload');let count=0;
   for(const track of library.tracks){
    const cloudPath=track.cloudPath||`${path.basename(library.root)}/${track.relPath}`;
+   cancelled(this.signal);
    const file=await resolveTrack(library,track.id);if(remote.get(cloudPath)===await hash(file))continue;count++;
    const body=await openAsBlob(file);
-   await this.server.request(`api/cloud/upload/${session.id}?path=${encodeURIComponent(cloudPath)}`,{method:'PUT',body});
+   await this.server.request(`api/cloud/upload/${session.id}?path=${encodeURIComponent(cloudPath)}`,{method:'PUT',body,signal:AbortSignal.any([...(this.signal?[this.signal]:[]),AbortSignal.timeout(300000)])});
   }
   return count?this.post(`api/cloud/upload/${session.id}/commit`):{changed:0,expires:Date.now()/1000+1800,id:''};
  }
@@ -43,9 +56,13 @@ class CloudClient {
     if(old===track.hash)continue;
     const saved=path.join(backup,String(changes.length));if(old)await fs.copyFile(target,saved);
     const temp=path.join(backup,'new-'+changes.length);
-    const response=await this.server.fetch(this.server.url('api/cloud/blob/'+track.hash),{signal:AbortSignal.timeout(300000)});
-    if(!response.ok)throw new Error('No se pudo descargar '+track.path);
-    await pipeline(Readable.fromWeb(response.body),require('node:fs').createWriteStream(temp,{flags:'wx'}));
+    cancelled(this.signal);
+    const idle=idleWatch(60000,this.signal);
+    try{
+     const response=await this.server.authFetch(this.server.url('api/cloud/blob/'+track.hash),{signal:idle.signal});
+     if(!response.ok)throw new Error('No se pudo descargar '+track.path);
+     await pipeline(Readable.fromWeb(response.body),idle.tap,require('node:fs').createWriteStream(temp,{flags:'wx'}),{signal:idle.signal});
+    }finally{idle.stop();}
     if(await hash(temp)!==track.hash)throw new Error('La descarga no supera la verificación.');
     changes.push({path:track.path,before:old,after:track.hash,saved,temp});
    }
@@ -78,4 +95,4 @@ class CloudClient {
   await fs.rm(this.journal);return {ok:true};
  }
 }
-module.exports={CloudClient,hash};
+module.exports={CloudClient,hash,idleWatch};

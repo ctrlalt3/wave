@@ -8,16 +8,17 @@ struct PlaylistRow: View {
     var artwork: MPMediaItemArtwork? = nil
     var remoteCover: URL? = nil
     var audioURL: URL? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         HStack(spacing: 14) {
-            WaveArtwork(size: 52, artwork: artwork, remoteURL: remoteCover, audioURL: audioURL)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(WaveTheme.ink).lineLimit(2)
-                if let count { Text("\(count) canciones").font(.caption).foregroundStyle(WaveTheme.secondary) }
+            WaveArtwork(size: 64, artwork: artwork, remoteURL: remoteCover, audioURL: audioURL, monogram: name)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(WaveTheme.rowFont).foregroundStyle(WaveTheme.ink).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                if let count { Text(songsText(count)).font(.caption).foregroundStyle(WaveTheme.secondary) }
                 if let subtitle { Text(subtitle).font(.caption2).foregroundStyle(WaveTheme.secondary).lineLimit(1) }
             }
             Spacer(minLength: 0)
-        }.padding(.vertical, 8)
+        }.frame(minHeight: 64)
     }
 }
 struct FolderRow: View {
@@ -37,19 +38,31 @@ struct TrackRow: View {
     // locales con carpeta; sirve para diagnosticar por qué una canción con Me
     // gusta no aparece en la playlist de su propia carpeta.
     var folder: String? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         HStack(spacing: 12) {
-            WaveArtwork(artwork: artwork, remoteURL: remoteCover, audioURL: audioURL)
+            WaveArtwork(size: 52, artwork: artwork, remoteURL: remoteCover, audioURL: audioURL)
             VStack(alignment: .leading, spacing: 5) {
-                Text(track.name).font(.subheadline.weight(.medium)).foregroundStyle(WaveTheme.ink).lineLimit(2)
-                Text(track.artist).font(.caption).foregroundStyle(WaveTheme.secondary).lineLimit(1)
+                Text(track.name).font(.subheadline.weight(active ? .bold : .medium)).foregroundStyle(active ? WaveTheme.accent : WaveTheme.ink).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                Text(track.artist).font(.caption).foregroundStyle(WaveTheme.secondary).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                if ["wav", "flac"].contains((track.filename as NSString).pathExtension.lowercased()) {
+                    Text("Audio Fidelity").font(.caption2.weight(.semibold)).foregroundStyle(WaveTheme.accent)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(WaveTheme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+                }
+                // Con texto de accesibilidad la duración baja para dejar sitio al título.
+                if typeSize.isAccessibilitySize { duration }
                 if advanced { Text(track.filename).font(.caption2.monospaced()).foregroundStyle(WaveTheme.secondary).lineLimit(1) }
                 if advanced, let folder { Text("Carpeta: \(folder)").font(.caption2.monospaced()).foregroundStyle(WaveTheme.secondary).lineLimit(1) }
             }
             Spacer(minLength: 8)
             if active { Image(systemName: "speaker.wave.2").foregroundStyle(WaveTheme.accent) }
-            Text(WaveTheme.time(track.duration)).font(.caption.monospacedDigit()).foregroundStyle(WaveTheme.secondary)
-        }.padding(.vertical, 5).padding(.leading, 12).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
+            if !typeSize.isAccessibilitySize { duration }
+        }.padding(.vertical, 2).padding(.leading, 12).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
+            .accessibilityAddTraits(active ? .isSelected : [])
+    }
+    private var duration: some View {
+        Text(WaveTheme.time(track.duration)).font(.caption.monospacedDigit()).foregroundStyle(WaveTheme.secondary)
     }
 }
 
@@ -101,45 +114,51 @@ struct LocalPlaylistRow: View {
     }
 }
 
+struct WaveCollapsibleSection<Content: View>: View {
+    let title: String
+    @Binding var expanded: Bool
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        Section {
+            DisclosureGroup(isExpanded: $expanded) { content() } label: { Text(title).font(WaveTheme.headingFont) }
+        }
+    }
+}
+
 private struct WavePageNavigation: ViewModifier {
     let title: String
     let search: Binding<String>?
     let prompt: String
-    @State private var chromeHidden = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let root: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if let search {
             navigation(content)
                 .searchable(text: search, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text(prompt))
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-        } else { navigation(content) }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } else {
+            navigation(content)
+        }
     }
     private func navigation(_ content: Content) -> some View {
-        content.navigationTitle(Text(title)).navigationBarTitleDisplayMode(.inline)
-            .background(WaveScrollChromeObserver { hidden in
-                guard chromeHidden != hidden else { return }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { chromeHidden = hidden }
-            })
-            .toolbar(chromeHidden ? .hidden : .visible, for: .navigationBar)
-            .onAppear { chromeHidden = false }
-            .toolbarBackground(WaveTheme.background, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+        // El título dice dónde estás: grande en cada sección, pequeño al entrar en una carpeta.
+        content.navigationTitle(title).toolbarTitleDisplayMode(root ? .inlineLarge : .inline)
     }
 }
 
 private struct WaveLibraryStyle: ViewModifier {
     @Environment(\.waveLayout) private var layout
     func body(content: Content) -> some View {
-        content.frame(maxWidth: .infinity, maxHeight: .infinity).listStyle(.plain).listSectionSpacing(layout.compactHeader ? 8 : 20).scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, layout.usesSidebar ? 4 : 12, for: .scrollContent)
-            .contentMargins(.top, layout.compactHeader ? 0 : 8, for: .scrollContent)
-            .contentMargins(.bottom, layout.compactHeader ? 12 : 32, for: .scrollContent).background(WaveTheme.background)
+        content.frame(maxWidth: .infinity, maxHeight: .infinity).listStyle(.plain).listSectionSpacing(0).listRowSpacing(0).environment(\.defaultMinListRowHeight, 0).scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, layout.compactHeader ? 12 : 16, for: .scrollContent)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .contentMargins(.bottom, 8, for: .scrollContent).background(WaveTheme.background)
     }
 }
 extension View {
     func waveLibraryStyle() -> some View { modifier(WaveLibraryStyle()) }
-    func wavePage(title: String, search: Binding<String>? = nil, prompt: String = "Buscar") -> some View {
-        modifier(WavePageNavigation(title: title, search: search, prompt: prompt))
+    func wavePage(title: String, search: Binding<String>? = nil, prompt: String = "Buscar", root: Bool = false) -> some View {
+        modifier(WavePageNavigation(title: title, search: search, prompt: prompt, root: root))
     }
 }
 
@@ -152,13 +171,28 @@ struct WaveHeartLabelStyle: LabelStyle {
     }
 }
 
+func waveSelectionRow(title: String, detail: String, selected: Bool, trailing: String? = nil, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+        HStack(spacing: 10) {
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected ? WaveTheme.accent : WaveTheme.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline).lineLimit(1).foregroundStyle(WaveTheme.ink)
+                Text(detail).font(.caption2).lineLimit(1).foregroundStyle(WaveTheme.secondary)
+            }
+            Spacer(minLength: 4)
+            if let trailing { Text(trailing).font(.caption2).foregroundStyle(WaveTheme.secondary) }
+        }.frame(minHeight: 44).contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+}
+
 struct WaveSectionHeader: View {
     @Environment(\.waveLayout) private var layout
     let title: String
     var body: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(WaveTheme.secondary)
+        Text(title).font(WaveTheme.headingFont).foregroundStyle(WaveTheme.ink).textCase(.uppercase)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, layout.compactHeader ? 4 : 10).background(WaveTheme.background)
-            .accessibilityAddTraits(.isHeader).textCase(nil)
+            .padding(.vertical, 2).background(WaveTheme.background)
+            .accessibilityAddTraits(.isHeader)
     }
 }

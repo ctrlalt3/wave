@@ -5,7 +5,7 @@ import Foundation
 
 struct LocalSong: Codable, Identifiable {
     let id: String
-    let file: String
+    var file: String
     var folder: String
     let name: String
     let artist: String
@@ -15,6 +15,19 @@ struct LocalSong: Codable, Identifiable {
     var cloudServer: String? = nil
     var cloudHash: String? = nil
     var hidden = false
+    // Huella del archivo en disco; solo se recalcula si cambian size/mtime.
+    var contentHash: String? = nil
+    var size: Int64? = nil
+    var mtime: Double? = nil
+    // Hash con el que la pista se sincronizó; base para saber si la copia local se modificó después.
+    var syncedHash: String? = nil
+
+    /// Importada bajo `sesion/` en este iPhone y nunca sincronizada: que el servidor borre el mismo
+    /// contenido no dice nada de esta copia, que puede ser la única.
+    var isUnsyncedSessionCopy: Bool {
+        cloudPath == nil && cloudHash == nil && syncedHash == nil &&
+        folder.split(separator: "/").first?.lowercased() == SessionIndex.root
+    }
 
     // Include intermediate folders that only contain nested albums.
     static func playlistFolders(for songs: [LocalSong]) -> [String] {
@@ -80,7 +93,72 @@ actor LocalLibraryStorage {
     private let manager = FileManager.default
     private static let extensions: Set<String> = ["mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "ogg", "opus", "webm"]
 
+    // Contadores para verificar en tests que no se relee ni se reescribe de más.
+    private(set) var fingerprintCount = 0
+    private(set) var saveCount = 0
+    static let importBatchSize = 250
+
     init(root: URL) { self.root = root }
+
+    private func fileStamp(_ url: URL) -> (size: Int64, mtime: Double)? {
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              let size = values.fileSize, let date = values.contentModificationDate else { return nil }
+        return (Int64(size), date.timeIntervalSince1970)
+    }
+
+    // Reutiliza el hash guardado si size y mtime no han cambiado; si no, lo recalcula.
+    func hashed(_ song: LocalSong) -> LocalSong {
+        let url = root.appendingPathComponent(song.file)
+        guard let stamp = fileStamp(url) else { return song }
+        if song.contentHash != nil, song.size == stamp.size, song.mtime == stamp.mtime { return song }
+        guard let hash = try? fingerprint(url) else { return song }
+        var updated = song
+        updated.contentHash = hash
+        updated.size = stamp.size
+        updated.mtime = stamp.mtime
+        return updated
+    }
+
+    struct TombstoneReport: Equatable { var deleted: [String] = []; var keptModified: [String] = [] }
+
+    /// Aplica borrados del servidor (ids = sha256). Una copia cuyo contenido ya no coincide con el hash
+    /// sincronizado tiene cambios locales: se conserva (los clientes nunca borran una copia modificada).
+    func applyTombstones(_ shas: Set<String>, only: Set<String>? = nil) throws -> TombstoneReport {
+        var report = TombstoneReport()
+        guard !shas.isEmpty else { return report }
+        var kept: [LocalSong] = []
+        for song in try read() {
+            let baseline = song.syncedHash ?? song.cloudHash ?? song.contentHash
+            guard let baseline, shas.contains(baseline), !song.isUnsyncedSessionCopy, only?.contains(song.id) ?? true else { kept.append(song); continue }
+            let url = root.appendingPathComponent(song.file)
+            if manager.fileExists(atPath: url.path) {
+                guard hashed(song).contentHash == baseline else { report.keptModified.append(song.id); kept.append(song); continue }
+                try manager.removeItem(at: url)
+            }
+            report.deleted.append(song.id)
+        }
+        if !report.deleted.isEmpty { try save(kept) }
+        return report
+    }
+
+    /// Lo que `applyTombstones` borraría ahora, sin tocar nada (vista previa de 3.8).
+    func previewTombstones(_ shas: Set<String>) throws -> DeletionPlan {
+        var plan = DeletionPlan(shas: shas)
+        guard !shas.isEmpty else { return plan }
+        for song in try read() {
+            let baseline = song.syncedHash ?? song.cloudHash ?? song.contentHash
+            guard let baseline, shas.contains(baseline), !song.isUnsyncedSessionCopy else { continue }
+            let url = root.appendingPathComponent(song.file)
+            var bytes: Int64 = 0
+            if manager.fileExists(atPath: url.path) {
+                let current = hashed(song)
+                guard current.contentHash == baseline else { plan.keptModified.append(song.id); continue }
+                bytes = current.size ?? 0
+            }
+            plan.items.append(.init(id: song.id, name: song.name, folder: song.folder, bytes: bytes))
+        }
+        return plan
+    }
 
     func read() throws -> [LocalSong] {
         let manifest = root.appendingPathComponent("library.json")
@@ -89,57 +167,219 @@ actor LocalLibraryStorage {
     }
 
     func save(_ songs: [LocalSong]) throws {
+        saveCount += 1
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
         try JSONEncoder().encode(songs).write(to: root.appendingPathComponent("library.json"), options: .atomic)
+    }
+
+    private func managedFolderURL(_ folder: String) throws -> URL {
+        guard WaveAPI.safePath(folder) else { throw WaveAPI.Failure(message: "El nombre de la carpeta no es válido.") }
+        let base = root.appendingPathComponent("Music", isDirectory: true).standardizedFileURL
+        let destination = folder.split(separator: "/").reduce(base) { $0.appendingPathComponent(String($1), isDirectory: true) }.standardizedFileURL
+        guard destination.path.hasPrefix(base.path + "/") else { throw WaveAPI.Failure(message: "La carpeta no es válida.") }
+        return destination
+    }
+
+    func readManagedFolders() -> [String] {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent("managed-folders.json")),
+              let paths = try? JSONDecoder().decode([String].self, from: data) else { return [] }
+        return paths.filter(WaveAPI.safePath).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    func createManagedFolder(_ folder: String) throws -> [String] {
+        let destination = try managedFolderURL(folder)
+        try manager.createDirectory(at: destination, withIntermediateDirectories: true)
+        var paths = Set(readManagedFolders())
+        let parts = folder.split(separator: "/")
+        for length in 1...parts.count { paths.insert(parts.prefix(length).joined(separator: "/")) }
+        let ordered = paths.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        try JSONEncoder().encode(ordered).write(to: root.appendingPathComponent("managed-folders.json"), options: .atomic)
+        return ordered
+    }
+
+    func removeManagedFolders(_ folders: Set<String>) throws -> [String] {
+        var registered = Set(readManagedFolders())
+        for folder in folders where WaveAPI.safePath(folder) {
+            let directory = try managedFolderURL(folder)
+            if manager.fileExists(atPath: directory.path) { try manager.removeItem(at: directory) }
+            registered = registered.filter { $0 != folder && !$0.hasPrefix(folder + "/") }
+        }
+        let ordered = registered.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        try JSONEncoder().encode(ordered).write(to: root.appendingPathComponent("managed-folders.json"), options: .atomic)
+        return ordered
+    }
+
+    func transfer(id: String, to folder: String, copy: Bool, cloudPath: String? = nil) throws -> [LocalSong] {
+        guard WaveAPI.safePath(id), WaveAPI.safePath(folder) else { throw WaveAPI.Failure(message: "La canción o carpeta no es válida.") }
+        var songs = try read()
+        guard let index = songs.firstIndex(where: { $0.id == id }) else { throw WaveAPI.Failure(message: "La canción ya no está en la biblioteca.") }
+        let original = songs[index]
+        guard original.folder != folder || copy else { return songs }
+        let source = root.appendingPathComponent(original.file).standardizedFileURL
+        guard source.path.hasPrefix(root.standardizedFileURL.path + "/") else { throw WaveAPI.Failure(message: "El archivo no pertenece a la biblioteca local.") }
+        let directory = try managedFolderURL(folder)
+        _ = try createManagedFolder(folder)
+        let id = UUID().uuidString
+        let ext = source.pathExtension.isEmpty ? "audio" : source.pathExtension
+        let filename = id + "." + ext
+        let destination = directory.appendingPathComponent(filename)
+        if copy { try manager.copyItem(at: source, to: destination) }
+        else { try manager.moveItem(at: source, to: destination) }
+        let relativeFile = "Music/" + folder + "/" + filename
+        if copy {
+            songs.append(LocalSong(id: id, file: relativeFile, folder: folder, name: original.name, artist: original.artist,
+                                   duration: original.duration, originalFilename: original.originalFilename))
+        } else {
+            songs[index].file = relativeFile
+            songs[index].folder = folder
+            if let cloudPath { songs[index].cloudPath = cloudPath }
+        }
+        do { try save(songs) }
+        catch {
+            if copy { try? manager.removeItem(at: destination) }
+            else { try? manager.moveItem(at: destination, to: source) }
+            throw error
+        }
+        return songs
     }
 
     func fingerprint(_ url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
+        fingerprintCount += 1
         var hash = SHA256()
-        while let data = try handle.read(upToCount: 1_048_576), !data.isEmpty { hash.update(data: data) }
+        while true {
+            var reachedEnd = false
+            try autoreleasepool {
+                guard let data = try handle.read(upToCount: 1_048_576), !data.isEmpty else {
+                    reachedEnd = true
+                    return
+                }
+                hash.update(data: data)
+            }
+            if reachedEnd { break }
+        }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    // Preserve every audio file and a recoverable manifest before hiding duplicates.
-    func repairDuplicates() throws -> (songs: [LocalSong], replacements: [String: String]) {
+    // Sella contentHash/size/mtime de las pistas existentes; solo relee los archivos cuyo size/mtime cambió.
+    func stampHashes() throws -> [LocalSong] {
         let original = try read()
-        var seen: [[String]: String] = [:]
-        var kept: [LocalSong] = []
-        var replacements: [String: String] = [:]
-        for song in original {
-            guard let hash = try? fingerprint(root.appendingPathComponent(song.file)) else { kept.append(song); continue }
-            let key = [song.folder, song.originalFilename ?? song.name + " " + song.artist, hash]
-            if let existing = seen[key] {
-                replacements[song.id] = existing
-                if let index = kept.firstIndex(where: { $0.id == existing }) { kept[index].hidden = kept[index].hidden && song.hidden }
-            } else { seen[key] = song.id; kept.append(song) }
+        var changed = false
+        let result = original.map { song -> LocalSong in
+            let checked = hashed(song)
+            if checked.contentHash != song.contentHash || checked.size != song.size || checked.mtime != song.mtime { changed = true }
+            return checked
         }
-        if !replacements.isEmpty {
-            let backup = root.appendingPathComponent("library-before-dedup-" + UUID().uuidString + ".json")
-            try JSONEncoder().encode(original).write(to: backup, options: .atomic)
-            // Keep the ID mapping recoverable across an interrupted launch.
-            let mappingFile = root.appendingPathComponent("duplicate-replacements.json")
-            var mapping = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: mappingFile))) ?? [:]
-            mapping.merge(replacements) { _, new in new }
-            try JSONEncoder().encode(mapping).write(to: mappingFile, options: .atomic)
-            try save(kept)
-        }
-        let mapping = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: root.appendingPathComponent("duplicate-replacements.json")))) ?? [:]
-        return (kept, mapping)
+        if changed { try save(result) }
+        return result
     }
 
-    func importFiles(_ urls: [URL]) async throws -> ImportReport {
+    func audioFiles(in selected: URL) throws -> (files: [(URL, String)], failures: [String]) {
+        var failures: [String] = []
+        guard let enumerator = manager.enumerator(
+            at: selected,
+            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+            options: [.skipsHiddenFiles],
+            errorHandler: { url, _ in
+                failures.append("No se pudo leer \(url.lastPathComponent).")
+                return true
+            }
+        ) else {
+            throw WaveAPI.Failure(message: "No se pudo abrir la carpeta.")
+        }
+
+        var files: [(URL, String)] = []
+        for case let file as URL in enumerator {
+            let attributes = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard attributes.isRegularFile == true,
+                  attributes.isSymbolicLink != true,
+                  Self.extensions.contains(file.pathExtension.lowercased()) else { continue }
+            let parent = file.deletingLastPathComponent().path
+            let suffix = String(parent.dropFirst(selected.path.count))
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            files.append((file, selected.lastPathComponent + (suffix.isEmpty ? "" : "/" + suffix)))
+        }
+        return (files, failures)
+    }
+
+    func readDuplicateReplacements() -> [String: String] {
+        let file = root.appendingPathComponent("duplicate-replacements.json")
+        guard let data = try? Data(contentsOf: file) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    private enum ImportOutcome {
+        case imported(ImportAttempt)
+        case skipped
+        case failed(message: String)
+    }
+
+    private struct ImportAttempt { let destination: URL; let key: [String]; let song: LocalSong }
+
+    // Runs off the per-file known-set check (cheap: just the frozen key
+    // lookup) before paying for the copy + AVAsset load, so re-importing a
+    // folder that hasn't changed skips every file without touching disk
+    // beyond the hash. Actor-isolated like the rest of this type, so the
+    // concurrency below overlaps the `await` suspensions (AVAsset loading)
+    // rather than the synchronous hashing/copying.
+    private func importCandidate(source: URL, folder: String, knownSnapshot: Set<[String]>) async -> ImportOutcome {
+        guard Self.extensions.contains(source.pathExtension.lowercased()) else {
+            return .failed(message: "\(source.lastPathComponent): Formato de archivo no admitido.")
+        }
+        do {
+            let hash = try fingerprint(source)
+            let key = [folder, source.lastPathComponent, hash]
+            guard !knownSnapshot.contains(key) else { return .skipped }
+            let id = UUID().uuidString
+            let filename = id + "." + source.pathExtension.lowercased()
+            let directory = try managedFolderURL(folder)
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+            let destination = directory.appendingPathComponent(filename)
+            do {
+                try coordinatedCopy(source, destination: destination)
+                let asset = AVURLAsset(url: destination)
+                guard try await asset.load(.isPlayable) else {
+                    throw WaveAPI.Failure(message: "Este audio no se puede reproducir en iOS.")
+                }
+                let duration = try await asset.load(.duration).seconds
+                var name = source.deletingPathExtension().lastPathComponent
+                var artist = "Música local"
+                if let metadata = try? await asset.load(.commonMetadata) {
+                    for item in metadata {
+                        if item.commonKey == .commonKeyTitle, let value = try? await item.load(.stringValue), !value.isEmpty { name = value }
+                        if item.commonKey == .commonKeyArtist, let value = try? await item.load(.stringValue), !value.isEmpty { artist = value }
+                    }
+                }
+                let stamp = fileStamp(destination)
+                let song = LocalSong(id: id, file: "Music/\(folder)/\(filename)", folder: folder, name: name, artist: artist, duration: duration.isFinite ? max(0, duration) : 0, originalFilename: source.lastPathComponent, contentHash: hash, size: stamp?.size, mtime: stamp?.mtime)
+                return .imported(ImportAttempt(destination: destination, key: key, song: song))
+            } catch {
+                try? manager.removeItem(at: destination)
+                return .failed(message: "\(source.lastPathComponent): \(error.localizedDescription)")
+            }
+        } catch {
+            return .failed(message: "\(source.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+
+    func importFiles(_ urls: [URL], into targetFolder: String? = nil) async throws -> ImportReport {
+        if let targetFolder, !WaveAPI.safePath(targetFolder) { throw WaveAPI.Failure(message: "La carpeta de destino no es válida.") }
         var songs = try read()
         var failures: [String] = []
         var skipped = 0
         var playlistFolders = Set<String>()
         var known = Set<[String]>()
-        for song in songs {
-            if let hash = try? fingerprint(root.appendingPathComponent(song.file)) {
-                known.insert([song.folder, song.originalFilename ?? song.name + " " + song.artist, hash])
+        var stamped = false
+        for index in songs.indices {
+            let checked = hashed(songs[index])
+            if checked.contentHash != songs[index].contentHash { stamped = true }
+            songs[index] = checked
+            if let hash = checked.contentHash {
+                known.insert([checked.folder, checked.originalFilename ?? checked.name + " " + checked.artist, hash])
             }
         }
+        var unsaved = stamped ? 1 : 0
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
         for selected in urls {
             let scoped = selected.startAccessingSecurityScopedResource()
@@ -148,66 +388,69 @@ actor LocalLibraryStorage {
                 let directory = try selected.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
                 var files: [(URL, String)] = []
                 if directory {
-                    guard let enumerator = manager.enumerator(at: selected, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles], errorHandler: { url, _ in
-                        failures.append("No se pudo leer \(url.lastPathComponent).")
-                        return true
-                    }) else { throw WaveAPI.Failure(message: "No se pudo abrir la carpeta.") }
-                    for case let file as URL in enumerator {
-                        let attributes = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                        guard attributes.isRegularFile == true, attributes.isSymbolicLink != true,
-                              Self.extensions.contains(file.pathExtension.lowercased()) else { continue }
-                        let parent = file.deletingLastPathComponent().path
-                        let suffix = String(parent.dropFirst(selected.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                        files.append((file, selected.lastPathComponent + (suffix.isEmpty ? "" : "/" + suffix)))
+                    let result = try audioFiles(in: selected)
+                    files = result.files.map { source, discovered in
+                        guard let targetFolder else { return (source, discovered) }
+                        let rootName = selected.lastPathComponent
+                        let remainder = discovered == rootName ? "" : String(discovered.dropFirst(rootName.count + 1))
+                        return (source, remainder.isEmpty ? targetFolder : targetFolder + "/" + remainder)
                     }
-                } else { files = [(selected, "Importadas")] }
+                    failures.append(contentsOf: result.failures)
+                } else { files = [(selected, targetFolder ?? "Importadas")] }
 
                 if directory {
-                    let rootFolder = selected.lastPathComponent
+                    let rootFolder = targetFolder ?? selected.lastPathComponent
                     let existing = songs.filter { $0.folder == rootFolder || $0.folder.hasPrefix(rootFolder + "/") }
                     let discovered = files.map { LocalSong(id: "", file: "", folder: $0.1, name: "", artist: "", duration: 0) }
                     playlistFolders.formUnion(LocalSong.automaticPlaylists(for: existing + discovered))
                 }
-                for (source, folder) in files.sorted(by: { $0.0.path < $1.0.path }) {
-                    let id = UUID().uuidString
-                    let filename = id + "." + source.pathExtension.lowercased()
-                    let destination = root.appendingPathComponent(filename)
-                    do {
-                        guard Self.extensions.contains(source.pathExtension.lowercased()) else {
-                            throw WaveAPI.Failure(message: "Formato de archivo no admitido.")
-                        }
-                        let hash = try fingerprint(source)
-                        let key = [folder, source.lastPathComponent, hash]
-                        if known.contains(key) { skipped += 1; continue }
-                        try coordinatedCopy(source, destination: destination)
-                        let asset = AVURLAsset(url: destination)
-                        guard try await asset.load(.isPlayable) else {
-                            throw WaveAPI.Failure(message: "Este audio no se puede reproducir en iOS.")
-                        }
-                        let duration = try await asset.load(.duration).seconds
-                        var name = source.deletingPathExtension().lastPathComponent
-                        var artist = "Música local"
-                        if let metadata = try? await asset.load(.commonMetadata) {
-                            for item in metadata {
-                                if item.commonKey == .commonKeyTitle, let value = try? await item.load(.stringValue), !value.isEmpty { name = value }
-                                if item.commonKey == .commonKeyArtist, let value = try? await item.load(.stringValue), !value.isEmpty { artist = value }
-                            }
-                        }
-                        var updated = songs
-                        updated.append(LocalSong(id: id, file: filename, folder: folder, name: name, artist: artist, duration: duration.isFinite ? max(0, duration) : 0, originalFilename: source.lastPathComponent))
-                        try save(updated)
-                        songs = updated
-                        known.insert(key)
-                    } catch {
-                        try? manager.removeItem(at: destination)
-                        failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
+                let ordered = files.sorted(by: { $0.0.path < $1.0.path })
+                let knownSnapshot = known
+                var outcomes = [ImportOutcome?](repeating: nil, count: ordered.count)
+                await withTaskGroup(of: (Int, ImportOutcome).self) { group in
+                    let concurrencyCap = 4
+                    var next = 0
+                    func addNext() {
+                        guard next < ordered.count else { return }
+                        let index = next; next += 1
+                        let (source, itemFolder) = ordered[index]
+                        group.addTask { (index, await self.importCandidate(source: source, folder: itemFolder, knownSnapshot: knownSnapshot)) }
+                    }
+                    for _ in 0..<min(concurrencyCap, ordered.count) { addNext() }
+                    while let (index, outcome) = await group.next() {
+                        outcomes[index] = outcome
+                        addNext()
                     }
                 }
+                // Resolved here (not inside each task) so two identical files picked
+                // in the same batch still collapse to one import, same as a single
+                // serial pass would — only one of them should survive in `songs`.
+                for outcome in outcomes {
+                    switch outcome {
+                    case .imported(let attempt):
+                        if known.contains(attempt.key) { try? manager.removeItem(at: attempt.destination); skipped += 1 }
+                        else {
+                            songs.append(attempt.song); known.insert(attempt.key); unsaved += 1
+                            // Escritura por lotes: una por Self.importBatchSize canciones, no una por canción.
+                            if unsaved >= Self.importBatchSize { try saveBatch(songs, &unsaved) }
+                        }
+                    case .skipped: skipped += 1
+                    case .failed(let message): failures.append(message)
+                    case nil: break
+                    }
+                }
+                if unsaved > 0 { try saveBatch(songs, &unsaved) }
                 if files.isEmpty { failures.append("\(selected.lastPathComponent): no contiene archivos de audio.") }
             } catch { failures.append("\(selected.lastPathComponent): \(error.localizedDescription)") }
         }
+        if unsaved > 0 { try saveBatch(songs, &unsaved) }
         let validFolders = Set(LocalSong.playlistFolders(for: songs))
         return ImportReport(songs: songs, failures: failures, skipped: skipped, playlistFolders: playlistFolders.filter { validFolders.contains($0) }.sorted())
+    }
+
+    private func saveBatch(_ songs: [LocalSong], _ unsaved: inout Int) throws {
+        try save(songs)
+        unsaved = 0
     }
 
     private func coordinatedCopy(_ source: URL, destination: URL) throws {
@@ -222,12 +465,25 @@ actor LocalLibraryStorage {
     }
 }
 
+/// Borrados del servidor que esta copia aplicaría: lo que se muestra es exactamente lo que se ejecuta.
+struct DeletionPlan: Equatable {
+    struct Item: Equatable, Identifiable { let id: String; let name: String; let folder: String; let bytes: Int64 }
+    var shas: Set<String> = []
+    var items: [Item] = []
+    /// Copias con cambios hechos aquí: nunca se borran.
+    var keptModified: [String] = []
+    var bytes: Int64 { items.reduce(0) { $0 + $1.bytes } }
+    var itemIds: Set<String> { Set(items.map(\.id)) }
+    var isEmpty: Bool { items.isEmpty }
+}
+
 @MainActor
 final class LocalLibrary: ObservableObject {
     @Published private(set) var songs: [LocalSong] = [] {
         didSet { folderSummaries = LocalFolderSummary.build(songs) }
     }
     private(set) var folderSummaries: [String: LocalFolderSummary] = [:]
+    @Published private(set) var customFolders: Set<String> = []
     @Published private(set) var importing = false
     @Published private(set) var ready = false
     @Published var notice: String?
@@ -243,29 +499,59 @@ final class LocalLibrary: ObservableObject {
 
     func load() async {
         do {
-            let repaired = try await storage.repairDuplicates()
-            songs = repaired.songs
-            duplicateReplacements = repaired.replacements
+            songs = try await storage.stampHashes()
+            customFolders = Set(await storage.readManagedFolders())
+            duplicateReplacements = await storage.readDuplicateReplacements()
             ready = true
         }
         catch { notice = "No se pudo leer la biblioteca local: \(error.localizedDescription)" }
     }
 
     @discardableResult
-    func importFiles(_ urls: [URL]) async -> [String] {
+    func importFiles(_ urls: [URL], into folder: String? = nil) async -> [String] {
         guard !importing && !saving else { return [] }
         importing = true
         notice = nil
         let originalCount = songs.count
         defer { importing = false }
         do {
-            let report = try await storage.importFiles(urls)
+            let report = try await storage.importFiles(urls, into: folder)
             songs = report.songs
             let count = songs.count - originalCount
             notice = "\(count) canciones importadas." + (report.failures.isEmpty ? "" : "\n" + report.failures.joined(separator: "\n"))
             if report.skipped > 0 { notice = (notice ?? "") + "\n\(report.skipped) canciones ya importadas; se han evitado los duplicados." }
             return report.playlistFolders
         } catch { notice = error.localizedDescription; return [] }
+    }
+
+    func previewDeletions(_ shas: Set<String>) async -> DeletionPlan {
+        (try? await storage.previewTombstones(shas)) ?? DeletionPlan(shas: shas)
+    }
+
+    /// Borra exactamente las canciones del plan mostrado (y solo si siguen intactas).
+    @discardableResult
+    func applyDeletions(_ plan: DeletionPlan) async -> LocalLibraryStorage.TombstoneReport {
+        guard !importing && !saving, !plan.isEmpty else { return .init() }
+        saving = true
+        defer { saving = false }
+        do {
+            let report = try await storage.applyTombstones(plan.shas, only: plan.itemIds)
+            if !report.deleted.isEmpty { songs = try await storage.read() }
+            return report
+        } catch { notice = error.localizedDescription; return .init() }
+    }
+
+    @discardableResult
+    func applyTombstones(_ shas: Set<String>) async -> LocalLibraryStorage.TombstoneReport {
+        guard !importing && !saving else { return .init() }
+        saving = true
+        defer { saving = false }
+        do {
+            let report = try await storage.applyTombstones(shas)
+            if !report.deleted.isEmpty { songs = try await storage.read() }
+            if !report.keptModified.isEmpty { notice = "\(report.keptModified.count) canciones borradas en el servidor se han conservado porque las modificaste aquí." }
+            return report
+        } catch { notice = error.localizedDescription; return .init() }
     }
 
     func setHidden(_ id: String, hidden: Bool) async {
@@ -281,9 +567,9 @@ final class LocalLibrary: ObservableObject {
     func playable(_ song: LocalSong) -> PlaybackSong {
         if let path = song.cloudPath, let base = song.cloudServer.flatMap({ URL(string: $0) }) {
             let track = WaveTrack(name: song.name, artist: song.artist, duration: song.duration, relPath: path, filename: song.originalFilename ?? song.file)
-            return PlaybackSong(track: track, url: root.appendingPathComponent(song.file), source: "local", identity: base.absoluteString + path, serverBase: base)
+            return PlaybackSong(track: track, url: root.appendingPathComponent(song.file), source: "local", identity: base.absoluteString + path, serverBase: base, sha256: song.syncedHash ?? song.cloudHash ?? song.contentHash)
         }
-        return PlaybackSong(track: song.track, url: root.appendingPathComponent(song.file), source: "local", identity: "local:" + song.id)
+        return PlaybackSong(track: song.track, url: root.appendingPathComponent(song.file), source: "local", identity: "local:" + song.id, sha256: song.syncedHash ?? song.contentHash)
     }
 
     func liked(_ song: LocalSong, in preferences: LibraryPreferences) -> Bool { preferences.liked(playable(song).id) }
@@ -295,6 +581,32 @@ final class LocalLibrary: ObservableObject {
             let matchesFolder = folder.map { song.folder == $0 || (recursive && song.folder.hasPrefix($0 + "/")) } ?? true
             return matchesFolder && (advanced || !song.hidden)
         }
+    }
+
+    func createFolder(_ folder: String) async throws {
+        guard !saving && !importing else { throw WaveAPI.Failure(message: "La biblioteca está ocupada. Inténtalo de nuevo.") }
+        saving = true
+        defer { saving = false }
+        customFolders = Set(try await storage.createManagedFolder(folder))
+    }
+
+    func removeFolders(_ folders: Set<String>) async throws {
+        guard !saving && !importing else { throw WaveAPI.Failure(message: "La biblioteca está ocupada. Inténtalo de nuevo.") }
+        saving = true
+        defer { saving = false }
+        customFolders = Set(try await storage.removeManagedFolders(folders))
+    }
+
+    func transfer(_ song: PlaybackSong, to folder: String, copy: Bool = false, cloudPath: String? = nil) async throws {
+        guard !saving && !importing, WaveAPI.safePath(folder),
+              let localSong = songs.first(where: { playable($0).id == song.id }) else {
+            throw WaveAPI.Failure(message: "La canción local no está disponible.")
+        }
+        saving = true
+        defer { saving = false }
+        let updated = try await storage.transfer(id: localSong.id, to: folder, copy: copy, cloudPath: copy ? nil : cloudPath)
+        songs = updated
+        customFolders = Set(await storage.readManagedFolders())
     }
 
     func reorder(_ paths: [String]) async {
@@ -314,17 +626,23 @@ final class LocalLibrary: ObservableObject {
 
 extension LocalLibraryStorage {
     struct DownloadUndo: Codable { let expires: Date; let before: [LocalSong]; let afterHash: String }
-    func cloudDownload(_ api: WaveAPI, folder: String? = nil) async throws -> [LocalSong] {
+    func cloudDownload(_ api: WaveAPI, folder: String? = nil, selectedPaths: Set<String>? = nil) async throws -> [LocalSong] {
         let manifest: CloudManifest = try await api.get(["api", "cloud", "manifest"])
         let before = try read()
         func inScope(_ path: String) -> Bool { folder.map { path.hasPrefix($0 + "/") } ?? true }
-        var updated = before.filter { $0.cloudServer != api.base.absoluteString || !inScope($0.cloudPath ?? "") }
+        func selected(_ path: String) -> Bool { selectedPaths.map { $0.contains(path) } ?? inScope(path) }
+        let selective = selectedPaths != nil
+        var updated = selective ? before : before.filter { $0.cloudServer != api.base.absoluteString || !inScope($0.cloudPath ?? "") }
         let previous = Dictionary(before.filter { $0.cloudServer == api.base.absoluteString }.compactMap { song in song.cloudPath.map { ($0, song) } }, uniquingKeysWith: { first, _ in first })
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        for track in manifest.tracks where inScope(track.path) {
+        for track in manifest.tracks where selected(track.path) {
             try Task.checkCancellation()
             if let song = previous[track.path], song.cloudHash == track.hash,
-               FileManager.default.fileExists(atPath: root.appendingPathComponent(song.file).path) { updated.append(song); continue }
+               FileManager.default.fileExists(atPath: root.appendingPathComponent(song.file).path) {
+                if !selective { updated.append(song) }
+                continue
+            }
+            if selective { updated.removeAll { $0.cloudServer == api.base.absoluteString && $0.cloudPath == track.path } }
             let downloaded = try await api.cloudDownload(track)
             guard try fingerprint(downloaded) == track.hash else { throw WaveAPI.Failure(message: "La descarga no supera la verificación.") }
             let id = UUID().uuidString
@@ -356,8 +674,9 @@ extension LocalLibraryStorage {
     }
 }
 extension LocalLibrary {
-    func publishCloud(_ api: WaveAPI, preferences: LibraryPreferences) async throws {
+    func publishCloud(_ api: WaveAPI, preferences: LibraryPreferences, selectedIDs: Set<String>? = nil) async throws {
         guard !saving && !importing else { throw WaveAPI.Failure(message: "Ya se está actualizando la biblioteca.") }
+        if let selectedIDs, !songs.contains(where: { selectedIDs.contains($0.id) }) { throw WaveAPI.Failure(message: "Selecciona al menos una canción local para subir.") }
         saving = true; defer { saving = false }
         struct Session: Decodable { let id: String }
         let session: Session = try await api.cloudRequest(["api", "cloud", "upload"])
@@ -366,6 +685,7 @@ extension LocalLibrary {
         var changed = 0
         var updated = songs
         for index in updated.indices {
+            guard selectedIDs.map({ $0.contains(updated[index].id) }) ?? true else { continue }
             let song = updated[index]
             let path = song.cloudPath ?? song.folder + "/" + (song.originalFilename ?? song.file)
             let hash = try await storage.fingerprint(root.appendingPathComponent(song.file))
@@ -386,9 +706,9 @@ extension LocalLibrary {
         await preferences.synchronizeServer(api)
         notice = "Carpetas guardadas en el servidor y la nube. Puedes deshacer durante 30 minutos."
     }
-    func downloadCloud(_ api: WaveAPI, folder: String? = nil) async throws {
+    func downloadCloud(_ api: WaveAPI, folder: String? = nil, selectedPaths: Set<String>? = nil) async throws {
         guard !saving && !importing else { throw WaveAPI.Failure(message: "Ya se está actualizando la biblioteca.") }
-        saving = true; defer { saving = false }; songs = try await storage.cloudDownload(api, folder: folder)
+        saving = true; defer { saving = false }; songs = try await storage.cloudDownload(api, folder: folder, selectedPaths: selectedPaths)
     }
     func undoCloudDownload() async throws {
         guard !saving && !importing else { throw WaveAPI.Failure(message: "Ya se está actualizando la biblioteca.") }
@@ -398,12 +718,73 @@ extension LocalLibrary {
 
 extension LocalLibrary {
     func relocate(_ song: PlaybackSong, folder: String, cloudPath: String? = nil) async throws {
-        guard !saving && !importing, WaveAPI.safePath(folder),
-              let index = songs.firstIndex(where: { playable($0).id == song.id }) else { throw WaveAPI.Failure(message: "Canción local no disponible.") }
-        saving = true; defer { saving = false }
-        var updated = songs
-        updated[index].folder = folder
-        if let cloudPath { updated[index].cloudPath = cloudPath }
-        try await storage.save(updated); songs = updated
+        try await transfer(song, to: folder, copy: false, cloudPath: cloudPath)
+    }
+}
+
+extension LocalLibraryStorage {
+    // Plain stat, no hashing — safe to recompute every time the storage
+    // screen appears instead of caching, unlike fingerprint().
+    func storageSizes(for songs: [LocalSong]) async -> [String: Int64] {
+        let root = self.root
+        return await withTaskGroup(of: (String, Int64).self, returning: [String: Int64].self) { group in
+            var iterator = songs.makeIterator()
+            for _ in 0..<min(8, songs.count) {
+                guard let song = iterator.next() else { break }
+                let id = song.id, file = root.appendingPathComponent(song.file)
+                group.addTask {
+                    let values = try? file.resourceValues(forKeys: [.fileSizeKey])
+                    return (id, Int64(values?.fileSize ?? 0))
+                }
+            }
+            var sizes: [String: Int64] = [:]
+            while let (id, size) = await group.next() {
+                sizes[id] = size
+                if let song = iterator.next() {
+                    let id = song.id, file = root.appendingPathComponent(song.file)
+                    group.addTask {
+                        let values = try? file.resourceValues(forKeys: [.fileSizeKey])
+                        return (id, Int64(values?.fileSize ?? 0))
+                    }
+                }
+            }
+            return sizes
+        }
+    }
+
+    func delete(ids: Set<String>) async throws -> [LocalSong] {
+        var songs = try read()
+        let files = songs.filter { ids.contains($0.id) }.map { root.appendingPathComponent($0.file) }
+        await withTaskGroup(of: Void.self) { group in
+            var iterator = files.makeIterator()
+            for _ in 0..<min(8, files.count) {
+                guard let file = iterator.next() else { break }
+                group.addTask { _ = try? FileManager.default.removeItem(at: file) }
+            }
+            while await group.next() != nil {
+                if let file = iterator.next() {
+                    group.addTask { _ = try? FileManager.default.removeItem(at: file) }
+                }
+            }
+        }
+        songs.removeAll { ids.contains($0.id) }
+        try save(songs)
+        return songs
+    }
+}
+
+extension LocalLibrary {
+    func storageSizes(for songs: [LocalSong]) async -> [String: Int64] {
+        await storage.storageSizes(for: songs)
+    }
+
+    func storageSizes() async -> [String: Int64] { await storage.storageSizes(for: songs) }
+
+    func delete(_ ids: Set<String>) async {
+        guard !importing && !saving else { return }
+        saving = true
+        defer { saving = false }
+        do { songs = try await storage.delete(ids: ids) }
+        catch { notice = error.localizedDescription }
     }
 }

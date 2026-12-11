@@ -23,7 +23,10 @@ struct WaveSavedPlaybackSong: Codable {
         identity = song.id; name = song.track.name; artist = song.track.artist
         duration = song.track.duration; path = song.track.relPath; filename = song.track.filename; source = song.source
         remoteURL = song.url?.scheme == "https" ? song.url : nil
-        localFile = song.source == "local" ? song.url?.lastPathComponent : nil
+        if song.source == "local", let url = song.url?.standardizedFileURL {
+            let root = WavePlaybackStorage.root.standardizedFileURL
+            localFile = url.path.hasPrefix(root.path + "/") ? String(url.path.dropFirst(root.path.count + 1)) : nil
+        } else { localFile = nil }
         mediaID = song.mediaItem?.persistentID; coverURL = song.coverURL; serverBase = song.serverBase
     }
     func restore(root: URL, mediaItems: [MPMediaItem]) -> PlaybackSong? {
@@ -31,8 +34,10 @@ struct WaveSavedPlaybackSong: Codable {
         if let mediaID, let item = mediaItems.first(where: { $0.persistentID == mediaID }) {
             return PlaybackSong(track: track, url: item.assetURL, source: source, identity: identity, mediaItem: item, coverURL: coverURL, serverBase: serverBase)
         }
-        if let localFile, localFile == (localFile as NSString).lastPathComponent, !localFile.hasPrefix(".") {
-            let file = root.appendingPathComponent(localFile)
+        if let localFile, WaveAPI.safePath(localFile),
+           !localFile.split(separator: "/").contains(where: { $0.hasPrefix(".") }) {
+            let file = root.appendingPathComponent(localFile).standardizedFileURL
+            guard file.path.hasPrefix(root.standardizedFileURL.path + "/") else { return nil }
             guard FileManager.default.fileExists(atPath: file.path) else { return nil }
             return PlaybackSong(track: track, url: file, source: source, identity: identity, coverURL: coverURL, serverBase: serverBase)
         }
@@ -138,7 +143,6 @@ extension WavePlayer {
         let songs = (try? await LocalLibraryStorage(root: WavePlaybackStorage.root).read()) ?? []
         guard current == nil else { return true }
         publishWidgetLibrary(localCount: songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count)
-        shuffle = saved.shuffle; repeatQueue = saved.repeatQueue
         play(song, queue: restored, autoPlay: false)
         if song.id == saved.currentID { seek(saved.elapsed) }
         publishWidgetSnapshot(force: true)
@@ -151,6 +155,22 @@ extension WavePlayer {
         case .previous: previous()
         case .next: next()
         }
+        publishWidgetSnapshot(force: true)
+    }
+}
+
+extension WavePlayer {
+    func favoriteWidgetSong(id: String, liked: Bool) async {
+        guard !id.isEmpty, await restoreWidgetQueue() else { return }
+        let preferences = await widgetLikePreferences()
+        guard let song = current, song.id == id else {
+            error = "La canción ha cambiado. Vuelve a pulsar el corazón en el widget."
+            publishWidgetSnapshot(force: true); return
+        }
+        if await preferences.setLike(song, liked: liked) {
+            widgetCurrentLiked = current.map { preferences.liked($0.id) } ?? false
+            error = nil
+        } else { error = preferences.error ?? "No se pudo guardar Me gusta. Vuelve a intentarlo." }
         publishWidgetSnapshot(force: true)
     }
 }

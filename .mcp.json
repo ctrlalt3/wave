@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wave-debug": {
+      "command": "node",
+      "args": ["desktop/mcp/server.cjs"]
+    }
+  }
+}

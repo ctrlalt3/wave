@@ -42,6 +42,7 @@ struct WaveSongMenu: ViewModifier {
     var playQueue: (() -> [PlaybackSong])? = nil
     @EnvironmentObject private var player: WavePlayer
     @EnvironmentObject private var preferences: LibraryPreferences
+    @State private var addingToSession = false
     func body(content: Content) -> some View {
         content.contextMenu {
             Button {
@@ -53,12 +54,17 @@ struct WaveSongMenu: ViewModifier {
             }.tint(.red).disabled(!preferences.ready || preferences.pendingLikes.contains(song.id))
             Button { player.enqueue(song, next: true) } label: { Label("Reproducir después", systemImage: "text.line.first.and.arrowtriangle.forward") }.disabled(player.queue.contains { $0.id == song.id })
             Button { player.enqueue(song, next: false) } label: { Label("Añadir a la cola", systemImage: "text.badge.plus") }.disabled(player.queue.contains { $0.id == song.id })
+            // La música de la app Música no se puede copiar.
+            if song.mediaItem == nil && song.url != nil {
+                Button { addingToSession = true } label: { Label("Añadir a Sesión", systemImage: "folder.badge.plus") }
+            }
             if player.current?.id == song.id {
                 Button { player.toggle() } label: { Label(player.playing ? "Pausar" : "Continuar", systemImage: player.playing ? "pause.fill" : "play.fill") }
             }
         }.simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         })
+        .sheet(isPresented: $addingToSession) { AddToSessionView(addition: .song(song)) }
     }
 }
 

@@ -18,7 +18,7 @@ function recordNavigation(){
 function updateNavigationButtons(){
   $('navigate-back').disabled=restoringNavigation||navigationIndex<=0;
   $('navigate-forward').disabled=restoringNavigation||navigationIndex>=navigationHistory.length-1;
-  const labels={server:'Servidor Wave',local:'Música de este Mac',spotify:'Spotify',settings:'Ajustes'},route=navigationSnapshot();
+  const labels={server:'Servidor Wave',local:'Música de este Mac',spotify:'Spotify',soundcloud:'SoundCloud',session:'Sesión',harmonic:'Análisis armónico',downloads:'Descargas',settings:'Ajustes'},route=navigationSnapshot();
   $('navigation-location').textContent=route.song?'Ahora suena':route.all?'Todas las canciones':route.path.split('/').pop()||labels[source];
 }
 async function moveNavigation(delta,input='pointer'){
@@ -38,8 +38,8 @@ async function moveNavigation(delta,input='pointer'){
       await navigate(path,route.all);
     }else await showSource(route.source);
     if(generation!==navigationGeneration)return;
-    if(route.song&&playing){songOpen=true;for(const id of ['library','spotify','settings'])$(id).hidden=true;$('song-view').hidden=false;renderSong();}
-    else{songOpen=false;$('song-view').hidden=true;$('library').hidden=!lib();$('spotify').hidden=source!=='spotify';$('settings').hidden=source!=='settings';}
+    if(route.song&&playing){songOpen=true;for(const id of ['library','spotify','soundcloud','session','harmonic','downloads','settings'])$(id).hidden=true;$('song-view').hidden=false;renderSong();}
+    else{songOpen=false;$('song-view').hidden=true;$('library').hidden=!lib();$('spotify').hidden=source!=='spotify';$('soundcloud').hidden=source!=='soundcloud';$('session').hidden=source!=='session';$('harmonic').hidden=source!=='harmonic';$('downloads').hidden=source!=='downloads';$('settings').hidden=source!=='settings';}
     window.scrollTo({top:route.scroll,behavior:'instant'});navigationHistory[navigationIndex]=navigationSnapshot();
     window.dispatchEvent(new CustomEvent('wave-navigation',{detail:{direction:delta,input}}));
     if(input==='gesture')showGestureFeedback(delta);

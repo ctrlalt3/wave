@@ -16,9 +16,17 @@ struct LibraryPreferencesState: Codable {
     var playlists: [FolderPlaylist] = []
     var localHierarchyVersion: Int? = nil
     var reconciledServers: Set<String>? = nil
+    var hiddenLocalFolders: Set<String>? = nil
+    var pendingRemoteLikes: [String: Bool]? = nil
+    var hiddenLocalFolderPaths: Set<String> { hiddenLocalFolders ?? [] }
+    var pendingRemoteLikesMap: [String: Bool] { pendingRemoteLikes ?? [:] }
+    func isLocalFolderHidden(_ folder: String) -> Bool {
+        hiddenLocalFolderPaths.contains { folder == $0 || folder.hasPrefix($0 + "/") }
+    }
     var visiblePlaylists: [FolderPlaylist] {
         playlists.filter { playlist in
-            playlist.source != .local || !playlists.contains {
+            guard playlist.source == .local else { return true }
+            return !isLocalFolderHidden(playlist.folder) && !playlists.contains {
                 $0.source == .local && playlist.folder.hasPrefix($0.folder + "/")
             }
         }
@@ -74,6 +82,14 @@ actor LibraryPreferencesStorage {
         if liked { state.favorites.insert(id) } else { state.favorites.remove(id) }
         return try save(state)
     }
+    // Keeps a heart toggled while offline queued so it reaches the server once Wave reconnects.
+    func setPendingRemoteLike(_ id: String, liked: Bool?) throws -> LibraryPreferencesState {
+        var state = try read()
+        var pending = state.pendingRemoteLikesMap
+        if let liked { pending[id] = liked } else { pending.removeValue(forKey: id) }
+        state.pendingRemoteLikes = pending.isEmpty ? nil : pending
+        return try save(state)
+    }
     func synchronizeServer(_ base: String, paths: Set<String>, markReconciled: Bool = false) throws -> LibraryPreferencesState {
         var state = try read()
         state.favorites = state.favorites.filter { !$0.hasPrefix(base) }
@@ -88,10 +104,20 @@ actor LibraryPreferencesStorage {
     func add(_ playlist: FolderPlaylist) throws -> LibraryPreferencesState {
         var state = try read()
         if !state.playlists.contains(where: { $0.source == playlist.source && $0.folder == playlist.folder && $0.server == playlist.server }) { state.playlists.append(playlist) }
+        if playlist.source == .local {
+            var hidden = state.hiddenLocalFolderPaths
+            hidden = hidden.filter { !(playlist.folder == $0 || playlist.folder.hasPrefix($0 + "/")) }
+            state.hiddenLocalFolders = hidden
+        }
         return try save(state)
     }
     func remove(_ id: String) throws -> LibraryPreferencesState {
         var state = try read()
+        if let playlist = state.playlists.first(where: { $0.id == id }), playlist.source == .local {
+            var hidden = state.hiddenLocalFolderPaths
+            hidden.insert(playlist.folder)
+            state.hiddenLocalFolders = hidden
+        }
         state.playlists.removeAll { $0.id == id }
         return try save(state)
     }
@@ -105,6 +131,9 @@ final class LibraryPreferences: ObservableObject {
     @Published var error: String?
     private let storage: LibraryPreferencesStorage
     private let serverSession: URLSession
+    /// Si está, los likes de canciones con id sha256 van por la cola de sync (optimista, offline).
+    var sync: SyncCoordinator?
+    private var syncSubscription: AnyCancellable?
     private var waiters: [CheckedContinuation<Void, Never>] = []
     init() {
         let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("WaveMusic", isDirectory: true)
@@ -128,6 +157,15 @@ final class LibraryPreferences: ObservableObject {
         catch { self.error = "No se pudieron organizar tus playlists: \(error.localizedDescription)" }
     }
     func liked(_ id: String) -> Bool { state.favorites.contains(id) }
+    /// Con sha conocido manda el estado de sync (incluye likes de otros dispositivos); si no, el espejo local.
+    func liked(_ song: PlaybackSong) -> Bool {
+        if let sync, let sha = sync.sha(for: song) { return sync.isLiked(sha) }
+        return state.favorites.contains(song.id)
+    }
+    func attach(_ coordinator: SyncCoordinator) {
+        sync = coordinator
+        syncSubscription = coordinator.$likedShas.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
     private func beginSaving() async {
         while saving { await withCheckedContinuation { waiters.append($0) } }
         saving = true
@@ -146,24 +184,37 @@ final class LibraryPreferences: ObservableObject {
     func saveLike(_ song: PlaybackSong) async -> Bool {
         await writeLike(song, desired: true)
     }
+    func setLike(_ song: PlaybackSong, liked: Bool) async -> Bool {
+        await writeLike(song, desired: liked)
+    }
     private func writeLike(_ song: PlaybackSong, desired: Bool?) async -> Bool {
         guard ready, !pendingLikes.contains(song.id) else { return false }
         pendingLikes.insert(song.id)
         await beginSaving()
         defer { pendingLikes.remove(song.id); finishSaving() }
         error = nil
-        let liked = desired ?? !state.favorites.contains(song.id)
+        let liked = desired ?? !self.liked(song)
         do {
-            if let base = song.serverBase {
-                let api = try WaveAPI(server: base.absoluteString, session: serverSession)
-                try await api.setLike(song.track.relPath, liked: liked)
+            if let sync, let sha = sync.sha(for: song) {
+                try await sync.setLike(sha, liked: liked)
+                state = try await storage.favorite(song.id, liked: liked)
+                return true
             }
             state = try await storage.favorite(song.id, liked: liked)
-            return true
         } catch {
             self.error = "No se pudo guardar Me gusta: \(error.localizedDescription)"
             return false
         }
+        guard let base = song.serverBase else { return true }
+        do {
+            let api = try WaveAPI(server: base.absoluteString, session: serverSession)
+            try await api.setLike(song.track.relPath, liked: liked)
+            if state.pendingRemoteLikesMap[song.id] != nil, let updated = try? await storage.setPendingRemoteLike(song.id, liked: nil) { state = updated }
+        } catch {
+            // No real connectivity: the heart stays local and retries on the next synchronizeServer().
+            if let updated = try? await storage.setPendingRemoteLike(song.id, liked: liked) { state = updated }
+        }
+        return true
     }
 
     func synchronizeServer(_ api: WaveAPI) async {
@@ -171,10 +222,18 @@ final class LibraryPreferences: ObservableObject {
         await beginSaving()
         defer { finishSaving() }
         guard !Task.isCancelled else { return }
+        let base = api.base.absoluteString
+        for (id, liked) in state.pendingRemoteLikesMap where id.hasPrefix(base) {
+            let path = String(id.dropFirst(base.count))
+            guard WaveAPI.safePath(path) else { continue }
+            do {
+                try await api.setLike(path, liked: liked)
+                if let updated = try? await storage.setPendingRemoteLike(id, liked: nil) { state = updated }
+            } catch { } // Still unreachable: keep queued for the next reconnect.
+        }
         do {
             let likes: [String: Bool] = try await api.get(["api", "likes"])
             var paths = Set(likes.filter { $0.value && WaveAPI.safePath($0.key) }.map(\.key))
-            let base = api.base.absoluteString
             let recovering = state.reconciledServers?.contains(base) != true
             if recovering {
                 let savedPaths = state.favorites.compactMap { id -> String? in
@@ -229,15 +288,15 @@ struct LikeButton: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         Button { UISelectionFeedbackGenerator().selectionChanged(); Task { await preferences.toggle(song) } } label: {
-            Image(systemName: preferences.liked(song.id) ? "heart.fill" : "heart")
-                .foregroundStyle(preferences.liked(song.id) ? Color.red : (scheme == .dark ? Color.white : Color.black))
-                .shadow(color: (scheme == .dark ? Color.white : Color.black).opacity(0.15), radius: 2)
+            Image(systemName: preferences.liked(song) ? "heart.fill" : "heart")
+                .foregroundStyle(preferences.liked(song) ? Color.red : (scheme == .dark ? Color.white : Color.black))
+                .fontWeight(.light)
                 .frame(width: compact ? 44 : 48, height: compact ? 44 : 56).contentShape(Rectangle())
         }.buttonStyle(.borderless).disabled(!preferences.ready || preferences.pendingLikes.contains(song.id))
             .overlay {
                 if preferences.pendingLikes.contains(song.id) { ProgressView().tint(.red).allowsHitTesting(false) }
             }
-            .accessibilityLabel(preferences.liked(song.id) ? "Quitar Me gusta" : "Me gusta")
-            .accessibilityValue(preferences.liked(song.id) ? "Activado" : "Desactivado")
+            .accessibilityLabel(preferences.liked(song) ? "Quitar Me gusta" : "Me gusta")
+            .accessibilityValue(preferences.liked(song) ? "Activado" : "Desactivado")
     }
 }
