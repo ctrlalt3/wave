@@ -28,3 +28,5 @@
 - [x] r3 Precisar regla de reinicio con buffer vacío y since negativo en design.md
 - [x] r4 Documentar en design.md que el éxito de otros cmd sí se registra (decisión D)
 - [x] r5 Revisión: t2–t5 siguen pendientes y bloqueadas hasta fusionar b462fbf8 en main y rebasar; no hay código que aprobar todavía (se reconoce, sin cambio)
+- [x] r7 Nota en design.md: el éxito de otros cmd sondeados genera ruido; queda para t3 (decisión D)
+- [x] r6 Sacar graphify-out/GRAPH_REPORT.md del control de versiones (ajeno al ticket)

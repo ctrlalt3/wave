@@ -64,7 +64,7 @@ Reglas adicionales:
 
 - **Conexiones normales no se registran.** No se registran la apertura (`accept`) ni el cierre normal (`.cancelled`). Así un cliente que sondea con `nc` no llena el buffer.
 - **`state` y `logs` que terminan bien no se registran.** Sus errores sí.
-- **El éxito de los demás cmd (p. ej. `act`) sí se registra** como info/cmd. Un cliente que los sondee llenará el buffer; es una decisión consciente y la exención no se amplía.
+- **El éxito de los demás cmd (p. ej. `act`) sí se registra** como info/cmd. Un cliente que los sondee llenará el buffer; es una decisión consciente y la exención no se amplía. Nota para t3: probar que un cmd sondeado distinto de `state`/`logs` añade una sola entrada por petición.
 - **Código de error fijo.** En `act` «play», el error de `WavePlayer` se registra como código fijo `play_failed`, nunca como texto libre. El error puede venir de una reproducción anterior, así que no se trata como error de la petición actual.
 - **Nunca el valor de `cmd` recibido** en `unknown_cmd` ni en `invalid_json`.
 
