@@ -29,7 +29,9 @@
 		2009CFF0D576D5B0CC0A723C /* SessionAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D71EC7380C9AB28BCD232BE /* SessionAPI.swift */; };
 		220AD5F9BF436DBF4DA6E209 /* EQProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14350584AF54993B1A95ECB6 /* EQProfile.swift */; };
 		2B02F6D11831EAD011A9F7CB /* WavePlaybackIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2EDDDBB2942F5398D62E49 /* WavePlaybackIntent.swift */; };
+		2C4BEF564614930DF8C068A9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64078123E27C5DC2E0269BF7 /* Assets.xcassets */; };
 		2C776D7167D94404E0E3803A /* SyncStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B73B13386174ED2F99BAE75 /* SyncStatusTests.swift */; };
+		2EE6AE7555B08CECD31C261F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 64078123E27C5DC2E0269BF7 /* Assets.xcassets */; };
 		2FB19190F570F30CB8DC6D31 /* ServerSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E973F0E9572B3A7510B00025 /* ServerSettingsTests.swift */; };
 		2FB641236CE64AC4072DC83F /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91EA6153B13D3B4A43AE213 /* Downloads.swift */; };
 		3015EBAEF0171A7BB35B18AF /* WaveEQ.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737D3D8DB73E1E52100C2F1D /* WaveEQ.swift */; };
@@ -234,6 +236,7 @@
 		59B0052CA020CDF491181516 /* WaveAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveAuth.swift; sourceTree = "<group>"; };
 		5B1310892C14EBCD641CB55D /* LocalFolderBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFolderBrowser.swift; sourceTree = "<group>"; };
 		5B73B13386174ED2F99BAE75 /* SyncStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusTests.swift; sourceTree = "<group>"; };
+		64078123E27C5DC2E0269BF7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		660EA9906C5638AE3408F7B2 /* PlaylistLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistLibraryView.swift; sourceTree = "<group>"; };
 		6CB9D1C349FCB26B521A546F /* WaveformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveformTests.swift; sourceTree = "<group>"; };
 		737D3D8DB73E1E52100C2F1D /* WaveEQ.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveEQ.swift; sourceTree = "<group>"; };
@@ -347,6 +350,7 @@
 			children = (
 				530AD6E2F997E18123AEA3ED /* AdaptiveLayout.swift */,
 				062287C0AB6FEDDDCBB209D9 /* AddToSession.swift */,
+				64078123E27C5DC2E0269BF7 /* Assets.xcassets */,
 				46BD1E766A2019BF961D2A99 /* AstralRelaySender.swift */,
 				9D883F2DE15B072262A60254 /* AstralReporter.swift */,
 				D7C087E688B9481BA8B51E5C /* CloudLibrary.swift */,
@@ -447,6 +451,7 @@
 			buildConfigurationList = 83FA509D1B4AE18E52D497EB /* Build configuration list for PBXNativeTarget "WaveAgent" */;
 			buildPhases = (
 				A7904C0966E7F8B67DC64C89 /* Sources */,
+				D3A51E6CAB29FDC9F33CA637 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -464,6 +469,7 @@
 			buildConfigurationList = 21A76D6326C41BBECF87F5E8 /* Build configuration list for PBXNativeTarget "Wave" */;
 			buildPhases = (
 				648D91B72CC25D0108D003E8 /* Sources */,
+				382396AE60D37A0B10CC0CCB /* Resources */,
 				F5E59DDAAB204030A1161DFC /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -579,6 +585,25 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		382396AE60D37A0B10CC0CCB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2EE6AE7555B08CECD31C261F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3A51E6CAB29FDC9F33CA637 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C4BEF564614930DF8C068A9 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		648D91B72CC25D0108D003E8 /* Sources */ = {
