@@ -25,7 +25,7 @@
 - [ ] requestAnimationFrame
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Base: instantánea del desktop sin commitear · desktop/ + openspec/specs/debug-mcp/ · verify: Existen desktop/main.cjs y desktop/mcp/{server,interact,harness}.cjs y está el commit de t1. El resultado de npm test está en handoff.md.
