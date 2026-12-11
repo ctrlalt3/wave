@@ -4,27 +4,27 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] 858ca1b5
-- [ ] desktop/mcp/server.cjs register tools
-- [ ] desktop/mcp/interact.cjs pageSnapshot pageAct
-- [ ] desktop/mcp/harness.cjs effect external
-- [ ] openspec/specs/debug-mcp/spec.md Interacción con la interfaz
 - [ ] WavePlayer.shared
 - [ ] WaveApp @main
-- [ ] ios/scripts/generate-project.py
-- [ ] group.app.wave.music
-- [ ] UIBackgroundModes audio AVAudioSession
+- [ ] WaveHome section select
+- [ ] WaveWidgetStore.group
+- [ ] setCategory(.playback
+- [ ] MPMusicPlayerController.applicationQueuePlayer
+- [ ] ios/scripts/generate-project.py configurations
+- [ ] ios/scripts/test-project.py test_same_app_group
+- [ ] UIBackgroundModes audio
+- [ ] validate-xcode.py -scheme Wave
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Prueba de viabilidad en iPhone físico y design.md · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/design.md · verify: design.md con el resultado medido en el dispositivo y la decisión aprobada por la persona
-- [ ] t2 Variante Debug «Wave Agent» con su propio bundle id y App Group (dep: t1) · ios/project.yml + ios/scripts/generate-project.py + ios/Info.plist · verify: xcodegen generate && xcodebuild -scheme WaveAgent -destination 'generic/platform=iOS' build
-- [ ] t3 AgentServer solo para DEBUG dentro de la app (dep: t2) · ios/Wave/AgentServer.swift + ios/Wave/WaveApp.swift · verify: xcodebuild test -scheme WaveAgent en el iPhone 15 Pro; un nc por iproxy responde a snapshot
-- [ ] t4 Herramientas ios_* en el MCP wave-debug (dep: t1) · desktop/mcp/ios.cjs + desktop/mcp/server.cjs · verify: npm --prefix desktop test (si existe) y llamada MCP ios_snapshot contra el dispositivo
-- [ ] t5 Tests unitarios del protocolo del AgentServer (dep: t3) · ios/WaveTests/AgentServerTests.swift · verify: xcodebuild test -scheme Wave -only-testing:WaveTests/AgentServerTests
-- [ ] t6 Verificación final en el iPhone 15 Pro y handoff (dep: t2, t3, t4, t5) · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/handoff.md · verify: Compilar en Release no incluye AgentServer; ios_snapshot e ios_act funcionan en el dispositivo; la app Wave no cambia
+- [ ] t1 design.md con el diseño de WaveAgent y una checklist de medición · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/design.md · verify: design.md existe, recoge el protocolo (state/act con ejemplos), los límites y la checklist; no menciona Bonjour ni token
+- [ ] t2 Target WaveAgent y WaveAgentTests en el generador y en project.yml · ios/project.yml + ios/scripts/generate-project.py + ios/scripts/test-project.py + ios/Wave.xcodeproj/project.pbxproj + ios/Wave.xcodeproj/xcshareddata/xcschemes/WaveAgent.xcscheme + ios/WaveAgent/Info.plist + ios/WaveAgent/WaveAgent.entitlements + ios/WaveAgent/AgentServer.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Shared/WaveWidgetState.swift · verify: python3 ios/scripts/test-project.py pasa y el pbxproj de Wave/WaveWidgets no cambia en sus settings; xcodebuild -project ios/Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO compila
+- [ ] t3 AgentServer (NWListener en loopback, state/act) y enganche en WaveApp (dep: t2) · ios/WaveAgent/AgentServer.swift + ios/Wave/WaveApp.swift · verify: xcodebuild -scheme WaveAgent -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO; xcodebuild -scheme Wave -configuration Release build CODE_SIGNING_ALLOWED=NO sigue compilando
+- [ ] t7 Audio que se mezcla en WaveAgent y bloqueo de la biblioteca de Música (dep: t2) · ios/Wave/WavePlayer.swift · verify: xcodebuild -scheme WaveAgent y -scheme Wave -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO compilan; en el diff de Wave sin el flag no cambia el comportamiento
+- [ ] t5 Tests unitarios del protocolo de AgentServer (dep: t3) · ios/WaveAgentTests/AgentServerTests.swift · verify: xcodebuild build-for-testing -scheme WaveAgent -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO; en el dispositivo: xcodebuild test -scheme WaveAgent -destination 'platform=iOS,name=iPhone 15 Pro' -only-testing:WaveAgentTests
+- [ ] t6 Verificación final y handoff (dep: t1, t2, t3, t7, t5) · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/handoff.md · verify: Release de Wave sin el símbolo AgentServer; nc por iproxy responde con JSON a state y act; test-project.py en verde; el diff no toca la configuración de Wave ni la de WaveWidgets
 
 ## 5. Revisión
 - [ ] Revisar los cambios
