@@ -75,28 +75,28 @@ struct DeviceMusicLibraryView: View {
     var body: some View {
         List {
             if library.authorization == .authorized {
-                Text("La biblioteca de la app Música de este dispositivo.").font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear)
-                if let notice = library.notice { Text(notice).font(.caption).listRowBackground(Color.clear) }
+                Text("La biblioteca de la app Música de este dispositivo.").font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                if let notice = library.notice { Text(notice).font(.caption).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
                 if library.songs.isEmpty {
-                    WaveMessage(title: "Tu biblioteca de Música está vacía.", detail: "Las canciones sincronizadas desde tu Mac o añadidas a Música aparecerán aquí. Para archivos sueltos, usa Importar canciones en Mi iPhone.").listRowBackground(Color.clear)
+                    WaveMessage(title: "Tu biblioteca de Música está vacía.", detail: "Las canciones sincronizadas desde tu Mac o añadidas a Música aparecerán aquí. Para archivos sueltos, usa Importar canciones en Mi iPhone.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 }
                 NavigationLink { DeviceSongsView(title: "Todas las canciones", songs: library.songs) } label: {
                     FolderRow(name: "Todas las canciones", count: library.songs.count)
-                }.listRowBackground(WaveTheme.surface)
+                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
                 collections("Álbumes", library.albums)
                 collections("Artistas", library.artists)
                 collections("Playlists", library.playlists)
             } else {
-                WaveMessage(title: "Tu música del iPhone, en Wave.", detail: "Permite el acceso para ver tus canciones, álbumes, artistas y playlists de la app Música.").listRowBackground(Color.clear)
+                WaveMessage(title: "Tu música del iPhone, en Wave.", detail: "Permite el acceso para ver tus canciones, álbumes, artistas y playlists de la app Música.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 if library.authorization == .notDetermined {
-                    Button("Permitir acceso a Música") { Task { await library.requestAccess() } }.disabled(library.loading).listRowBackground(WaveTheme.selected)
+                    Button("Permitir acceso a Música") { Task { await library.requestAccess() } }.disabled(library.loading).listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
                 } else if library.authorization == .denied {
-                    Text("El acceso está desactivado. Puedes permitirlo en los ajustes de Wave.").font(.subheadline).listRowBackground(Color.clear)
+                    Text("El acceso está desactivado. Puedes permitirlo en los ajustes de Wave.").font(.subheadline).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                     Button("Abrir ajustes de Wave") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }.listRowBackground(WaveTheme.selected)
+                    }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
                 } else {
-                    Text("Este dispositivo restringe el acceso a la biblioteca de Música.").listRowBackground(Color.clear)
+                    Text("Este dispositivo restringe el acceso a la biblioteca de Música.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 }
             }
         }.waveLibraryStyle()
@@ -110,7 +110,7 @@ struct DeviceMusicLibraryView: View {
             ForEach(values) { collection in
                 NavigationLink { DeviceSongsView(title: collection.title, songs: collection.songs) } label: {
                     PlaylistRow(name: collection.title, count: collection.songs.count, artwork: collection.songs.first?.item.artwork)
-                }.listRowBackground(WaveTheme.surface)
+                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             }
         } header: { WaveSectionHeader(title: title) }
     }
@@ -139,16 +139,16 @@ struct DeviceSongsView: View {
     var body: some View {
         let visible = self.visible
         return List {
-            TrackSortMenu(sort: $sort).listRowBackground(Color.clear)
-            Toggle("Solo en el dispositivo", isOn: $downloadedOnly).font(.subheadline).listRowBackground(Color.clear)
+            TrackSortMenu(sort: $sort).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+            Toggle("Solo en el dispositivo", isOn: $downloadedOnly).font(.subheadline).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             if !favoritesOnly {
-                Toggle("Solo favoritas", isOn: $likedOnly).listRowBackground(Color.clear)
+                Toggle("Solo favoritas", isOn: $likedOnly).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             }
             if let first = visible.first {
-                Button { player.play(first.playable, queue: visible.map(\.playable)) } label: { Label("Reproducir playlist", systemImage: "play.fill") }.listRowBackground(WaveTheme.selected)
+                Button { player.play(first.playable, queue: visible.map(\.playable)) } label: { Label("Reproducir playlist", systemImage: "play.fill") }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
             }
-            if visible.isEmpty { WaveMessage(title: "No hay canciones en esta vista.", detail: "Desactiva el filtro para ver también las canciones de iCloud o prueba otra búsqueda.").listRowBackground(Color.clear) }
-            Section("\(visible.count) canciones") {
+            if visible.isEmpty { WaveMessage(title: "No hay canciones en esta vista.", detail: "Desactiva el filtro para ver también las canciones de iCloud o prueba otra búsqueda.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            Section(header: Text("\(visible.count) canciones").listRowInsets(WaveTheme.flushInsets)) {
                 ForEach(visible) { song in
                     HStack(spacing: 0) {
                     Button { player.play(song.playable, queue: visible.map(\.playable)) } label: {
@@ -159,7 +159,7 @@ struct DeviceSongsView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).buttonStyle(.plain)
                     LikeButton(song: song.playable)
                     }.modifier(WaveSongMenu(song: song.playable, playQueue: { visible.map(\.playable) }))
-                        .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == song.playable.id ? WaveTheme.selected : WaveTheme.surface)
+                        .listRowInsets(WaveTheme.flushInsets).listRowBackground(player.current?.id == song.playable.id ? WaveTheme.selected : WaveTheme.surface)
                 }
             }
         }.waveLibraryStyle()

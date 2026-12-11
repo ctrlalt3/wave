@@ -11,9 +11,9 @@ struct SessionHistoryView: View {
 
     var body: some View {
         List {
-            if let notice { Text(notice).font(.caption).textSelection(.enabled).listRowBackground(Color.clear) }
+            if let notice { Text(notice).font(.caption).textSelection(.enabled).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
             if events.isEmpty && !busy && notice == nil {
-                WaveMessage(title: "Sin cambios todavía.", detail: "Aquí verás las canciones que llegan y las que se van.").listRowBackground(Color.clear)
+                WaveMessage(title: "Sin cambios todavía.", detail: "Aquí verás las canciones que llegan y las que se van.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             }
             ForEach(events) { event in
                 HStack(spacing: 12) {
@@ -31,9 +31,9 @@ struct SessionHistoryView: View {
                     if event.removed {
                         Button("Restaurar") { Task { await restore(event) } }.buttonStyle(.bordered).disabled(busy)
                     }
-                }.listRowBackground(WaveTheme.surface)
+                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             }
-            if busy { ProgressView().listRowBackground(Color.clear) }
+            if busy { ProgressView().listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
             if hasMore { Button("Ver anteriores") { Task { await load(before: events.last?.id) } }.disabled(busy) }
         }
         .waveLibraryStyle()

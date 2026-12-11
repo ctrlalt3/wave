@@ -54,8 +54,14 @@ enum WaveTheme {
 
     static let radius: CGFloat = 8
     /// Margen lateral de toda la UI: el mismo que el título grande de la barra de navegación.
-    static let pageMargin: CGFloat = 20
-    static let rowInsets = EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0)
+    /// 20 pt en pantallas anchas (iPad, Plus/Max, >= 414 pt) y 16 pt en el resto: lo que el sistema da al título grande.
+    static var pageMargin: CGFloat {
+        UIDevice.current.userInterfaceIdiom == .pad || UIScreen.main.bounds.width >= 414 ? 20 : 16
+    }
+    /// Filas con fondo de tarjeta: el borde cae en el margen y el contenido queda 12 pt dentro.
+    static let cardInsets = EdgeInsets(top: 2, leading: 12, bottom: 2, trailing: 12)
+    /// Filas sin fondo, textos y encabezados: el borde cae justo en el margen de página.
+    static let flushInsets = EdgeInsets()
 
     // SF condensada para títulos; el resto, estilos de texto del sistema.
     static let titleFont = Font.title2.width(.condensed).weight(.heavy)

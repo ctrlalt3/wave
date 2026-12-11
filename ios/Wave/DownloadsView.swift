@@ -23,10 +23,10 @@ struct DownloadsView: View {
                     Text(server.isEmpty ? "Falta el servidor. Añádelo en Ajustes para poder descargar." : "Sin conexión con el servidor. Conéctate para descargar.")
                         .font(.subheadline).foregroundStyle(WaveTheme.secondary)
                     if !server.isEmpty { Button("Conectar") { connected = true } }
-                }.listRowBackground(Color.clear)
+                }.listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             } else if sync.status == .offline {
                 Text("No hay red. La descarga necesita llegar al servidor.")
-                    .font(.subheadline).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear)
+                    .font(.subheadline).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             }
             Section {
                 HStack {
@@ -44,11 +44,11 @@ struct DownloadsView: View {
                 }
                 if rejected { Text(DownloadLink.rejection).font(.caption).foregroundStyle(WaveTheme.danger) }
                 Picker("Guardar en", selection: Binding(get: { destination }, set: { folder = $0 })) {
-                    Section("Biblioteca") {
+                    Section(header: Text("Biblioteca").listRowInsets(WaveTheme.flushInsets)) {
                         ForEach(options.library, id: \.self) { Text($0).tag($0) }
                     }
                     if !options.session.isEmpty {
-                        Section("Sesión") {
+                        Section(header: Text("Sesión").listRowInsets(WaveTheme.flushInsets)) {
                             ForEach(options.session, id: \.self) { Text(DownloadDestination.label($0)).tag($0) }
                         }
                     }
@@ -60,12 +60,12 @@ struct DownloadsView: View {
                 } label: { Label("Descargar", systemImage: "arrow.down.circle") }
                     .disabled(url == nil || !ready)
             } header: { WaveSectionHeader(title: "Nueva descarga") }
-                .listRowBackground(WaveTheme.surface)
+                .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             if !queue.items.isEmpty {
                 Section {
                     ForEach(queue.items) { item in row(item) }
                 } header: { WaveSectionHeader(title: "Descargas") }
-                    .listRowBackground(WaveTheme.surface)
+                    .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             }
             if ready { linkedSection }
         }
@@ -93,7 +93,7 @@ struct DownloadsView: View {
             }
             ForEach(linked.items) { playlist in linkedRow(playlist) }
         } header: { WaveSectionHeader(title: "Playlists ligadas") }
-            .listRowBackground(WaveTheme.surface)
+            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
     }
 
     private func linkedRow(_ playlist: LinkedPlaylist) -> some View {

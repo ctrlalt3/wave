@@ -7,9 +7,9 @@ struct SessionTrashView: View {
 
     var body: some View {
         List {
-            if let error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear) }
+            if let error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
             if entries.isEmpty {
-                Section { Text("La papelera está vacía.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface)
+                Section { Text("La papelera está vacía.").foregroundStyle(WaveTheme.secondary) }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             } else {
                 Section {
                     ForEach(entries) { entry in
@@ -27,7 +27,7 @@ struct SessionTrashView: View {
                     }
                 } footer: {
                     Text("A los 30 días se borran para siempre.").font(.caption).foregroundStyle(WaveTheme.secondary)
-                }.listRowBackground(WaveTheme.surface)
+                }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             }
         }
         .waveLibraryStyle().wavePage(title: "Papelera")

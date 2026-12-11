@@ -302,22 +302,22 @@ struct ServerLibraryView: View {
     var body: some View {
         List {
             if !connected {
-                WaveMessage(title: "Estás sin conexión.", detail: "Conéctate para ver la biblioteca del servidor.").listRowBackground(Color.clear)
+                WaveMessage(title: "Estás sin conexión.", detail: "Conéctate para ver la biblioteca del servidor.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 Button("Conectar") { connected = true }
             }
-            if loading { ProgressView("Conectando con Wave…").listRowBackground(Color.clear) }
+            if loading { ProgressView("Conectando con Wave…").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
             if let error {
-                Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear)
+                Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 Button("Volver a conectar") { Task { await load() } }
             }
             if connected && !loading && error == nil && folders.isEmpty {
-                WaveMessage(title: "Tu colección, en su sitio.", detail: "Las carpetas del servidor aparecerán aquí.").listRowBackground(Color.clear)
+                WaveMessage(title: "Tu colección, en su sitio.", detail: "Las carpetas del servidor aparecerán aquí.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             }
             if let api {
-                DiscoverSection(presentedSession: $discoverSession, api: api, serverFolders: folders).listRowBackground(Color.clear)
+                DiscoverSection(presentedSession: $discoverSession, api: api, serverFolders: folders).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 NavigationLink {
                     ServerFolderView(folder: WaveFolder(name: "Todas las canciones", count: total), api: api, allTracks: true)
-                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.rowInsets)
+                } label: { FolderRow(name: "Todas las canciones", count: total) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
                 Section {
                     ForEach(folders.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { folder in
                         HStack(spacing: 8) {
@@ -326,7 +326,7 @@ struct ServerLibraryView: View {
                             }.buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                             DiscoverFolderButton(folder: folder.name, presentedSession: $discoverSession, api: api)
                         }.modifier(SessionAddMenu(addition: .serverFolder(folder.name, api)))
-                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
                             .swipeActions {
                                 if let playlist = preferences.state.playlists.first(where: { $0.source == .server && $0.folder == folder.name && $0.server == api.base.absoluteString }) {
                                     Button("Quitar de Playlists", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
@@ -380,22 +380,22 @@ struct ServerFolderView: View {
     var body: some View {
         let visible = self.visible
         return List {
-            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear)
+            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             if let first = visible.first(where: { !hidden.contains($0.id) }) {
                 Button { player.play(first, queue: visible.filter { !hidden.contains($0.id) }, api: api) } label: {
                     Label("Reproducir playlist", systemImage: "play.fill")
-                }.listRowBackground(WaveTheme.selected)
+                }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
             }
             if !allTracks {
                 Button { Task { await downloadPlaylist() } } label: {
                     Label(downloading ? "Descargando…" : "Descargar playlist completa", systemImage: "arrow.down.circle")
-                }.disabled(downloading || !WaveConnectivity.connected).listRowBackground(Color.clear)
-                if let downloadNotice { Text(downloadNotice).font(.caption).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear) }
+                }.disabled(downloading || !WaveConnectivity.connected).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+                if let downloadNotice { Text(downloadNotice).font(.caption).foregroundStyle(WaveTheme.secondary).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
             }
-            if loading { ProgressView("Cargando canciones…").listRowBackground(Color.clear) }
-            if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear) }
-            if !loading && error == nil && visible.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Prueba otra búsqueda o carpeta.").listRowBackground(Color.clear) }
-            Section("\(visible.count) canciones") {
+            if loading { ProgressView("Cargando canciones…").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            if !loading && error == nil && visible.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Prueba otra búsqueda o carpeta.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            Section(header: Text("\(visible.count) canciones").listRowInsets(WaveTheme.flushInsets)) {
                 ForEach(visible) { track in
                     HStack(spacing: 0) {
                         Button { player.play(track, queue: visible.filter { !hidden.contains($0.id) || $0.id == track.id }, api: api) } label: {
@@ -404,7 +404,7 @@ struct ServerFolderView: View {
                         }.buttonStyle(.plain)
                         if let song = try? PlaybackSong.server(track, api: api) { LikeButton(song: song) }
                     }.modifier(WaveServerSongMenu(track: track, tracks: visible, api: api))
-                        .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == api.base.absoluteString + track.id ? WaveTheme.selected : WaveTheme.surface)
+                        .listRowInsets(WaveTheme.flushInsets).listRowBackground(player.current?.id == api.base.absoluteString + track.id ? WaveTheme.selected : WaveTheme.surface)
                         .swipeActions {
                             Button(hidden.contains(track.id) ? "Mostrar" : "Ocultar") { Task { await setHidden(track) } }.tint(WaveTheme.accent).disabled(saving)
                         }.moveDisabled(sort != .manual || !search.isEmpty || saving || favoritesOnly)
@@ -505,11 +505,11 @@ struct LocalLibraryView: View {
                 Button { importingFolder = false; importer = true } label: { Label("Importar canciones", systemImage: "plus") }.disabled(local.importing || !local.ready)
                 Button { importingFolder = true; importer = true } label: { Label("Añadir carpeta", systemImage: "folder.badge.plus") }.disabled(local.importing || !local.ready || !preferences.ready || preferences.saving)
                 Text("Las carpetas de dentro se añaden como playlists.").font(.caption).foregroundStyle(WaveTheme.secondary)
-            } label: { Text("Añadir").font(WaveTheme.headingFont) }.listRowBackground(WaveTheme.surface)
-            if local.importing { ProgressView("Importando música…").listRowBackground(Color.clear) }
-            if let notice = local.notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).textSelection(.enabled).listRowBackground(Color.clear) }
-            DiscoverSection(presentedSession: $discoverSession).listRowBackground(Color.clear)
-            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.rowInsets)
+            } label: { Text("Añadir").font(WaveTheme.headingFont) }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
+            if local.importing { ProgressView("Importando música…").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            if let notice = local.notice { Text(notice).font(.caption).foregroundStyle(WaveTheme.secondary).textSelection(.enabled).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            DiscoverSection(presentedSession: $discoverSession).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
+            NavigationLink { LocalTracksView() } label: { FolderRow(name: "Todas las canciones", count: local.songs.filter { !$0.hidden }.count) }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
             if !hiddenFolders.isEmpty {
                 Section {
                     ForEach(hiddenFolders, id: \.self) { folder in
@@ -529,9 +529,9 @@ struct LocalLibraryView: View {
                     } label: { Label("Ordenar por", systemImage: "arrow.up.arrow.down") }
                     Spacer()
                     Toggle("Con favoritos", isOn: $likedOnly).toggleStyle(.button)
-                }.font(.subheadline).listRowBackground(Color.clear)
+                }.font(.subheadline).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 if local.songs.isEmpty && !local.importing {
-                    WaveMessage(title: "Tu colección, en su sitio.", detail: "Importa canciones o una carpeta desde Archivos.").listRowBackground(Color.clear)
+                    WaveMessage(title: "Tu colección, en su sitio.", detail: "Importa canciones o una carpeta desde Archivos.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
                 }
                 ForEach(visibleFolders, id: \.self) { folder in
                     HStack(spacing: 8) {
@@ -539,7 +539,7 @@ struct LocalLibraryView: View {
                             .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                         DiscoverFolderButton(folder: folder, presentedSession: $discoverSession)
                     }.modifier(SessionAddMenu(addition: .localFolder(folder)))
-                        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                        .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
                         .swipeActions {
                             if let playlist = preferences.state.playlists.first(where: { $0.source == .local && $0.folder == folder }) {
                                 Button("Quitar playlist", role: .destructive) { Task { await preferences.remove(playlist) } }.disabled(preferences.saving)
@@ -547,8 +547,8 @@ struct LocalLibraryView: View {
                         }
                 }
             }
-            Section("Música de tu dispositivo") {
-                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+            Section(header: Text("Música de tu dispositivo").listRowInsets(WaveTheme.flushInsets)) {
+                NavigationLink { DeviceMusicLibraryView() } label: { PlaylistRow(name: "Biblioteca de Música", count: device.authorization == .authorized ? device.songs.count : nil, subtitle: "Canciones, álbumes y playlists") }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             }
         }.waveLibraryStyle()
             .wavePage(title: WaveSection.local.title, search: $search, prompt: "Buscar playlists", root: true)
@@ -615,14 +615,14 @@ struct LocalTracksView: View {
         let visible = self.visible
         let children = self.children
         return List {
-            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear)
+            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             if !favoritesOnly {
-                Toggle("Solo favoritas", isOn: $likedOnly).listRowBackground(Color.clear)
+                Toggle("Solo favoritas", isOn: $likedOnly).listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets)
             }
             if let first = visible.first(where: { !$0.hidden }) {
                 Button { player.play(local.playable(first), queue: visible.filter { !$0.hidden }.map { local.playable($0) }) } label: {
                     Label("Reproducir playlist", systemImage: "play.fill")
-                }.listRowBackground(WaveTheme.selected)
+                }.listRowBackground(WaveTheme.selected).listRowInsets(WaveTheme.cardInsets)
             }
             if !children.isEmpty {
                 Section {
@@ -634,12 +634,12 @@ struct LocalTracksView: View {
                                 .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                             DiscoverFolderButton(folder: child, presentedSession: $discoverSession)
                         }.modifier(SessionAddMenu(addition: .localFolder(child)))
-                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.rowInsets)
+                            .listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
                     }
                 } header: { WaveSectionHeader(title: "Carpetas") }
             }
-            if visible.isEmpty && children.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Importa música o usa la vista Avanzada para ver canciones ocultas.").listRowBackground(Color.clear) }
-            Section("\(visible.count) canciones") {
+            if visible.isEmpty && children.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Importa música o usa la vista Avanzada para ver canciones ocultas.").listRowBackground(Color.clear).listRowInsets(WaveTheme.flushInsets) }
+            Section(header: Text("\(visible.count) canciones").listRowInsets(WaveTheme.flushInsets)) {
                 ForEach(visible) { song in
                     HStack(spacing: 0) {
                         Button {
@@ -648,7 +648,7 @@ struct LocalTracksView: View {
                             .buttonStyle(.plain)
                         LikeButton(song: local.playable(song))
                     }.modifier(WaveSongMenu(song: local.playable(song), playQueue: { visible.map { local.playable($0) } }))
-                        .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == local.playable(song).id ? WaveTheme.selected : WaveTheme.surface)
+                        .listRowInsets(WaveTheme.flushInsets).listRowBackground(player.current?.id == local.playable(song).id ? WaveTheme.selected : WaveTheme.surface)
                         .swipeActions { Button(song.hidden ? "Mostrar" : "Ocultar") { Task { await local.setHidden(song.id, hidden: !song.hidden) } }.tint(WaveTheme.accent).disabled(local.importing) }
                         .moveDisabled(sort != .manual || !search.isEmpty || local.importing || favoritesOnly || likedOnly)
                 }
@@ -704,13 +704,13 @@ struct WaveSettingsView: View {
                      ? "Wave sincroniza con el servidor mientras esto esté activado."
                      : "Wave arranca siempre desconectado y funciona sin conexión: música local, playlists y Me gusta locales siguen disponibles. Actívalo para explorar el servidor o sincronizar con la nube.")
                     .font(.caption).foregroundStyle(WaveTheme.secondary)
-            }.listRowBackground(WaveTheme.surface)
+            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             WaveCollapsibleSection(title: "Apariencia", expanded: $appearanceExpanded) {
                 Toggle("Liquid Glass y animación del reproductor", isOn: $liquidGlass)
                 Picker("Modo", selection: $appearance) { ForEach(WaveAppearance.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }
                 Picker("Color", selection: $accent) { ForEach(WaveAccent.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }
                 Text("Wave es el color propio de la app. En Modo, Sistema usa el claro u oscuro del iPhone.").font(.caption).foregroundStyle(WaveTheme.secondary)
-            }.listRowBackground(WaveTheme.surface)
+            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             SoundSettingsSection()
             WaveCollapsibleSection(title: "Servidor Wave", expanded: $serverExpanded) {
                 TextField("URL HTTPS del servidor", text: $draft).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
@@ -726,7 +726,7 @@ struct WaveSettingsView: View {
                     Text("El código se genera en el servidor o desde otro dispositivo ya dado de alta. Sirve una vez y caduca a los 10 minutos.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 }
                 if let notice { Text(notice).font(.caption) }
-            }.listRowBackground(WaveTheme.surface)
+            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             SyncSettingsSection()
             CloudLibrarySection()
             WaveCollapsibleSection(title: "Horizontal y En reposo", expanded: $dockExpanded) {
@@ -735,17 +735,17 @@ struct WaveSettingsView: View {
                 Text("El menú aparece a la izquierda al girar el dispositivo. La vista En reposo de Wave muestra reloj y música mientras la app está abierta.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 if !WaveWidgetStore.available { Text("Los widgets no están conectados. Revisa las instrucciones de instalación de esta versión.").font(.caption).foregroundStyle(WaveTheme.secondary) }
                 Text("Los widgets Elegir canción y Reproduciendo permiten seleccionar música y controlarla desde Inicio o En reposo de iOS. El widget grande Biblioteca y reproductor reúne ambos.").font(.caption).foregroundStyle(WaveTheme.secondary)
-            }.listRowBackground(WaveTheme.surface)
+            }.listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             WaveCollapsibleSection(title: "Música local", expanded: $localExpanded) {
                 Text("En Mi iPhone o Mi iPad puedes abrir tu biblioteca de Música o importar archivos desde Archivos.")
                 Text("Los originales permanecen en su ubicación. Las copias importadas ocupan espacio en este dispositivo.")
                 NavigationLink("Gestionar almacenamiento") { LocalStorageView() }
-            }.font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(WaveTheme.surface)
+            }.font(.subheadline).foregroundStyle(WaveTheme.secondary).listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
             ReportingSettingsSection()
             WaveCollapsibleSection(title: "Wave para iOS", expanded: $aboutExpanded) {
                 Text("Servidor, archivos locales y biblioteca de Música del dispositivo.")
                 Text("Versión instalada: \(version) · build \(build)").font(.caption.monospacedDigit())
-            }.font(.caption).listRowBackground(WaveTheme.surface)
+            }.font(.caption).listRowBackground(WaveTheme.surface).listRowInsets(WaveTheme.cardInsets)
         }.waveLibraryStyle()
             .wavePage(title: "Ajustes").onAppear { draft = server; enrolled = (try? WaveAPI(server: server))?.token != nil }
     }

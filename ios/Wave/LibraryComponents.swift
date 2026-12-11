@@ -192,7 +192,7 @@ struct WaveSectionHeader: View {
     var body: some View {
         Text(title).font(WaveTheme.headingFont).foregroundStyle(WaveTheme.ink).textCase(.uppercase)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2).background(WaveTheme.background)
+            .padding(.vertical, 2).background(WaveTheme.background).listRowInsets(WaveTheme.flushInsets)
             .accessibilityAddTraits(.isHeader)
     }
 }

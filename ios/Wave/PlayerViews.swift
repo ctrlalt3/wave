@@ -90,8 +90,8 @@ struct ExpandedPlayer: View {
                     // La carátula llega por detrás de la barra de pestañas para que la cola no asome.
                     artworkCard(song, width: size.width, height: max(420, size.height + bottomInset), bottomInset: bottomInset)
                         .onGeometryChange(for: Bool.self) { $0.frame(in: .named("player")).minY >= -1 } action: { atTop = $0 }
-                        .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.black)
-                    Section("Cola de reproducción · \(player.queue.count)") {
+                        .listRowInsets(WaveTheme.flushInsets).listRowSeparator(.hidden).listRowBackground(Color.black)
+                    Section(header: Text("Cola de reproducción · \(player.queue.count)").listRowInsets(WaveTheme.flushInsets)) {
                         ForEach(player.queue) { queued in
                             HStack(spacing: 0) {
                                 Button { player.play(queued, queue: player.queue) } label: {
@@ -99,7 +99,7 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : WaveTheme.surface)
+                                .listRowInsets(EdgeInsets(top: 0, leading: WaveTheme.pageMargin, bottom: 0, trailing: WaveTheme.pageMargin)).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : WaveTheme.surface)
                         }
                     }
                 }
