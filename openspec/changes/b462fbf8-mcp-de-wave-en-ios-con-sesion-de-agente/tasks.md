@@ -16,7 +16,7 @@
 - [ ] validate-xcode.py -scheme Wave
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 design.md con el diseño de WaveAgent y una checklist de medición · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/design.md · verify: design.md existe, recoge el protocolo (state/act con ejemplos), los límites y la checklist; no menciona Bonjour ni token
