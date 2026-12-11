@@ -38,3 +38,4 @@
 - [x] r13 Revisión: sin since no se evalúa el desbordamiento; devuelve la cola reciente con dropped=false (ya cubierto en AgentLog.swift:33,36 por r8)
 - [x] r16 Revisión: `}` y `else if` en la misma línea en AgentServer.handle (estilo del archivo)
 - [x] r17 Revisión: page(since: nil) devuelve la cola con dropped=false tras desbordar (ya resuelto en AgentLog.swift:33,36 por r8; sin cambios de código)
+- [x] r15 Revisión: tests de AgentServerTests separados por caso y completados (cola con limit menor, boot distinto con buffer vacío, invalid_json sin cuerpo, una entrada por cmd sondeado); fallo de listener no inyectable sin tocar AgentServer
