@@ -16,3 +16,6 @@ Riesgo: Nulo. La persona ya hizo el commit, la fusión y la instalación, y hay 
 
 ## Crítica — Crítico de eficiencia (2026-12-11)
 Sin objeciones.
+
+## Crítica — Crítico de lógica (2026-12-11)
+El ticket pide reconciliar el trabajo con `main`, pero ba86100 y 30213ed solo están en `feature/dj-harmonic-descargas` (y en astral/725ee08c). `git branch --contains` lo confirma. `main` sigue en 5921439, sin el desktop commiteado, y astral/858ca1b5 es ancestro de la rama feature, no de `main`. Si se cierra sin más, el handoff dice «fusionada» y el ticket parece cumplido, pero `main` sigue sin el trabajo. No bloquea, porque la persona ya decidió dónde vive el trabajo. Conviene dejar escrito en el handoff que la reconciliación quedó en la rama feature y que falta fusionarla a `main`, o descartarlo de forma explícita. La sección 4 «Código» recoge la nota de cierre como si fuera una tarea pendiente `[ ]`, y los archivos que lista son los del propio cambio. Al cerrar hay que marcar o descartar las secciones 2, 3, 4 y 5 de forma coherente. Si no, `tasks.md` seguirá diciendo que falta…
