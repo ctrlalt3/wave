@@ -138,6 +138,7 @@ python3 migrate_library.py
 | `SPOTIFY_REDIRECT_URI` | sin definir | Dirección a la que Spotify devuelve la autorización del servidor. |
 | `SPOTIFY_TOKEN_KEY` | sin definir | Clave con la que se cifra en disco la sesión de Spotify. |
 | `BEATPORTDL_DIR` | `~/services/beatportdl` | Carpeta con `beatportdl`, su configuración y su sesión. |
+| `RELAY_TOKEN` | sin definir | Token del relay de reportes (`/api/relay/errors`). En el servidor va en `/etc/wave/relay.env`; el Mac lo usa con `WAVE_RELAY_URL`. Despliegue en [`deploy/relay/README.md`](deploy/relay/README.md). |
 
 ### Despliegue con varios workers
 
