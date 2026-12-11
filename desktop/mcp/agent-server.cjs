@@ -132,8 +132,6 @@ const CHANNELS = {
   'relocate': 'Reubica una canción en la nube. args: [track, carpeta].',
   'session-add-songs': 'Añade canciones a una sesión. args: [id, pick]; pick es obligatorio (sin él no hay diálogo y se rechaza).',
   'cloud-upload': 'Sube la biblioteca local a la nube.',
-  'cloud-download': 'Descarga la biblioteca de la nube.',
-  'cloud-undo-local': 'Deshace la última descarga local.',
   'cloud-undo': 'Deshace un cambio de la nube. args: [id].',
   'sync-now': 'Sincroniza ahora.',
   'harmonic-edit': 'Edita datos armónicos.',
