@@ -35,3 +35,11 @@ El verify de t1 usa `git diff --name-only` sin base. Si el implementador ya hizo
 
 ## Decisión — Analista (2026-12-11)
 Apruebo el plan. Es seguro porque solo cambia los dos .md del cambio y no toca código. Se incorporan las últimas críticas sin abrir otra ronda: 1) Verify de t1: comprobar a la vez `git diff --name-only main...HEAD` y `git status --porcelain`. Entre los dos solo pueden salir openspec/changes/56619296-…/tasks.md y handoff.md. 2) La entrada nueva de handoff.md empieza con «Referencia vigente: sustituye a las anteriores». Va completa, sin «…», e incluye: bloqueo por 81013503 (iOS, sin fusionar); no se sustituye nada con auth.py (enroll) ni con el agent-server previsto por 858ca1b5 (desktop/mcp/agent-server.cjs aún no existe); restricciones (a)–(d) escritas enteras. Las entradas anteriores no se tocan. 3) t2, t3 y t4 llevan cada una al final «ver restricciones (a)–(d) en handoff.md». 4) t4 incluye un caso de regeneración: el token antiguo se rechaza y las sesiones abiertas se cierran. 5) Marcar [x] Búsqueda (sin resultados), t1, Crítica y Revisión. Cuando 81013503…
+
+## Decisión consolidada — Programador (2026-12-11)
+Referencia vigente: sustituye a las anteriores. Bloqueado por 81013503 (iOS, no fusionado). AgentServer y WaveAgent no existen en este repo: los crea 81013503 en la app iOS (según los tickets b6e99010 y 0f41af68). No se sustituye nada: no se usa el enroll de server-library-sync (auth.py) ni el agent-server previsto por 858ca1b5 (desktop/mcp/agent-server.cjs aún no existe). Hasta que 81013503 se fusione no se implementa nada: t2, t3 y t4 quedan en [ ] con [BLOQUEADO por 81013503]. Cuando se fusione, se reabre el ticket con un análisis nuevo sobre ese código.
+Restricciones fijadas:
+(a) La pantalla vive en la propia app iOS que aloja el AgentServer y lee el token dentro del proceso; no se abre ningún endpoint de red nuevo para leerlo ni para regenerarlo.
+(b) Al regenerar, el token anterior se invalida en el acto y se cierran las sesiones abiertas.
+(c) El QR es opcional; si se hace, usa CIQRCodeGenerator y sin dependencias.
+(d) En los tests el almacén del token se inyecta; no se usa el Llavero real.
