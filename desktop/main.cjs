@@ -401,6 +401,8 @@ function trusted(event) {
 const handlers = new Map();
 async function runAgent(name,args) {
   if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
+  // Sin `pick` este handler abre un diálogo nativo.
+  if (name === 'wave:session-add-songs' && !args[2]) throw new Error('canal no permitido para el agente');
   const result = await handlers.get(name)(...args); dataChanged(name); return result;
 }
 function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
