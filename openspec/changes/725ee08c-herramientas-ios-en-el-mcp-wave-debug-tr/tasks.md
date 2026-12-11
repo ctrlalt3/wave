@@ -27,3 +27,4 @@
 - [x] r3 Delta: MODIFIED de Sesión aislada e Interacción con la interfaz (acota aislamiento y App no arrancada a escritorio) · specs/debug-mcp/spec.md
 - [x] r5 Revisión: ios_act server valida URL (solo http(s) local) antes del socket + test · desktop/mcp/ios.cjs
 - [x] r6 Revisión: test por stdio de tools/list con ios_state e ios_act (ios_state sin wave_start, op desconocida y URL no local ya cubiertos) · desktop/test/mcp-ios.test.cjs
+- [x] r7 Revisión: require('zod') al principio del módulo · desktop/mcp/ios.cjs

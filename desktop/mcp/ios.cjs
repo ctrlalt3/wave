@@ -1,6 +1,7 @@
 // WaveAgent en el iPhone (ios/WaveAgent/AgentServer.swift), vía iproxy: JSON por línea en 127.0.0.1.
 // Independiente de wave_start: no usa session. register(mcp): ios_state, ios_act.
 const net = require('node:net');
+const {z} = require('zod');
 
 const HOST = '127.0.0.1';
 const MAX_LINE = 64 * 1024; // igual que AgentServer.maxLine
@@ -68,7 +69,6 @@ function checkServerUrl(url) {
 const text = value => ({content:[{type:'text',text:JSON.stringify(value)}]});
 
 function register(mcp) {
-  const {z} = require('zod');
   mcp.registerTool('ios_state',{
     description:'Estado de WaveAgent en el iPhone (pantalla, reproductor, cola). Requiere iproxy y la app WaveAgent abierta; no depende de wave_start.',
     inputSchema:{queueLimit:z.number().int().min(0).max(50).default(10).describe('Canciones a cada lado de la actual')},
