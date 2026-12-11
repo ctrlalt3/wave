@@ -18,4 +18,4 @@
 - [ ] t3 Verificación final y revisión de usos de track.name (dep: t1, t2) · verify: python3 -m unittest discover tests -v y la suite WaveTests en verde; capturas de las tres vistas con el título solo y el artista debajo; handoff.md actualizado
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
