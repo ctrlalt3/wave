@@ -30,7 +30,7 @@ function createReporter({dir, tokenFile, enabled, fetch, safe, info, endpoint = 
     if (count === null || now() - lastPurge > PURGE_EVERY) purge();
     if (count >= MAX_QUEUE) return false;
     const name = `${String(now()).padStart(15, '0')}-${crypto.randomBytes(4).toString('hex')}.json`;
-    fs.writeFileSync(path.join(at(dir), name), JSON.stringify({...info, ...report, log:lines.slice(-MAX_LOG), at:new Date(now()).toISOString()}), {mode:0o600});
+    fs.writeFileSync(path.join(at(dir), name), JSON.stringify({...info, ...report, logs:lines.slice(-MAX_LOG).join('\n'), at:new Date(now()).toISOString()}), {mode:0o600});
     count++; schedule(); return true;
   }
   // Synchronous on purpose: it runs inside uncaughtException and before app.quit().

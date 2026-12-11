@@ -26,7 +26,7 @@ final class AstralReporter: @unchecked Sendable {
 
     struct Report: Codable {
         var app: String, project: String, kind: String, title: String, message: String, stack: String
-        var section: String, version: String, device: String, log: [String], at: String
+        var section: String, version: String, device: String, logs: String?, at: String
     }
 
     static var enabled: Bool {
@@ -284,7 +284,7 @@ private extension AstralReporter.Report {
         let info = Bundle.main.infoDictionary
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
         return Self(app: AstralReporter.app, project: "wave", kind: kind, title: String(title.prefix(200)), message: String(message.prefix(2000)), stack: stack,
-                    section: section, version: version, device: "iOS " + ProcessInfo.processInfo.operatingSystemVersionString, log: Array(log.suffix(20)),
+                    section: section, version: version, device: "iOS " + ProcessInfo.processInfo.operatingSystemVersionString, logs: log.suffix(20).joined(separator: "\n"),
                     at: ISO8601DateFormatter().string(from: Date()))
     }
 }

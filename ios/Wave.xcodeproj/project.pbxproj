@@ -320,6 +320,15 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					486C2CEEEAB0411C18BA8365 = {
+						DevelopmentTeam = 3LDYV29R6S;
+					};
+					4E3F13E19A9D3829D18B820E = {
+						DevelopmentTeam = 3LDYV29R6S;
+					};
+					882C69FAF25620E48572AD83 = {
+						DevelopmentTeam = 3LDYV29R6S;
+					};
 				};
 			};
 			buildConfigurationList = C205478A8C408C9ECC4C1FF7 /* Build configuration list for PBXProject "Wave" */;
@@ -540,6 +549,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 3LDYV29R6S;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -618,6 +628,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 3LDYV29R6S;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
