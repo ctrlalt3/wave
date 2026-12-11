@@ -6,22 +6,21 @@
 ## 2. Búsqueda
 - [ ] AgentServer
 - [ ] WaveAgent
-- [ ] cmd token
+- [ ] _waveagent._tcp
 - [ ] 81013503
+- [ ] cmd token
 - [ ] regenerateToken|rotateToken
-- [ ] loopback.*token
-- [ ] usbmux|iproxy
-- [ ] enroll (auth.py)
-- [ ] safeStorage token (desktop)
+- [ ] CIQRCodeGenerator
+- [ ] Keychain|SecItemAdd (ios/)
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Localizar WaveAgent, AgentServer y el cambio 81013503 · verify: Se conocen la ruta y el repo de AgentServer y de WaveAgent, y se sabe si 81013503 está fusionado. Queda anotado en handoff.md.
-- [ ] t2 Endpoint local para leer y regenerar el token en AgentServer (dep: t1) · verify: Un test comprueba que leer el token solo responde desde loopback o con autenticación y que regenerarlo invalida el token anterior (401 con el viejo).
-- [ ] t3 Pantalla del token en WaveAgent (QR opcional, botón regenerar) (dep: t2) · verify: La pantalla muestra el token, el QR lo codifica y regenerar pide confirmación y actualiza el valor mostrado.
-- [ ] t4 Verificación final (dep: t2, t3) · verify: Pasan las suites de test del repo afectado y un segundo dispositivo se empareja por LAN escaneando el QR.
+- [ ] t1 Anotar en handoff que t1 está resuelto y el ticket bloqueado por 81013503 · openspec/changes/56619296-mostrar-el-token-lan-del-agentserver-en/handoff.md + openspec/changes/56619296-mostrar-el-token-lan-del-agentserver-en/tasks.md · verify: handoff.md recoge que AgentServer y WaveAgent los crea 81013503 en iOS y que no está fusionado. t1 marcado [x]; t2, t3 y t4 siguen [ ]. t2 reescrito como API dentro del proceso, sin endpoint.
+- [ ] t2 [BLOQUEADO por 81013503] API en proceso para leer y regenerar el token en el AgentServer de iOS (dep: t1) · verify: Test XCTest con almacén inyectado: regenerar cambia el token, el anterior da error de autenticación y las sesiones abiertas se cierran.
+- [ ] t3 [BLOQUEADO por 81013503] Pantalla del token en WaveAgent (QR opcional, botón regenerar) (dep: t2) · verify: La pantalla muestra el token. El QR (si se hace) lo codifica con CIQRCodeGenerator. Regenerar pide confirmación y actualiza el valor.
+- [ ] t4 Verificación final (dep: t2, t3) · verify: Pasan los tests de iOS (xcodebuild test) y un segundo dispositivo se empareja por LAN con el token o QR mostrado; con el token viejo, tras regenerar, falla.
 
 ## 5. Revisión
 - [ ] Revisar los cambios
