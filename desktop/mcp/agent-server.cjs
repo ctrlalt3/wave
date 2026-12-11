@@ -7,7 +7,13 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
-const SOCK = process.env.WAVE_AGENT_SOCK || path.join(os.homedir(), 'Library', 'Application Support', 'Wave', 'agent.sock');
+const { AGENT_CHANNELS } = require('../agent-channels.cjs');
+
+// userData de Electron según plataforma; el harness (userData temporal) fija WAVE_AGENT_SOCK.
+const userDataDir = () => process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support', 'Wave')
+  : process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Wave')
+  : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Wave');
+const SOCK = process.env.WAVE_AGENT_SOCK || path.join(userDataDir(), 'agent.sock');
 
 let conn = null, seq = 0;
 const pending = new Map();
@@ -179,4 +185,7 @@ if (require.main === module) {
   process.stdin.on('end', () => process.exit(0));
 }
 
-module.exports = { tools, CHANNELS };
+// Herramientas cuyo canal no está en AGENT_CHANNELS (lista vacía = contrato coherente); lo usa t8.
+const disallowedTools = () => Object.entries(tools).filter(([, t]) => t.channel && !AGENT_CHANNELS.has(t.channel)).map(([name]) => name);
+
+module.exports = { tools, CHANNELS, SOCK, disallowedTools };
