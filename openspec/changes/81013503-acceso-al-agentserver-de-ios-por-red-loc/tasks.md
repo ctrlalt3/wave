@@ -18,7 +18,7 @@
 - [ ] test_agent_target_is_isolated_from_wave_and_widgets
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Claves de red local en el Info.plist de WaveAgent (BLOQUEADA: falta fusionar b462fbf8 y hacer el rebase) · ios/scripts/generate-project.py + ios/scripts/test-project.py + ios/WaveAgent/Info.plist + ios/Wave.xcodeproj/project.pbxproj · verify: python3 ios/scripts/test-project.py pasa y git diff muestra las claves nuevas solo en ios/WaveAgent/Info.plist
