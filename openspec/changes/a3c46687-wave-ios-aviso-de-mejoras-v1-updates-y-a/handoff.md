@@ -1,5 +1,8 @@
 # Handoff — a3c46687-wave-ios-aviso-de-mejoras-v1-updates-y-a
 
+## t5 — iOS: fetch y ack por el relay (BLOQUEADA por t1)
+t5 NO hecha. En esta rama no existen ios/Wave/AstralRelaySender.swift ni AstralReporter.swift (astral/87035854 sin mergear). No se reimplementa el reporter. Cuando t1 esté: fetchUpdates() (GET /api/relay/updates) y ackUpdates(ids) (POST /api/relay/updates/ack) con Bearer + X-Relay-Token solo con RELAY_TOKEN; updates()/ack usan el relay si está configurado y mantienen la vía DEBUG; tests con URLProtocol; verificar con PlistBuddy (RELAY_TOKEN y WAVE_RELAY_URL vacíos en Release; sin RELAY_PUBLISH_TOKEN ni ASTRAL_TOKEN).
+
 ## Análisis — Orquestador Desktop (2026-12-11)
 El aviso de mejoras no existe en esta rama: vive en 87035854, que está sin fusionar (AstralReporter.updates() solo en DEBUG contra 127.0.0.1:47821, y el relay de errores en cloud_api.py:345-408). Además, iOS nunca llama a updates(): no hay interfaz para el aviso. Propuesta: invertir el relay. En cada sondeo, el desktop (astral-relay.cjs) lee /v1/updates sin hacer ack y lo publica en /api/relay/updates. El iPhone lee con Bearer + X-Relay-Token (sin token de Astral; RELAY_TOKEN solo en Debug, D11) y hace ack en el relay. El desktop reenvía ese ack a /v1/updates/ack y lo confirma en el relay. Hay dos bloqueos. Primero, hay que fusionar 87035854. Segundo, falta una decisión de producto: el desktop ya hace ack al cerrar el toast (app.js:437), y Astral entonces deja de devolver la mejora y el iPhone no la vería. Hay que decidir si «vista en un dispositivo = vista en todos» o si el desktop…
 
