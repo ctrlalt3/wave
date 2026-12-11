@@ -399,9 +399,13 @@ def folder_tracks(folder_name):
             meta["_mtime"] = mtime
             cache[rel] = meta
             updated = True
+        name, artist = meta.get("title") or f.stem, meta.get("artist") or folder_name
+        left, _, right = f.stem.partition(" - ")
+        if not meta.get("artist") and not meta.get("title") and left.strip() and right.strip():
+            artist, name = left.strip(), right.strip()
         track = {
-            "name": meta.get("title") or f.stem,
-            "artist": meta.get("artist") or folder_name,
+            "name": name,
+            "artist": artist,
             "duration": meta.get("duration", 0),
             "has_art": meta.get("has_art", False),
             "play_count": stats.get(rel, {}).get("count", 0),
