@@ -46,7 +46,6 @@
 		415B7237307AD4D531A60E49 /* WavePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8093D87C8A75F3E8DCD2494C /* WavePlayer.swift */; };
 		42730217FB7F7BF7FFB83CE8 /* SyncEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F23CD71AC185DA61C6F26FB /* SyncEngineTests.swift */; };
 		428919FFA21EC0EB60937D4B /* LocalStorageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3975A42EDE0FB7459EB421 /* LocalStorageView.swift */; };
-		42B964F90BD73B9434578090 /* AstralRelaySender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BD1E766A2019BF961D2A99 /* AstralRelaySender.swift */; };
 		447ECA14C7FBF4A0F84C5D82 /* SoundSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEE3EC22149C13D81E45DCC /* SoundSettingsSection.swift */; };
 		4C3CB38AA47198C665359D37 /* CloudLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C087E688B9481BA8B51E5C /* CloudLibrary.swift */; };
 		4F303B4EA54812633BAE3ECF /* SoundSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEE3EC22149C13D81E45DCC /* SoundSettingsSection.swift */; };
@@ -100,6 +99,7 @@
 		A3D6B786C56D31F2092787A3 /* WaveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E863532BA00B04A3C6AD003E /* WaveTheme.swift */; };
 		A3FCB397ABEAEBED6B4F6F64 /* WaveAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B0052CA020CDF491181516 /* WaveAuth.swift */; };
 		A4049B72140FA631D7A5C48A /* WaveWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 051AAC858691AF33FDCEBA04 /* WaveWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A4490C62405AB9F7FFDFB610 /* ReportingOptIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BB6E62E39B87158A065DAF /* ReportingOptIn.swift */; };
 		A76AD7112679E6F7E787CCFA /* PlaybackHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E9C944B947FFEC898973A40 /* PlaybackHistory.swift */; };
 		A992B5CF4441C24B8344DC46 /* DiscoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00ADFD4F9B8C251724D6662 /* DiscoverTests.swift */; };
 		AE78A24A9844C3930A78A7CB /* EQAudition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B5E2755717684709C6ABF0 /* EQAudition.swift */; };
@@ -112,6 +112,7 @@
 		B4A90699BF3C26571BA73A03 /* AstralReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D883F2DE15B072262A60254 /* AstralReporter.swift */; };
 		B5E3EEB9F507049451A95BBA /* WidgetStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E335D4D94BA9F47F76B6FDF /* WidgetStateTests.swift */; };
 		BBDD85F0EB4472FA07A81DF8 /* DiscoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 434ACB370838AA8A4083DF64 /* DiscoverView.swift */; };
+		BBED7FA5B1BFF0B0E49AE67A /* ReportingOptIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51BB6E62E39B87158A065DAF /* ReportingOptIn.swift */; };
 		BDF89BAF345D075008BAC0F8 /* PlayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8598AD9E8A4D24FB3BC65EE /* PlayerViews.swift */; };
 		BE2FF77A418ADCD397353EB8 /* WaveAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6759865BB7F16AA85B29502 /* WaveAPI.swift */; };
 		C082D4370078F4CC4AF9A83B /* EQFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB068AE9F9F8336E628FA00 /* EQFilter.swift */; };
@@ -121,7 +122,6 @@
 		C20AE3B4D5F6FC2AA3A234CB /* SessionDeletionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D25BE927C18BA1437ED969F /* SessionDeletionsView.swift */; };
 		C2393DD4FC4C109ED3368494 /* PlaybackSeekBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 524DA6D8DEFFFA7ED5972523 /* PlaybackSeekBarTests.swift */; };
 		C5FBCEB0BE306B40B3A0BD8C /* WaveformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB9D1C349FCB26B521A546F /* WaveformTests.swift */; };
-		C753B16B1398FC19C275B8D6 /* AstralRelaySender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BD1E766A2019BF961D2A99 /* AstralRelaySender.swift */; };
 		C884E4BAA2E47D1023973C16 /* WidgetPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EDF39DEF96BFFAE299E66D /* WidgetPlayback.swift */; };
 		C9DB348581F9FC33307629B6 /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3A24D092C9E4BD7F1889A2 /* SyncEngine.swift */; };
 		CB5F7D9DCA2A62524D1186CE /* WaveServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA421ABE45C2E7F4F5B59B3 /* WaveServer.swift */; };
@@ -210,6 +210,7 @@
 		1DEE3EC22149C13D81E45DCC /* SoundSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSettingsSection.swift; sourceTree = "<group>"; };
 		281B80AD3811142A4DBEC15C /* SyncDownloadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncDownloadsTests.swift; sourceTree = "<group>"; };
 		2B67529AD7DC40B3C02AB2B3 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
+		2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		2D71EC7380C9AB28BCD232BE /* SessionAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAPI.swift; sourceTree = "<group>"; };
 		2D9E1039C18B75F3D458968F /* SyncDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncDownloads.swift; sourceTree = "<group>"; };
 		2E8D1317478E925C49108593 /* PlaybackSeekBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSeekBar.swift; sourceTree = "<group>"; };
@@ -226,13 +227,13 @@
 		45B5E2755717684709C6ABF0 /* EQAudition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EQAudition.swift; sourceTree = "<group>"; };
 		46015C5D564085EE4E9649B6 /* WaveWidgetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveWidgetState.swift; sourceTree = "<group>"; };
 		46588BE803E5218CFDCD0FE0 /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinator.swift; sourceTree = "<group>"; };
-		46BD1E766A2019BF961D2A99 /* AstralRelaySender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AstralRelaySender.swift; sourceTree = "<group>"; };
 		4757C618436F82060803A717 /* LocalLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLibraryTests.swift; sourceTree = "<group>"; };
 		4C0E08639F99C99209A4A024 /* DockActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockActivity.swift; sourceTree = "<group>"; };
 		4D6AC1BDB56B5A1F603AE26D /* DeviceMusicLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceMusicLibrary.swift; sourceTree = "<group>"; };
 		4DF3CA6B804B266116013C15 /* AgentServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentServerTests.swift; sourceTree = "<group>"; };
 		4E47973B2AD4BE03DB488B71 /* AgentLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLog.swift; sourceTree = "<group>"; };
 		508EABA814AB639B89BA2D9E /* Wave.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Wave.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		51BB6E62E39B87158A065DAF /* ReportingOptIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportingOptIn.swift; sourceTree = "<group>"; };
 		524DA6D8DEFFFA7ED5972523 /* PlaybackSeekBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSeekBarTests.swift; sourceTree = "<group>"; };
 		52CCDA3AD43E0DF193893538 /* WidgetLibraryIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetLibraryIntegration.swift; sourceTree = "<group>"; };
 		530AD6E2F997E18123AEA3ED /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayout.swift; sourceTree = "<group>"; };
@@ -292,6 +293,7 @@
 			isa = PBXGroup;
 			children = (
 				F4D1A5F8DDA265CCA5B9513E /* Debug.xcconfig */,
+				2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -357,7 +359,6 @@
 				530AD6E2F997E18123AEA3ED /* AdaptiveLayout.swift */,
 				062287C0AB6FEDDDCBB209D9 /* AddToSession.swift */,
 				64078123E27C5DC2E0269BF7 /* Assets.xcassets */,
-				46BD1E766A2019BF961D2A99 /* AstralRelaySender.swift */,
 				9D883F2DE15B072262A60254 /* AstralReporter.swift */,
 				D7C087E688B9481BA8B51E5C /* CloudLibrary.swift */,
 				4D6AC1BDB56B5A1F603AE26D /* DeviceMusicLibrary.swift */,
@@ -379,6 +380,7 @@
 				2E8D1317478E925C49108593 /* PlaybackSeekBar.swift */,
 				C8598AD9E8A4D24FB3BC65EE /* PlayerViews.swift */,
 				660EA9906C5638AE3408F7B2 /* PlaylistLibraryView.swift */,
+				51BB6E62E39B87158A065DAF /* ReportingOptIn.swift */,
 				60426E1B0AA7EBA40BC8C102 /* ReportingSettingsSection.swift */,
 				2D71EC7380C9AB28BCD232BE /* SessionAPI.swift */,
 				8D25BE927C18BA1437ED969F /* SessionDeletionsView.swift */,
@@ -620,7 +622,6 @@
 			files = (
 				B3AF1F76FA7CD7CF9A4028CA /* AdaptiveLayout.swift in Sources */,
 				0C7D18E4E15238D4716C09D1 /* AddToSession.swift in Sources */,
-				C753B16B1398FC19C275B8D6 /* AstralRelaySender.swift in Sources */,
 				E8C3AA5CB10D7D8D3D2D9557 /* AstralReporter.swift in Sources */,
 				4C3CB38AA47198C665359D37 /* CloudLibrary.swift in Sources */,
 				DC1FB3C72A6A6A22E16F717C /* DeviceMusicLibrary.swift in Sources */,
@@ -642,6 +643,7 @@
 				5EEB88F39A1042B216A818C6 /* PlaybackSeekBar.swift in Sources */,
 				BDF89BAF345D075008BAC0F8 /* PlayerViews.swift in Sources */,
 				8D9BDDF8CA5E0F850E327EBF /* PlaylistLibraryView.swift in Sources */,
+				A4490C62405AB9F7FFDFB610 /* ReportingOptIn.swift in Sources */,
 				0741819DF90608D0825275D8 /* ReportingSettingsSection.swift in Sources */,
 				2009CFF0D576D5B0CC0A723C /* SessionAPI.swift in Sources */,
 				C20AE3B4D5F6FC2AA3A234CB /* SessionDeletionsView.swift in Sources */,
@@ -720,7 +722,6 @@
 				0D655911CB59377940F6125B /* AddToSession.swift in Sources */,
 				37394F555DEE0664C8CF0D0A /* AgentLog.swift in Sources */,
 				066F25234055852E35D2635E /* AgentServer.swift in Sources */,
-				42B964F90BD73B9434578090 /* AstralRelaySender.swift in Sources */,
 				B4A90699BF3C26571BA73A03 /* AstralReporter.swift in Sources */,
 				3C593AD5BF675A9D28D76C1B /* CloudLibrary.swift in Sources */,
 				F821747D0C102054276BABE6 /* DeviceMusicLibrary.swift in Sources */,
@@ -742,6 +743,7 @@
 				9AC39FC05D8DD370E2B47B9E /* PlaybackSeekBar.swift in Sources */,
 				FC1C4308BCD652D573930190 /* PlayerViews.swift in Sources */,
 				0F0AF0D2CFD416D92738A781 /* PlaylistLibraryView.swift in Sources */,
+				BBED7FA5B1BFF0B0E49AE67A /* ReportingOptIn.swift in Sources */,
 				10FC87B416909106F96A2DD1 /* ReportingSettingsSection.swift in Sources */,
 				B3AA4C9EFC3AC25B6F98A70D /* SessionAPI.swift in Sources */,
 				5B0130A365F79C2F02C43335 /* SessionDeletionsView.swift in Sources */,
@@ -850,11 +852,12 @@
 		};
 		115384D0871B04C1681E2F97 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Wave/Wave.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -862,11 +865,9 @@
 				);
 				MARKETING_VERSION = 0.16.6;
 				PRODUCT_BUNDLE_IDENTIFIER = app.wave.music.ios;
-				RELAY_TOKEN = "";
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WAVE_APP";
 				TARGETED_DEVICE_FAMILY = "1,2";
-				WAVE_RELAY_URL = "";
 			};
 			name = Release;
 		};
@@ -875,7 +876,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WaveWidgets/WaveWidgets.entitlements;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				INFOPLIST_FILE = WaveWidgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -989,7 +990,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Wave/Wave.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1110,7 +1111,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WaveWidgets/WaveWidgets.entitlements;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				INFOPLIST_FILE = WaveWidgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

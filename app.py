@@ -77,6 +77,8 @@ _sources_lock = _SharedLock(BASE_DIR / ".wave-sources.lock")
 _meta_lock = threading.Lock()
 from cloud_api import register_cloud_api
 resolve_cloud_track = register_cloud_api(app, BASE_DIR, _stats_lock)
+from relay_api import register_relay_api
+register_relay_api(app, BASE_DIR)
 import library_db
 import library_files
 import link_downloads

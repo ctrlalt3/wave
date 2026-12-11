@@ -1,0 +1,2 @@
+// Release never carries the relay token: sending through the relay stays off.
+WAVE_RELAY_TOKEN =

@@ -26,6 +26,9 @@ targets:
     type: application
     platform: iOS
     sources: [Wave, Shared]
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
     entitlements:
       path: Wave/Wave.entitlements
       properties:
@@ -36,14 +39,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WAVE_APP"
         MARKETING_VERSION: '0.16.6'
-        CURRENT_PROJECT_VERSION: '46'
-      configs:
-        # Relay de errores solo en Debug (Config/Local.xcconfig); en Release se fuerzan vacíos, aunque vengan del entorno.
-        Release:
-          RELAY_TOKEN: ''
-          WAVE_RELAY_URL: ''
-    configFiles:
-      Debug: Config/Debug.xcconfig
+        CURRENT_PROJECT_VERSION: '47'
     dependencies:
       - target: WaveWidgets
         embed: true
@@ -53,14 +49,17 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Wave
+        CFBundleDevelopmentRegion: es
+        WaveRelayToken: $(WAVE_RELAY_TOKEN)
+        LSRequiresIPhoneOS: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
         CFBundleURLTypes:
           - CFBundleURLName: app.wave.music.ios
             CFBundleURLSchemes: [wave]
         NSAppleMusicUsageDescription: Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        RELAY_TOKEN: $(RELAY_TOKEN)
-        WAVE_RELAY_URL: $(WAVE_RELAY_URL)
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -77,7 +76,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.wave.music.ios.widgets
         MARKETING_VERSION: '0.16.6'
-        CURRENT_PROJECT_VERSION: '46'
+        CURRENT_PROJECT_VERSION: '47'
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
     info:

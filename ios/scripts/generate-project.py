@@ -17,7 +17,7 @@ info = {
     'CFBundleExecutable': '$(EXECUTABLE_NAME)', 'CFBundleIdentifier': '$(PRODUCT_BUNDLE_IDENTIFIER)',
     'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': '$(PRODUCT_NAME)',
     'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': build,
-    'LSRequiresIPhoneOS': True, 'UILaunchScreen': {}, 'UIBackgroundModes': ['audio'],
+    'WaveRelayToken': '$(WAVE_RELAY_TOKEN)', 'LSRequiresIPhoneOS': True, 'UILaunchScreen': {}, 'UIBackgroundModes': ['audio'],
     'CFBundleURLTypes': [{'CFBundleURLName': 'app.wave.music.ios', 'CFBundleURLSchemes': ['wave']}],
     'UIApplicationSceneManifest': {'UIApplicationSupportsMultipleScenes': True},
     'UISupportedInterfaceOrientations': orientations, 'UISupportedInterfaceOrientations~ipad': orientations,

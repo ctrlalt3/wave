@@ -41,6 +41,7 @@
       "spotify-connect.cjs",
       "playlist-convert.cjs",
       "device-token.cjs",
+      "touch-guard.cjs",
       "astral-reporter.cjs",
       "redact.cjs",
       "astral-relay.cjs",
@@ -50,7 +51,9 @@
       "sync-status.cjs",
       "sync-folders.cjs",
       "sync-transfer.cjs",
-      "sync-sessions.cjs"
+      "sync-sessions.cjs",
+      "astral.cjs",
+      "relay-poller.cjs"
     ],
     "directories": {
       "output": "dist"

@@ -47,3 +47,6 @@ spotify_pending.json*
 # Descargas de Beatport
 .wave-beatport.lock
 youtube_cookies.txt
+
+# iOS relay token (local, never versioned)
+ios/Config/Local.xcconfig
