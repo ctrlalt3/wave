@@ -40,10 +40,15 @@ final class AgentLog {
 
     // Only the host of a URL is logged; free text is cut at 1 KB by append.
     static func sanitize(_ text: String) -> String {
-        text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
-            guard let url = URL(string: String(word)), url.scheme?.hasPrefix("http") == true else { return String(word) }
-            return url.host ?? "url"
-        }.joined(separator: " ")
+        var result = text
+        for match in urlPattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let range = Range(match.range, in: result) else { continue }
+            result.replaceSubrange(range, with: URL(string: String(result[range]))?.host ?? "url")
+        }
+        return result
     }
+
+    // Matches URLs even when wrapped in quotes, parentheses or followed by punctuation.
+    private static let urlPattern = try! NSRegularExpression(pattern: #"https?://[^\s"'()<>\[\]{}]+"#, options: .caseInsensitive)
 }
 #endif
