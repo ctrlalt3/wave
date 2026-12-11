@@ -10,14 +10,7 @@ const BASE = 'http://127.0.0.1:47821';
 const MAX_ITEMS = 100, MAX_BYTES = 1024 * 1024, TTL = 7 * 24 * 3600 * 1000, RETRY = 60 * 1000;
 const FIELDS = ['title', 'message', 'stack', 'extra'];
 
-// El redact() de mcp/logs.cjs no va empaquetado (necesita zod): sin él se usa una versión mínima.
-let baseRedact;
-try { baseRedact = require('./mcp/logs.cjs').redact; } catch {
-  baseRedact = text => String(text)
-    .replace(/\b(bearer\s+)[\w.~+/=-]{8,}/gi, '$1[oculto]')
-    .replace(/((?:authorization|x-relay-token)\s*[:=]\s*)[^\r\n]+/gi, '$1[oculto]')
-    .replace(/((?:token|secret|password|api[-_]?key)\w*\\?["']?\s*[:=]\s*(?:\\?["'])?)[^\s"'\\&,;}]+/gi, '$1[oculto]');
-}
+const baseRedact = require('./redact.cjs').redact;
 
 class AstralReporter {
   constructor({dir, fetch = globalThis.fetch, token = () => process.env.ASTRAL_TOKEN, secrets = () => [process.env.ASTRAL_TOKEN, process.env.RELAY_TOKEN], home = os.homedir(), now = Date.now, retry = RETRY, base = BASE}) {

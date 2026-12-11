@@ -21,8 +21,8 @@
 - [x] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Artefactos openspec: diseño y delta de spec · openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/design.md + openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/specs/error-reporting/spec.md · verify: openspec validate 87035854-wave-deteccion-de-errores-y-buzon-ios-y pasa
-- [ ] t2 Relay en cloud_api.py con RELAY_TOKEN, límites y TTL (dep: t1) · cloud_api.py + .env.example + tests/test_cloud_relay.py · verify: python3 -m unittest tests.test_cloud_relay tests.test_cloud_api -v
+- [x] t1 Artefactos openspec: diseño y delta de spec · openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/design.md + openspec/changes/87035854-wave-deteccion-de-errores-y-buzon-ios-y/specs/error-reporting/spec.md · verify: openspec validate 87035854-wave-deteccion-de-errores-y-buzon-ios-y pasa
+- [x] t2 Relay en cloud_api.py con RELAY_TOKEN, límites y TTL (dep: t1) · cloud_api.py + .env.example + tests/test_cloud_relay.py · verify: python3 -m unittest tests.test_cloud_relay tests.test_cloud_api -v
 - [x] t3 desktop/astral-reporter.cjs: cola, envío local, updates y ack (dep: t1) · desktop/astral-reporter.cjs + desktop/main.cjs + desktop/package.json + desktop/test/astral-reporter.test.cjs · verify: cd desktop && npm test
 - [x] t4 Renderer desktop: captura de errores y aviso de mejoras (dep: t3) · desktop/preload.cjs + desktop/ui/app.js · verify: npm test y npm run test:smoke. Con wave-debug, un wave_eval que lanza un error lo deja en la cola, y el aviso se ve en wave_screenshot.
 - [ ] t5 iOS AstralReporter: cola en disco y envío solo en DEBUG (dep: t1) · ios/Wave/AstralReporter.swift + ios/Wave/WaveApp.swift + ios/WaveTests/AstralReporterTests.swift · verify: cd ios && xcodegen generate && xcodebuild test -scheme Wave -destination 'platform=iOS Simulator,name=iPhone 16'

@@ -106,3 +106,10 @@ test('updates y ack', async t => {
   assert.deepEqual(JSON.parse(ack.body), {ids: ['u1']});
   assert.equal(await reporter.ack([]), false);
 });
+
+test('redact.cjs no depende de zod y tapa cookie, ?code= y JWT', () => {
+  const {redact} = require('../redact.cjs');
+  const text = redact('GET /cb?code=abc123xyz Cookie: sp_dc=SECRETVALUE jwt eyJhbGciOi.eyJzdWIi.sig1234');
+  assert.doesNotMatch(text, /abc123xyz|SECRETVALUE|eyJhbGciOi/);
+  assert.ok(require('../package.json').build.files.includes('redact.cjs'));
+});

@@ -42,6 +42,12 @@ class AstralRelay {
     await fs.mkdir(path.dirname(this.file), {recursive: true});
     await fs.writeFile(this.file, JSON.stringify(ids), {mode: 0o600});
   }
+  // Lo que llega del iPhone se vuelve a redactar aquí: el redact de Swift es más flojo.
+  clean(payload) {
+    const out = {};
+    for (const [key, value] of Object.entries(payload || {})) out[key] = typeof value === 'string' ? this.reporter.redact(value) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, typeof v === 'string' ? this.reporter.redact(v) : v])) : value;
+    return out;
+  }
   // Devuelve false si algo falló (relay caído, 401/429 de Astral o ack perdido) para aplicar backoff.
   async cycle() {
     const response = await this.relay('api/relay/errors');
@@ -54,7 +60,7 @@ class AstralRelay {
       if (ids[item.id]) continue;
       if (sent++) await new Promise(resolve => setTimeout(resolve, this.gap));
       let result;
-      try { result = await this.reporter.request('/v1/errors', {method: 'POST', body: JSON.stringify(item.payload)}); } catch { complete = false; break; }
+      try { result = await this.reporter.request('/v1/errors', {method: 'POST', body: JSON.stringify(this.clean(item.payload))}); } catch { complete = false; break; }
       if (result.status === 400 || result.status === 413) console.warn(`[astral-relay] Astral rechazó ${item.id} (${result.status}); se descarta.`);
       else if (!result.ok) { complete = false; break; }
       ids[item.id] = this.now(); acks.push(item.id);

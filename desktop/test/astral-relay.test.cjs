@@ -115,3 +115,11 @@ test('stop() cancela el siguiente sondeo', async t => {
   assert.equal(poller.timer, null);
   assert.equal(relay.calls.length <= 1, true);
 });
+
+test('el desktop vuelve a redactar lo que llega del iPhone antes de reenviarlo', async t => {
+  const {state, target, poller} = await setup(t);
+  state.items.push({id: 'x', received: 0, payload: {title: 't', message: '{"access_token":"SECRET123456"} Cookie: sp_dc=COOKIEVAL', extra: {url: '/cb?code=OAUTHCODE'}}});
+  await poller.cycle();
+  const sent = JSON.stringify(target.calls[0].body);
+  assert.doesNotMatch(sent, /SECRET123456|COOKIEVAL|OAUTHCODE/);
+});

@@ -71,6 +71,14 @@ final class AstralReporter {
         return out
     }
 
+    /// Captura las excepciones no controladas (solo con canal habilitado) para enviarlas al volver a primer plano.
+    static func installCrashCapture() {
+        guard shared.enabled else { return }
+        NSSetUncaughtExceptionHandler { exception in
+            AstralReporter.shared.record(title: exception.name.rawValue, message: exception.reason ?? "", stack: exception.callStackSymbols.joined(separator: "\n"))
+        }
+    }
+
     func record(title: String, message: String, stack: String? = nil, extra: [String: String]? = nil) {
         guard enabled else { return }
         let report = AstralReport(title: redact(title), message: redact(message), stack: stack.map(redact), extra: extra?.mapValues(redact))
