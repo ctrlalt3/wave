@@ -31,3 +31,4 @@
 - [x] r7 Nota en design.md: el éxito de otros cmd sondeados genera ruido; queda para t3 (decisión D)
 - [x] r6 Sacar graphify-out/GRAPH_REPORT.md del control de versiones (ajeno al ticket)
 - [x] r8 Revisión: since == nil tras desbordar devolvía las más antiguas; dropped por desbordamiento solo con since (AgentLog.swift)
+- [x] r9 Revisión: test de cola sin since (capacity 3) ya afirma dropped == false y [3,4,5]; cubierto tras la corrección de r8
