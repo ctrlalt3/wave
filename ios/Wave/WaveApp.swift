@@ -154,11 +154,21 @@ struct WaveHome: View {
         .onChange(of: connected) { _, value in if value { sync.foreground(); Task { await synchronizeFavorites() }; scheduleAutomaticCloudSync() } }
         .onChange(of: local.ready) { _, _ in publishWidgetCatalog() }
         .onOpenURL { url in handleWidgetURL(url) }
+        #if WAVE_AGENT
+        .onChange(of: phase, initial: true) { _, value in if value == .active { AgentServer.shared.start() } }
+        .onChange(of: section, initial: true) { _, value in AgentNavigation.shared.section = value }
+        .onChange(of: expanded, initial: true) { _, value in AgentNavigation.shared.expanded = value }
+        .onChange(of: showsDock, initial: true) { _, value in AgentNavigation.shared.showsDock = value }
+        .onReceive(AgentNavigation.shared.select) { select($0) }
+        #endif
         .alert("No se pudo guardar el cambio", isPresented: Binding(get: { preferences.error != nil }, set: { if !$0 { preferences.error = nil } })) {
             Button("Aceptar") { preferences.error = nil }
         } message: { Text(preferences.error ?? "") }
     }
     private func publishWidgetCatalog() {
+        #if WAVE_AGENT
+        return
+        #endif
         guard local.ready else { return }
         let songs = local.songs.filter { !$0.hidden }.map { song in
             WaveWidgetBrowserItem(id: song.id, title: song.name, subtitle: song.artist, kind: .song, playbackID: local.playable(song).id, folderPath: song.folder)
