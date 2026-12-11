@@ -53,7 +53,10 @@
       "sync-transfer.cjs",
       "sync-sessions.cjs",
       "astral.cjs",
-      "relay-poller.cjs"
+      "relay-poller.cjs",
+      "agent-channels.cjs",
+      "agent-bridge.cjs",
+      "job-slots.cjs"
     ],
     "directories": {
       "output": "dist"

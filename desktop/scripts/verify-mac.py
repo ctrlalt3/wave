@@ -1,4 +1,4 @@
-"""Verify ad-hoc code/page/resource digests without relying on rcodesign's CMS verifier."""
+"""Verify ad-hoc or identity-signed code/page/resource digests without relying on rcodesign's CMS verifier."""
 import hashlib
 import os
 import plistlib
@@ -45,7 +45,6 @@ def code_directories(data):
         if version >= 0x20300 and not limit:
             limit = struct.unpack_from('>Q', directory, 56)[0]
         page_size = 1 << page_exponent
-        assert flags & 2, 'Se esperaba firma ad hoc'
         for page in range(pages):
             raw = data[page * page_size:min((page + 1) * page_size, limit)]
             expected = directory[hash_offset + page * hash_size:hash_offset + (page + 1) * hash_size]

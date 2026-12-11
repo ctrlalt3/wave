@@ -34,7 +34,7 @@ CORS(app, origins=[o.strip() for o in os.environ.get("WAVE_CORS_ORIGINS", "").sp
 
 BASE_DIR = Path(os.environ.get("WAVE_BASE_DIR") or Path(__file__).parent).resolve()
 register_limits(app)  # before auth so abusive clients are cut off first
-register_auth(app, BASE_DIR, exempt=("/api/remote/play", "/api/spotify/callback"))
+register_auth(app, BASE_DIR, exempt=("/api/remote/play", "/api/spotify/callback", "/api/relay/report", "/api/relay/reports", "/api/relay/ack"))  # el relay tiene su propio token (X-Relay-Token)
 from desktop_api import register_desktop_api
 register_desktop_api(app, BASE_DIR)
 from soundcloud_stream import register_soundcloud

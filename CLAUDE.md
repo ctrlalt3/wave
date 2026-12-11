@@ -37,5 +37,9 @@ Registrado en `.mcp.json`. Abre Wave aislada: datos temporales, música de prueb
 - Cambios no triviales pasan por `openspec` (artefactos en español; encabezados y SHALL/MUST en inglés).
 - No leas ni edites `.env` ni `remote_token.txt`. `downloads/` y los audios no se versionan.
 - Antes de dar algo por terminado en `desktop/`: `npm test`.
+- Nunca se pierde una funcionalidad entre versiones instaladas: antes de instalar iOS o desktop, `scripts/install-guard.sh check ios|desktop`; después, `mark`.
+- Desktop: un módulo nuevo que cargue `main.cjs` va también en `build.files` de `package.json`, o la app instalada falla al abrir (lo vigila `test/package-files.test.cjs`).
+- Servidor (`ssh ubuntu`, `~/services/wave`, `sounddrop.service`): nada se arregla solo en el servidor. Todo cambio va primero a git. Antes de desplegar, compara con lo que hay allí (`md5sum *.py`), sube solo lo que toca y guarda una copia `.bak-<fecha>`.
+- El buzón del iPhone (relay `/api/relay/*`) va con su propio token y queda fuera de `register_auth`; lo recoge Astral cada 5 min. Wave desktop no tiene que estar abierto.
 
 La orquestación por fases (`/orquestar`, modelos de agentes, ahorro de tokens) es global: ver `~/.claude/CLAUDE.md`.
