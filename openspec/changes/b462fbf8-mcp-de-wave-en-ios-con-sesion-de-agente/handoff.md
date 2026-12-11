@@ -123,3 +123,6 @@ Con permiso de la persona: generate-project.py regeneró pbxproj, WaveAgent.xcsc
 
 ## Cierre desde fuera (2026-12-11)
 - t5: `xcodebuild build-for-testing -scheme WaveAgent -destination generic/platform=iOS` compila (TEST BUILD SUCCEEDED); test-project.py OK. Los XCTest no se ejecutan: no hay runtime de simulador. t6 (iPhone con iproxy) queda manual.
+
+## Revisión — Revisor 1 (2026-12-11)
+Aprueba. Revisado el commit 4b02e1c frente a las decisiones y los críticos. Es correcto y no he encontrado problemas reales. state devuelve una ventana de ±queueLimit con tope 50, índice y total. El servidor solo escucha en 127.0.0.1, con línea máxima de 64 KB, 4 conexiones, cierre a los 30 s de inactividad y backoff con reinicio al volver a .active. WaveNavigation se refleja en AgentNavigation, sin acoplar el servidor a SwiftUI. Los widgets se saltan bajo WAVE_AGENT. El audio usa .mixWithOthers y la biblioteca de Música queda bloqueada. play y server permiten arrancar el agente. Todo va bajo #if WAVE_AGENT, así que Wave no cambia. t5 y t6 siguen pendientes, y t4 está diferida por decisión del jefe de proyecto. Ninguno de los dos bloquea la revisión del código.
