@@ -30,3 +30,4 @@
 - [x] r6 Revisión: test por stdio de tools/list con ios_state e ios_act (ios_state sin wave_start, op desconocida y URL no local ya cubiertos) · desktop/test/mcp-ios.test.cjs
 - [x] r7 Revisión: require('zod') al principio del módulo · desktop/mcp/ios.cjs
 - [x] r8 Revisión: el delta ya modifica Sesión aislada e Interacción (App no arrancada acotada a escritorio); verificado contra la spec base · specs/debug-mcp/spec.md
+- [ ] r9 Revisión: t3/t4 sin cerrar · bloqueado: `npm ci --prefix desktop` requiere aprobación de la persona y no se pudo ejecutar (desktop/node_modules no existe). Falta: instalar, `npm test` en verde (o demostrar en main que library.test.cjs falla igual por la carátula FLAC), tools/list por stdio y `openspec validate`
