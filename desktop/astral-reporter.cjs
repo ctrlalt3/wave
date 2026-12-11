@@ -13,7 +13,7 @@ const FIELDS = ['title', 'message', 'stack', 'extra'];
 const baseRedact = require('./redact.cjs').redact;
 
 class AstralReporter {
-  constructor({dir, fetch = globalThis.fetch, token = () => process.env.ASTRAL_TOKEN, secrets = () => [process.env.ASTRAL_TOKEN, process.env.RELAY_TOKEN], home = os.homedir(), now = Date.now, retry = RETRY, base = BASE}) {
+  constructor({dir, fetch = globalThis.fetch, token = () => process.env.ASTRAL_TOKEN, secrets = () => [process.env.ASTRAL_TOKEN, process.env.RELAY_TOKEN, process.env.RELAY_READ_TOKEN], home = os.homedir(), now = Date.now, retry = RETRY, base = BASE}) {
     Object.assign(this, {base, file: path.join(dir, 'astral-queue.json'), fetch, token, secrets, home, now, retry});
     this.timer = null; this.busy = Promise.resolve();
   }
