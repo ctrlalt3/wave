@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { AGENT_CHANNELS } = require('./agent-channels.cjs');
 
+// Errores propios del puente: su mensaje es seguro de devolver. Cualquier otro (rutas, pilas, ops) se registra y se oculta.
+const pub = (msg) => Object.assign(new Error(msg), { pub: true });
+
 function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = process.env, idleMs = 5 * 60 * 1000 }) {
   if (env.WAVE_AGENT_BRIDGE !== '1') return null;
   const file = path.join(userData, 'agent.sock');
@@ -20,10 +23,10 @@ function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = 
     if (req.op === 'invoke') {
       const channel = String(req.channel);
       // Defensa en profundidad: solo se reenvían canales de la lista cerrada, además del filtro de handle().
-      if (!AGENT_CHANNELS.has(channel)) throw new Error('canal no permitido para el agente');
+      if (!AGENT_CHANNELS.has(channel)) throw pub('canal no permitido para el agente');
       return ops.invoke(channel, Array.isArray(req.args) ? req.args : []);
     }
-    if (!['snapshot', 'click', 'type', 'eval', 'navigate'].includes(req.op)) throw new Error('op desconocida: ' + req.op);
+    if (!['snapshot', 'click', 'type', 'eval', 'navigate'].includes(req.op)) throw pub('op desconocida: ' + req.op);
     touch();
     const wc = (await getAgentWindow()).webContents;
     if (req.op === 'eval') return wc.executeJavaScript(String(req.expression ?? req.code ?? ''), true);
@@ -46,7 +49,10 @@ function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = 
         try { req = JSON.parse(line); } catch { reply({ ok: false, error: 'JSON inválido' }); continue; }
         run(req).then(
           (result) => reply({ id: req.id, ok: true, result }),
-          (e) => reply({ id: req.id, ok: false, error: String(e?.message || e) }));
+          (e) => {
+            if (!e?.pub) console.error('[agent-bridge]', req.op, e);
+            reply({ id: req.id, ok: false, error: e?.pub ? e.message : 'error interno del puente' });
+          });
       }
     });
     sock.on('close', () => { if (--clients === 0) { clearTimeout(idle); destroyAgentWindow(); } });

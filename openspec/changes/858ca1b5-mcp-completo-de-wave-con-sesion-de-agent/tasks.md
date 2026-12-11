@@ -48,3 +48,4 @@
 - [x] r8 Revisión: temporizador de inactividad ya cubierto por r2 (touch por petición de ventana, unref, destroyAgentWindow tras idleMs) · desktop/agent-bridge.cjs
 - [x] r10 Revisión: socket por defecto según plataforma (WAVE_AGENT_SOCK para el harness) y disallowedTools() comprueba herramienta→AGENT_CHANNELS · desktop/mcp/agent-server.cjs
 - [x] r4 Revisión: AGENT_CHANNELS en handle(), sendTo/broadcast, agentSession sin red, ventana del agente perezosa y startBridge · desktop/main.cjs
+- [x] r9 Revisión: errores de getAgentWindow/ops ya no se devuelven por el socket; solo los del puente, el resto se registra y responde «error interno del puente» · desktop/agent-bridge.cjs
