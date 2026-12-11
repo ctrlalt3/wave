@@ -26,3 +26,4 @@
 ## 5. Revisión
 - [x] Revisar los cambios
 - [x] r3 Precisar regla de reinicio con buffer vacío y since negativo en design.md
+- [x] r4 Documentar en design.md que el éxito de otros cmd sí se registra (decisión D)
