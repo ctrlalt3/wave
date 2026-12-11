@@ -35,6 +35,8 @@ _sources_lock = threading.Lock()
 _meta_lock = threading.Lock()
 from cloud_api import register_cloud_api
 resolve_cloud_track = register_cloud_api(app, BASE_DIR, _stats_lock)
+from relay_api import register_relay_api
+register_relay_api(app, BASE_DIR)
 
 
 def _load_stats():

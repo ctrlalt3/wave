@@ -24,3 +24,6 @@ zips/
 # iOS version snapshots are preserved as git branches (ios-v0.11.x), not as a directory
 ios-variants/
 graphify-out/
+
+# iOS relay token (local, never versioned)
+ios/Config/Local.xcconfig
