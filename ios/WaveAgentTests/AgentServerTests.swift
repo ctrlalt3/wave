@@ -93,5 +93,11 @@ final class AgentServerTests: XCTestCase {
         XCTAssertEqual(lines.first?.contains("unknown_cmd"), true)
         XCTAssertEqual(lines.last?.contains(#""ok":true"#), true)
     }
+
+    func testFiniteReplacesNonFiniteWithZero() {
+        XCTAssertEqual(AgentServer.finite(.nan), 0)
+        XCTAssertEqual(AgentServer.finite(.infinity), 0)
+        XCTAssertEqual(AgentServer.finite(12.5), 12.5)
+    }
 }
 #endif
