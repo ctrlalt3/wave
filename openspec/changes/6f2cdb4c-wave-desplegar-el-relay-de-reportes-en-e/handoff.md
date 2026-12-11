@@ -18,3 +18,10 @@ deploy/relay/deploy.sh queda escrito y en el commit 6705761, con t3 marcada [x].
 
 ## t5 — Runbook de despliegue y documentación
 Runbook deploy/relay/README.md creado y RELAY_TOKEN añadido a la tabla de variables de README.md con enlace al runbook. Commit 2969b4b (solo esos dos archivos). Comprobado: los comandos citados existen (deploy.sh --dry-run/--rollback, check_relay.py --url/--skip-rate, auth.py new-code, /api/auth/enroll, DELETE /api/auth/devices/<id>, snippets nginx y drop-in); el grep no encuentra valores tipo token; los enlaces apuntan a rutas existentes. tests.test_check_relay: 4 OK. t5 marcada [x] en tasks.md sin commitear (archivo compartido). Pendiente: el contrato del relay (201/{id}, peek, ack) sigue sin confirmar hasta fusionar 87035854; no se ejecutó bash -n ni nginx -t. t5 hecha. Commit 2969b4b con deploy/relay/README.md y README.md (RELAY_TOKEN en la tabla de variables, enlace al runbook). tasks.md: t5 marcada [x], sin commitear. Runbook: alta de relay-check por POST /api/auth/enroll con token a fichero 0600; deploy.sh (--dry-run, --rollback DIR); includes de nginx a mano en sounddrop (root) y main-443 (wave-prefix); check_relay.py contra /wave y :5000; revocación por DELETE /api/auth/devices/<id>. Contrato del relay…
+
+## t6 — Verificación final (parcial)
+- python3 -m unittest tests.test_check_relay -v: 4 tests OK, sin Flask.
+- Grep de secretos (RELAY_TOKEN o ASTRAL_TOKEN con 8+ caracteres) en deploy/ y README.md: sin hallazgos.
+- NO ejecutado: bash -n deploy/relay/deploy.sh y openspec validate (Bash pidió aprobación y se denegó). t6 sin marcar [x] hasta ejecutarlos.
+- 87035854 no está en el worktree (cloud_api.py sin endpoints de relay): prueba con app.py y check_relay.py --skip-rate no hecha.
+- Pendiente: los dos comandos, marcar t6, y tras fusionar 87035854 la prueba local. El despliegue lo hace Claude desde fuera.
