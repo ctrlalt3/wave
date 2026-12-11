@@ -23,12 +23,14 @@ const {readSource, matchAll} = require('./playlist-convert.cjs');
 const {which} = require('./harmonic.cjs');
 const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS} = require('./agent-channels.cjs');
 const {startBridge} = require('./agent-bridge.cjs');
+const {createJobSlots} = require('./job-slots.cjs');
+const jobs = createJobSlots();
 const {AstralReporter} = require('./astral-reporter.cjs');
 const {AstralRelay} = require('./astral-relay.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'wave-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true,corsEnabled:true}}]);
 const DEFAULT_SERVER = 'https://tulopetas.duckdns.org/wave/';
 const UI_URL = pathToFileURL(path.join(__dirname,'ui/index.html')).href;
-let win, agentWin, agentLoading, agentSession, bridge, source = 'server', config = {}, scanController = null, copying = false, editing = Promise.resolve();
+let win, agentWin, agentLoading, agentSession, bridge, source = 'server', config = {}, copying = false, editing = Promise.resolve();
 let library = {root:'',tracks:[],folders:[],files:new Map(),state:{hidden:[],orders:{}}};
 let deviceToken, server, spotify, harmonic, beatport, spotifyConnect, reporter, relay; const tray = new Map();
 // Monitor: observa sin cambiar el comportamiento por defecto ante una excepción.
@@ -45,9 +47,10 @@ function dataChanged(name) {
   changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],library:localState()});changed.clear();},150);
 }
 function send(channel,value) { sendTo(win?.webContents,channel,value); }
-let cloudController=null;
 function cloudClient(signal){return new CloudClient(server,path.join(app.getPath('userData'),'cloud-library-'+require('node:crypto').createHash('sha256').update(config.server).digest('hex').slice(0,12)),signal);}
-async function cloudJob(fn){cloudController?.abort();const controller=new AbortController();cloudController=controller;try{return await fn(controller.signal);}finally{if(cloudController===controller)cloudController=null;}}
+async function cloudJob(fn){const job=jobs.start('cloud');try{return await fn(job.signal);}finally{job.done();}}
+// El progreso va a la ventana de quien lanzó el trabajo.
+function progressTo(channel,value){sendTo((jobs.who()==='agent'?agentWin:win)?.webContents,channel,value);}
 function localState() { library.tracks.forEach(t=>{t.cloudPath=library.root===cloudClient().root?t.relPath:path.basename(library.root)+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
 function trayState() { return [...tray.values()].map(({id,name,filename})=>({id,name,filename})); }
 let syncCtx = null, syncPending = null;
@@ -375,14 +378,14 @@ function setSource(next) {
 async function scan(folder, keep = []) {
   // Una nueva lectura cancela la anterior: elegir carpeta nunca queda bloqueado.
   // Solo se lee la carpeta abierta (y las que ya estaban abiertas al actualizar); el resto, al navegar.
-  scanController?.abort(); const controller = new AbortController(); scanController = controller;
+  const job = jobs.start('scan'), controller = {signal: job.signal};
   try {
     const next = await openLibrary(folder);
     for (const rel of keep) { if (controller.signal.aborted) break; if (rel && next.folders.some(f => f.path === rel)) await loadFolder(next, rel, {signal: controller.signal}).catch(() => {}); else if (rel) { const parts = rel.split('/'); for (let i = 1; i <= parts.length; i++) { const sub = parts.slice(0, i).join('/'); if (!next.folders.some(f => f.path === sub)) break; await loadFolder(next, sub, {signal: controller.signal}).catch(() => {}); } } }
     if (controller.signal.aborted) { const error = new Error('Lectura de la carpeta cancelada.'); error.name = 'AbortError'; throw error; }
     // Se recuerda en Recientes, pero no se abre al iniciar salvo que el usuario la marque.
     config.recentFolders = [next.root, ...(config.recentFolders || []).filter(f => f !== next.root)].slice(0, 8); await saveConfig(); library = next; return localState();
-  } finally { if (scanController === controller) scanController = null; }
+  } finally { job.done(); }
 }
 const keepLoaded = () => library.root && library.loadedFolders ? [...library.loadedFolders] : [];
 async function loadLocalFolder(rel) {
@@ -394,9 +397,9 @@ async function loadLocalFolder(rel) {
 }
 async function loadLocalAll() {
   if (!library.root) throw new Error('Elige primero una carpeta de música.');
-  scanController?.abort(); const controller = new AbortController(); scanController = controller; const target = library;
-  try { await loadAll(target, {signal: controller.signal, onProgress: progress => send('wave:scan-progress', {...progress, root: target.root})}); return localState(); }
-  finally { if (scanController === controller) scanController = null; }
+  const job = jobs.start('scan'), target = library;
+  try { await loadAll(target, {signal: job.signal, onProgress: progress => progressTo('wave:scan-progress', {...progress, root: target.root})}); return localState(); }
+  finally { job.done(); }
 }
 // Devuelve true si la llamada viene de la ventana del agente.
 function trusted(event) {
@@ -408,7 +411,7 @@ function trusted(event) {
 const handlers = new Map();
 async function runAgent(name,args) {
   if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
-  const result = await handlers.get(name)(...args); dataChanged(name); return result;
+  const result = await jobs.as('agent',()=>handlers.get(name)(...args)); dataChanged(name); return result;
 }
 function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
 function serialize(fn) { const result = editing.then(fn); editing = result.catch(()=>{}); return result; }
@@ -610,9 +613,9 @@ app.whenReady().then(async()=>{
   handle('wave:session-restore',id=>sessionRestore(id));
   handle('wave:sync-confirm',id=>serialize(()=>syncConfirm(id)));
   handle('wave:enroll-forget',async()=>{await deviceToken.clear();return {enrolled:false};});
-  handle('wave:cloud-upload',()=>serialize(()=>cloudJob(async signal=>{if(library.lazy)await loadAll(library,{signal,onProgress:progress=>send('wave:scan-progress',{...progress,root:library.root})});return cloudClient(signal).upload(library);})));
+  handle('wave:cloud-upload',()=>serialize(()=>cloudJob(async signal=>{if(library.lazy)await loadAll(library,{signal,onProgress:progress=>progressTo('wave:scan-progress',{...progress,root:library.root})});return cloudClient(signal).upload(library);})));
   handle('wave:cloud-download',()=>serialize(()=>cloudJob(async signal=>{const client=cloudClient(signal);await client.recover();const result=await client.download();return {...result,library:await scan(client.root)};})));
-  handle('wave:cloud-cancel',()=>{const active=Boolean(cloudController);cloudController?.abort();return active;});
+  handle('wave:cloud-cancel',()=>jobs.cancel('cloud'));
   handle('wave:cloud-undo-local',()=>serialize(async()=>{const client=cloudClient();await client.undo();return scan(client.root);}));
   handle('wave:cloud-history',()=>server.request('api/cloud/history'));
   handle('wave:cloud-undo',id=>serialize(()=>cloudClient().post('api/cloud/undo/'+id)));
