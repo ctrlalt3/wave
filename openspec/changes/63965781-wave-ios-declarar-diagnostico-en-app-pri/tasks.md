@@ -18,4 +18,4 @@
 - [x] t2 Verificación final (dep: t1) · verify: `git diff --name-only main` solo muestra rutas de openspec/changes/63965781-wave-ios-declarar-diagnostico-en-app-pri/, y los greps de las referencias coinciden con las líneas citadas.
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
