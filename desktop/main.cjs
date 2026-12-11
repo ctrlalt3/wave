@@ -22,7 +22,9 @@ try {
 } catch {}
 // Polls the iPhone relay only if ASTRAL_TOKEN, RELAY_TOKEN and WAVE_RELAY_URL are set; failures never stop the app.
 let relay = null;
-try { relay = require('./relay-poller.cjs').createRelayPoller({fetch:(...args)=>net.fetch(...args),stateFile:()=>path.join(app.getPath('userData'),'astral-relay-seen.json')}); } catch {}
+// Tokens from the environment or, for an app opened from Finder, from userData/astral-relay.json.
+const relayEnv = () => { try { return {...JSON.parse(require('node:fs').readFileSync(path.join(app.getPath('userData'),'astral-relay.json'),'utf8')), ...process.env}; } catch { return process.env; } };
+try { relay = require('./relay-poller.cjs').createRelayPoller({env:relayEnv(),fetch:(...args)=>net.fetch(...args),stateFile:()=>path.join(app.getPath('userData'),'astral-relay-seen.json')}); } catch {}
 app.on('before-quit',()=>{ try { relay?.stop(); } catch {} });
 let reporting = false;
 function report(kind,error,extra) { if (reporting) return; reporting = true; try { astral.record(kind,error,{section:source,...extra}); } catch {} finally { reporting = false; } }
