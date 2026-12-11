@@ -59,6 +59,7 @@ struct WaveHome: View {
     @State private var section: WaveSection = .local
     @State private var expanded = false
     @State private var showsSettings = false
+    @State private var suggestionSection: WaveSection?
     @StateObject private var charging = WaveChargingMonitor()
     @AppStorage("wave.dock.automatic") private var automaticDock = true
     @State private var dockDismissed = false
@@ -101,6 +102,8 @@ struct WaveHome: View {
             .onChange(of: measured, initial: true) { _, value in layout = value }
         }
         .background(WaveTheme.background.ignoresSafeArea())
+        .task { AstralReporter.shared.start() }
+        .sheet(item: $suggestionSection) { AstralSuggestionView(section: $0) }
         .sheet(isPresented: $showsSettings) {
             NavigationStack {
                 WaveSettingsView()
@@ -191,7 +194,7 @@ struct WaveHome: View {
         try await local.publishCloud(api, preferences: preferences, selectedIDs: uploadIDs)
     }
     private func sidebar(_ layout: WaveAdaptiveLayout) -> some View {
-        WaveSidebar(section: $section, expanded: $expanded, layout: layout, openSettings: { showsSettings = true }) { manualDock = true }
+        WaveSidebar(section: $section, expanded: $expanded, layout: layout, openSettings: { showsSettings = true }, openDock: { manualDock = true }, openSuggestion: { suggestionSection = section })
             .frame(width: layout.sidebarWidth).clipped()
             .accessibilityHidden(!layout.usesSidebar)
     }
@@ -267,6 +270,9 @@ struct WaveHome: View {
                 case .downloads: DownloadsView()
                 }
             }.toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { suggestionSection = item } label: { Image(systemName: "bubble.left") }.accessibilityLabel("Enviar sugerencia")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showsSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Ajustes")
                 }
