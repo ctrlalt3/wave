@@ -4,17 +4,21 @@ const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = process.env }) {
+function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = process.env, idleMs = 5 * 60 * 1000 }) {
   if (env.WAVE_AGENT_BRIDGE !== '1') return null;
   const file = path.join(userData, 'agent.sock');
   try { fs.unlinkSync(file); } catch {}
   let clients = 0;
+  let idle = null;
+  // Sin peticiones durante idleMs se destruye la ventana; la siguiente la recrea. Se arma por petición, sin sondeo.
+  const touch = () => { clearTimeout(idle); idle = setTimeout(destroyAgentWindow, idleMs); idle.unref(); };
 
   // eval solo actúa sobre el webContents del agente; el resto lo resuelve ops.
   const run = async (req) => {
     if (req.op === 'person-state') return ops.personState();
     if (req.op === 'invoke') return ops.invoke(String(req.channel), req.args || []);
     if (!['snapshot', 'click', 'type', 'eval', 'navigate'].includes(req.op)) throw new Error('op desconocida: ' + req.op);
+    touch();
     const wc = (await getAgentWindow()).webContents;
     if (req.op === 'eval') return wc.executeJavaScript(String(req.expression ?? req.code ?? ''), true);
     return ops[req.op](wc, req);
@@ -39,7 +43,7 @@ function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = 
           (e) => reply({ id: req.id, ok: false, error: String(e?.message || e) }));
       }
     });
-    sock.on('close', () => { if (--clients === 0) destroyAgentWindow(); });
+    sock.on('close', () => { if (--clients === 0) { clearTimeout(idle); destroyAgentWindow(); } });
     sock.on('error', () => {});
   });
   // umask 0o177 mientras se enlaza: el socket nace 0600, sin ventana para otros usuarios.

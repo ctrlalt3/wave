@@ -42,3 +42,4 @@
 - [x] Revisar los cambios
 - [x] r3 Revisión: agent-server.cjs no importa agent-channels.cjs (aún no existe); inventario completo en CHANNELS y comprobación contra AGENT_CHANNELS pendiente en t8
 - [x] r1 Socket del puente: umask 0o177 alrededor de listen · desktop/agent-bridge.cjs
+- [x] r2 Revisión: temporizador de inactividad (5 min, unref) que destruye la ventana del agente · desktop/agent-bridge.cjs
