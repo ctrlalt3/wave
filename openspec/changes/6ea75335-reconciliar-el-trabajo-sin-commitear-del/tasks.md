@@ -4,26 +4,14 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] git -C /Users/tulopetas/wave status --short desktop openspec
-- [ ] git log --oneline --grep 't1 base: instantánea del desktop sin commitear' --all
-- [ ] git diff main astral/858ca1b5 --stat -- desktop openspec/specs/debug-mcp
-- [ ] desktop/main.cjs
-- [ ] desktop/mcp/server.cjs
-- [ ] desktop/sync-engine.cjs
-- [ ] desktop/harmonic.cjs
-- [ ] desktop/beatport-client.cjs
-- [ ] "dist:zip" desktop/package.json
-- [ ] /Applications/Wave.app
+- [ ] Buscar en el código lo que toca el plan
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 La persona commitea en main su trabajo del desktop · /Users/tulopetas/wave/desktop/ + /Users/tulopetas/wave/openspec/specs/debug-mcp/ · verify: `git -C /Users/tulopetas/wave status --short desktop openspec` no lista nada y `git log -1` muestra el commit nuevo en main
-- [ ] t2 Comparar la instantánea de 858ca1b5 con el main nuevo (dep: t1) · openspec/changes/6ea75335-reconciliar-el-trabajo-sin-commitear-del/handoff.md · verify: handoff.md recoge el SHA de la instantánea (o «no existe») y una lista de archivos con diferencias frente a main
-- [ ] t3 Rebasar 858ca1b5 sobre main quitando la instantánea (dep: t2) · desktop/main.cjs + desktop/preload.cjs + desktop/mcp/ + desktop/package.json + openspec/changes/858ca1b5-mcp-completo-de-wave-con-sesion-de-agent/tasks.md · verify: `git log main..astral/858ca1b5` no contiene la instantánea; `cd desktop && npm test` pasa en el worktree 858ca1b5
-- [ ] t4 Empaquetar e instalar la Wave actualizada (dep: t3) · desktop/dist/ · verify: `codesign --verify --deep --strict /Applications/Wave.app` sale con 0, Wave abre y muestra la versión del package.json de main
-- [ ] t5 Verificación final (dep: t1, t2, t3, t4) · openspec/changes/6ea75335-reconciliar-el-trabajo-sin-commitear-del/handoff.md · verify: /Users/tulopetas/wave está limpio, 858ca1b5 queda sobre main sin instantánea, `npm test` pasa y la Wave instalada abre con la biblioteca y los ajustes intactos
+- [ ] Ticket terminado según la persona; no queda trabajo. El trabajo del desktop que no estaba commiteado está en feature/dj-harmonic-descargas (ba86100). astral/858ca1b5 está fusionada (30213ed), `npm test` pasa 126/126 y Wave 1.5.0 está recompilada e instalada en /Applications. Hay copia de seguridad en ~/Backups/wave-20261211-0205. Por eso t1 a t5 del plan anterior ya están hechas o sobran, y no abro tareas nuevas. Mi sección de Análisis en tasks.md ya estaba marcada con [x]. Lo que queda es cerrar el ticket: marcar como hechas o descartadas las secciones de Búsqueda, Crítica, Código y Revisión con la referencia a esos commits y, si procede, archivar el cambio con openspec-archive-change. No he editado nada porque estoy en modo plan.
+- [ ] Archivos: openspec/changes/6ea75335-reconciliar-el-trabajo-sin-commitear-del/tasks.md, openspec/changes/6ea75335-reconciliar-el-trabajo-sin-commitear-del/handoff.md
 
 ## 5. Revisión
 - [ ] Revisar los cambios
