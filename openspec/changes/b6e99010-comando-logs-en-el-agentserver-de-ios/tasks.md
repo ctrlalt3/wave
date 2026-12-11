@@ -4,24 +4,24 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] AgentServer.respond switch request.cmd
-- [ ] struct Request: Decodable cmd
+- [ ] AgentServer.handle(_ line: Data)
+- [ ] respond(_ request: Request) switch request.cmd
+- [ ] struct Request: Decodable
 - [ ] invalid_json unknown_cmd line_too_long
-- [ ] @Published var error: String? WavePlayer
-- [ ] #if WAVE_AGENT
-- [ ] generate-project.py WaveAgent
-- [ ] AgentServerTests exchange
-- [ ] NWListener stateUpdateHandler failed
+- [ ] @Published var error: String?
+- [ ] WaveApp onChange scenePhase AgentServer.shared.start()
+- [ ] generate-project.py glob('*.swift') WaveAgent
+- [ ] AgentServerTests exchange send assertError
 
 ## 3. Crítica del plan
-- [x] Criticar el plan
+- [ ] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Ring buffer AgentLog · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
-- [ ] t2 Comando logs y productores en AgentServer (dep: t1) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy: echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped
-- [ ] t3 Tests de AgentLog y comando logs (dep: t1, t2) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
-- [ ] t4 Documentar protocolo logs en design.md (dep: t2) · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y sus campos coinciden con los implementados en t2
-- [ ] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test -scheme WaveAgent y -scheme Wave en verde; strings sobre Wave.app sin coincidencias de AgentLog; git diff --stat sin ios/Wave/WavePlayer.swift
+- [ ] t1 Fijar el protocolo logs en design.md · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y cubre A–E, la privacidad y la regla del pbxproj. Se puede comparar línea a línea con las decisiones del handoff
+- [ ] t2 AgentLog: ring buffer thread-safe (dep: t1) · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
+- [ ] t3 Comando logs y productores en AgentServer (dep: t2) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy, echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped y boot
+- [ ] t4 Tests de AgentLog y del comando logs (dep: t2, t3) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
+- [ ] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test con -scheme WaveAgent y -scheme Wave en verde; strings Wave.app | grep AgentLog no devuelve nada; git diff --stat no incluye ios/Wave/WavePlayer.swift; volver a ejecutar generate-project.py no deja diff en project.pbxproj
 
 ## 5. Revisión
 - [ ] Revisar los cambios
