@@ -78,3 +78,11 @@ Hice commit (6e2b737) de desktop/mcp/agent-server.cjs y del script mcp:agent en 
 
 ## t8 — Test de independencia y documentación
 t8 bloqueada: no he editado nada, no hay commit y no he marcado [x]. El worktree sigue con el desktop antiguo: main.cjs tiene 160 líneas y desktop/mcp solo contiene agent-server.cjs. Faltan mcp/harness.cjs, agent-channels.cjs, la ventana del agente, AGENT_CHANNELS y el modo agente de la UI (t7). No existe openspec/specs/debug-mcp/. Un test de independencia con harness, o una tabla de canales generada desde la lista, no se puede escribir ni ejecutar sin esa base. Inventarlo sería ficción. Las t1, t2, t3, t5 y t7 siguen bloqueadas porque t1 no pudo copiar la instantánea de /Users/tulopetas/wave/desktop. t6 y t4 tienen commit, pero sin verificar. No he ejecutado `npx electron test/agent-session.cjs` ni `npm test`. t8 sin empezar; depende de t1, t2, t3, t5 y t7, que siguen bloqueadas. Hace falta que t1 traiga la instantánea de desktop/ (mcp/harness.cjs, interact.cjs, main.cjs completo, ui/*) y que t2 cree desktop/agent-channels.cjs como fuente única. Al repetir t8:…
+
+## t9 — Verificación final (BLOQUEADA, no marcada [x])
+- `npm test` en desktop/: EXIT distinto de 0. 15 tests: 9 pasan y 6 fallan. Fallos previos a este ticket: cloud-client.test.cjs (3, "Carpeta no válida" en CloudClient.download), library.test.cjs (1, /var frente a /private/var en la ruta temporal de macOS) y organization.test.cjs (2, pegar y copiar). No se han tocado.
+- `test/agent-session.cjs` no existe. No se ejecutó con harness porque faltan mcp/harness.cjs, agent-channels.cjs y la ventana del agente en main.cjs (t1, t2, t3, t5, t7 y t8 siguen sin hacer).
+- Socket 0600: solo verificado por lectura. agent-bridge.cjs usa net.createServer sobre una ruta de archivo, sin TCP ni listen de puerto, y hace chmod 0o600 tras listen (línea 45). No se ejecutó nc ni stat porque main.cjs no llama a startBridge.
+- Sin WAVE_AGENT_BRIDGE el bridge devuelve null (línea 8). Hoy main.cjs ni arranca el bridge, así que no hay socket.
+- Ruta, foco y scroll de la persona: no comprobados, sin harness.
+- Pendiente: repetir t1 (instantánea) y los tickets bloqueados. Después, `npx electron test/agent-session.cjs` con harness, y arreglar o anotar los 6 fallos previos de npm test.
