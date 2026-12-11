@@ -2,7 +2,7 @@
 // Servidor MCP 'wave' por stdio. Todo pasa por el puente (agent-bridge.cjs): actúa sobre la ventana
 // del agente, nunca sobre la de la persona. Inventario: vistas = fuentes de la barra (servidor, local,
 // spotify, ajustes); menús Biblioteca/Ajustes/Atrás/Adelante = wave_navigate; Copiar, Pegar,
-// Seleccionar todo y Actualizar quedan fuera (portapapeles y escaneo bloqueados para el agente).
+// Seleccionar todo y Actualizar quedan fuera (portapapeles y escaneo de carpeta bloqueados para el agente).
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -109,7 +109,7 @@ const tools = {
 // en agent-channels.cjs, que valida t8 contra CHANNELS); main rechaza el resto. Las mutaciones se ven en la ventana de la persona por wave:data-changed.
 const CHANNELS = {
   'state': 'Estado general: servidor, carpeta, fuente y bandeja.',
-  'local-all': 'Todas las canciones locales ya cargadas (no escanea).',
+  'local-all': 'Lee todas las canciones locales, con su propio control de cancelación aparte del de la persona.',
   'local-folder': 'Canciones de una carpeta local ya cargada (no escanea). args: [carpeta].',
   'sources': 'Fuentes configuradas.',
   'source-changes': 'Cambios pendientes de las fuentes.',
@@ -134,6 +134,7 @@ const CHANNELS = {
   'cloud-upload': 'Sube la biblioteca local a la nube.',
   'cloud-download': 'Descarga la biblioteca de la nube.',
   'cloud-undo-local': 'Deshace la última descarga local.',
+  'cloud-cancel': 'Cancela la subida o descarga de la nube lanzada por el agente (no toca la de la persona).',
   'cloud-undo': 'Deshace un cambio de la nube. args: [id].',
   'sync-now': 'Sincroniza ahora.',
   'harmonic-edit': 'Edita datos armónicos.',
