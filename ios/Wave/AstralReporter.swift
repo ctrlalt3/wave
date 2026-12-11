@@ -3,14 +3,14 @@ import Security
 import SwiftUI
 
 /// Astral client: one small file per report, sent in series, never on the main actor.
-/// Only the simulator can reach Astral (127.0.0.1); on a device the queue is kept on disk and nothing is sent.
+/// Only the simulator can reach Astral (127.0.0.1). A device keeps the queue on disk and, if the build has a relay token, sends it to the Wave server relay.
 /// It is not an ObservableObject: no view depends on it.
 final class AstralReporter: @unchecked Sendable {
     static let shared = AstralReporter()
     static let enabledKey = "wave.astral.enabled"
     static let app = "Wave iOS"
     private static let endpoint = "http://127.0.0.1:47821"
-    private static let maxStack = 16 * 1024, maxLog = 20, maxSession = 20, maxPerKey = 3, maxText = 4000
+    fileprivate static let maxStack = 16 * 1024, maxLog = 20, maxSession = 20, maxPerKey = 3, maxText = 4000
     private static let minGap: TimeInterval = 60, ttl: TimeInterval = 7 * 86400, purgeEvery: TimeInterval = 3600
     private static let baseWait: TimeInterval = 15, maxWait: TimeInterval = 30 * 60
 
@@ -44,8 +44,17 @@ final class AstralReporter: @unchecked Sendable {
         #endif
     }
     private var maxQueue: Int { Self.isSimulator ? 200 : 20 }
-    /// The timer and the network are only used when sending can succeed.
-    private var canSend: Bool { Self.enabled && Self.isSimulator && Self.hasToken }
+    /// The timer and the network are only used when sending can succeed: the simulator talks to Astral,
+    /// a device only talks to the Wave server relay, and only if the build carries a relay token (Debug + Local.xcconfig).
+    private var canSend: Bool { Self.enabled && (Self.isSimulator ? Self.hasToken : Self.relayToken != nil) }
+    private static var relayToken: String? {
+        let value = (Bundle.main.object(forInfoDictionaryKey: "WaveRelayToken") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return value.isEmpty || value.hasPrefix("$(") ? nil : value
+    }
+    private static var relayURL: URL? {
+        let server = UserDefaults.standard.string(forKey: "wave.server") ?? "https://tulopetas.duckdns.org/wave/"
+        return (try? WaveAPI(server: server))?.base.appendingPathComponent("api/relay/report")
+    }
 
     private var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("astral-queue", isDirectory: true)
@@ -133,6 +142,7 @@ final class AstralReporter: @unchecked Sendable {
 
     /// Called at launch: purges old reports and arms the timer only if there is something to send.
     func start() {
+        installCrashMarker()
         guard canSend else { return }
         Task.detached(priority: .utility) { [self] in purge(); schedule() }
     }
@@ -141,7 +151,8 @@ final class AstralReporter: @unchecked Sendable {
     private func schedule(after delay: TimeInterval? = nil) {
         guard canSend else { return }
         lock.lock(); defer { lock.unlock() }
-        guard timer == nil, !flushing, (count ?? 0) > 0 else { return }
+        if count == nil { count = names().count }
+        guard timer == nil, !flushing, count! > 0 else { return }
         let wait = delay ?? min(Self.baseWait * pow(2, Double(min(failures, 10))), Self.maxWait)
         timer = Task.detached(priority: .utility) { [self] in
             try? await Task.sleep(for: .seconds(wait))
@@ -152,12 +163,41 @@ final class AstralReporter: @unchecked Sendable {
         }
     }
 
+    // MARK: Crash marker
+
+    private static var markerURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("astral-crash.json")
+    }
+    /// An uncaught NSException writes a marker (synchronously, no locks, no network); the next launch queues it as a crash.
+    /// Signals and Swift traps are not covered: that needs a crash reporter.
+    private func installCrashMarker() {
+        guard Self.enabled else { return }
+        Task.detached(priority: .utility) { [self] in
+            if let data = try? Data(contentsOf: Self.markerURL) {
+                try? FileManager.default.removeItem(at: Self.markerURL)
+                if let report = try? JSONDecoder().decode(Report.self, from: data), store(report) { countSession() }
+            }
+        }
+        NSSetUncaughtExceptionHandler { exception in
+            let report = Report.make(kind: "crash", title: "\(exception.name.rawValue): \(exception.reason ?? "")", message: exception.reason ?? "",
+                                     stack: String(exception.callStackSymbols.joined(separator: "\n").prefix(AstralReporter.maxStack)), section: "", log: [])
+            if let data = try? JSONEncoder().encode(report) { try? data.write(to: AstralReporter.markerURL, options: .atomic) }
+        }
+    }
+
     // MARK: Sending
 
     private func request(_ route: String, body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
-        guard let token = Self.token, let url = URL(string: Self.endpoint + route) else { throw AstralError.disabled }
-        var request = URLRequest(url: url, timeoutInterval: 5)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var request: URLRequest
+        if Self.isSimulator {
+            guard let token = Self.token, let url = URL(string: Self.endpoint + route) else { throw AstralError.disabled }
+            request = URLRequest(url: url, timeoutInterval: 5)
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } else {
+            guard route == "/v1/report", let token = Self.relayToken, let url = Self.relayURL else { throw AstralError.disabled }
+            request = URLRequest(url: url, timeoutInterval: 15)
+            request.setValue(token, forHTTPHeaderField: "X-Relay-Token")
+        }
         if let body { request.httpMethod = "POST"; request.httpBody = body; request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let (data, response) = try await URLSession.shared.data(for: request)
         return (data, response as! HTTPURLResponse)
@@ -194,7 +234,7 @@ final class AstralReporter: @unchecked Sendable {
 
     /// Number of finished improvements waiting to be shown. Call `ack()` after showing them.
     func updates() async -> Int {
-        guard canSend, let (data, response) = try? await request("/v1/updates?app=" + (Self.app.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")),
+        guard Self.isSimulator, canSend, let (data, response) = try? await request("/v1/updates?app=" + (Self.app.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")),
               (200..<300).contains(response.statusCode), let json = try? JSONSerialization.jsonObject(with: data) else { return 0 }
         let list = (json as? [[String: Any]]) ?? ((json as? [String: Any])?["updates"] as? [[String: Any]]) ?? ((json as? [String: Any])?["items"] as? [[String: Any]]) ?? []
         let ids = list.compactMap { $0["id"] }
@@ -203,7 +243,7 @@ final class AstralReporter: @unchecked Sendable {
     }
     func ack() async {
         lock.lock(); let ids = pendingIDs; pendingIDs = []; lock.unlock()
-        guard canSend, !ids.isEmpty, let body = try? JSONSerialization.data(withJSONObject: ["app": Self.app, "ids": ids]) else { return }
+        guard Self.isSimulator, canSend, !ids.isEmpty, let body = try? JSONSerialization.data(withJSONObject: ["app": Self.app, "ids": ids]) else { return }
         _ = try? await request("/v1/updates/ack", body: body)
     }
 

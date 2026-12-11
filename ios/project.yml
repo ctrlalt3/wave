@@ -19,6 +19,9 @@ targets:
     type: application
     platform: iOS
     sources: [Wave, Shared]
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
     entitlements:
       path: Wave/Wave.entitlements
       properties:
@@ -39,6 +42,7 @@ targets:
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WaveRelayToken: $(WAVE_RELAY_TOKEN)
         LSRequiresIPhoneOS: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true

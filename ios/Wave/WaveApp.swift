@@ -256,7 +256,7 @@ struct ServerLibraryView: View {
             guard requestedServer == server else { return }
             api = connection; folders = result
         } catch is CancellationError { }
-        catch { if requestedServer == server { self.error = error.localizedDescription } }
+        catch { if requestedServer == server { self.error = error.localizedDescription; AstralReporter.shared.record(error, section: "server") } }
     }
 }
 
@@ -546,7 +546,7 @@ struct WaveSettingsView: View {
                     catch { astralNotice = error.localizedDescription }
                 }
                 if let astralNotice { Text(astralNotice).font(.caption) }
-                Text("Solo el simulador llega a Astral. En un iPhone los informes se guardan en el dispositivo y no se envían.").font(.caption).foregroundStyle(WaveTheme.secondary)
+                Text("Solo el simulador llega a Astral. En un iPhone los informes se guardan en el dispositivo; solo se envían si la compilación de desarrollo lleva el token del relay.").font(.caption).foregroundStyle(WaveTheme.secondary)
                 #if DEBUG
                 Button("Provocar error de prueba") { AstralReporter.shared.record(AstralError.empty, section: WaveSection.settings.rawValue) }
                 #endif

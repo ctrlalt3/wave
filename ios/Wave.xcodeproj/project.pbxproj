@@ -99,6 +99,7 @@
 		0E335D4D94BA9F47F76B6FDF /* WidgetStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStateTests.swift; sourceTree = "<group>"; };
 		0F2EDDDBB2942F5398D62E49 /* WavePlaybackIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WavePlaybackIntent.swift; sourceTree = "<group>"; };
 		18CCD0B568F8986A5A3AAE93 /* WaveNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveNavigation.swift; sourceTree = "<group>"; };
+		2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		2E8D1317478E925C49108593 /* PlaybackSeekBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSeekBar.swift; sourceTree = "<group>"; };
 		35E15822E98FC0D40BF9E7D2 /* WaveTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaveTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		36AB94731F57AEEF6224C2FD /* WaveDockLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveDockLibraryView.swift; sourceTree = "<group>"; };
@@ -141,13 +142,24 @@
 		EB26DCF3213A729DA91A501C /* WaveWidgetBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveWidgetBrowser.swift; sourceTree = "<group>"; };
 		ED0122ADD040B0E7CB9E8291 /* SpotifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyView.swift; sourceTree = "<group>"; };
 		F1494323DC3D443BDEEBF437 /* ScrollAndIdleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollAndIdleTests.swift; sourceTree = "<group>"; };
+		F4D1A5F8DDA265CCA5B9513E /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		F6048B529D5EB8F543EBDAEB /* WidgetBrowserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBrowserTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		248605C9AF44BB022B1DDA83 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				F4D1A5F8DDA265CCA5B9513E /* Debug.xcconfig */,
+				2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		43D1A759081CFE40333D61BD = {
 			isa = PBXGroup;
 			children = (
+				248605C9AF44BB022B1DDA83 /* Config */,
 				A3304371BB8EF553C3B329F1 /* Shared */,
 				B97296410B4386DD8D51008C /* Wave */,
 				C076B768FB3A165CDAFE3199 /* WaveTests */,
@@ -437,6 +449,7 @@
 		};
 		115384D0871B04C1681E2F97 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2CBCFFAE0C71D642ECD5FE55 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Wave/Wave.entitlements;
@@ -551,6 +564,7 @@
 		};
 		99FA6BE8AFEF6AAD6DF7A35E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F4D1A5F8DDA265CCA5B9513E /* Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Wave/Wave.entitlements;
