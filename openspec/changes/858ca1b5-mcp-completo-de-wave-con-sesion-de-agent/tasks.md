@@ -50,3 +50,4 @@
 - [x] r4 Revisión: AGENT_CHANNELS en handle(), sendTo/broadcast, agentSession sin red, ventana del agente perezosa y startBridge · desktop/main.cjs
 - [x] r9 Revisión: errores de getAgentWindow/ops ya no se devuelven por el socket; solo los del puente, el resto se registra y responde «error interno del puente» · desktop/agent-bridge.cjs
 - [x] r11 Revisión: t1, t2, t3, t5, t7, t8 y t9 siguen sin marcar y sin implementar; ticket sin resolver (sesión independiente y test de independencia pendientes)
+- [x] r13 Revisión: AGENT_MUTATIONS sin cloud-download ni cloud-undo-local (terminan en scan()) · desktop/agent-channels.cjs

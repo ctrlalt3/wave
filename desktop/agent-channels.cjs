@@ -2,7 +2,7 @@
 // Bloqueados por regla (dialog, shell, clipboard, win, bandeja, cambios de raíz/servidor/cuentas, scan): window-control,
 // clipboard-command, copy, paste, tray-remove, reveal, open-volume, folder, refresh, server, source, open-spotify.
 const AGENT_READ = ['state', 'volumes', 'artwork', 'waveform-audio', 'server-folders', 'server-tracks', 'edit-state', 'likes', 'cloud-history', 'spotify-status', 'spotify-search'];
-const AGENT_MUTATIONS = ['like', 'played', 'relocate', 'cloud-upload', 'cloud-download', 'cloud-undo-local', 'cloud-undo'];
+const AGENT_MUTATIONS = ['like', 'played', 'relocate', 'cloud-upload', 'cloud-undo'];
 const AGENT_CHANNELS = new Set([...AGENT_READ, ...AGENT_MUTATIONS].map((name) => 'wave:' + name));
 const AGENT_MUTATION_CHANNELS = new Set([...AGENT_MUTATIONS, 'edit-state'].map((name) => 'wave:' + name));
 
