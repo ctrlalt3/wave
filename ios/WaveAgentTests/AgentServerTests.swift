@@ -234,3 +234,53 @@ final class AgentServerTests: XCTestCase {
     }
 }
 #endif
+
+#if WAVE_AGENT
+final class AgentTokenTests: XCTestCase {
+    private final class FakeStore: AgentTokenStore {
+        var saved: String?
+        func load() -> String? { saved }
+        func save(_ token: String) { saved = token }
+    }
+    private final class FakeSession: AgentSession {
+        var cancelled = false
+        func cancel() { cancelled = true }
+    }
+
+    private func makeServer() -> (AgentServer, FakeStore) {
+        let store = FakeStore()
+        var n = 0
+        let tokens = AgentToken(store: store, make: { n += 1; return "token-\(n)" })
+        return (AgentServer(tokens: tokens), store)
+    }
+
+    func testRegenerateChangesTokenAndRejectsTheOldOne() {
+        let (server, store) = makeServer()
+        let old = server.tokens.currentToken
+        XCTAssertEqual(store.saved, old)
+        let fresh = server.regenerateToken()
+        XCTAssertNotEqual(fresh, old)
+        XCTAssertEqual(server.tokens.currentToken, fresh)
+        XCTAssertEqual(store.saved, fresh)
+        XCTAssertFalse(AgentServer.tokenMatches(old, expected: server.tokens.currentToken))
+        XCTAssertTrue(AgentServer.tokenMatches(fresh, expected: server.tokens.currentToken))
+    }
+
+    func testRegenerateClosesOpenSessions() {
+        let (server, _) = makeServer()
+        let a = FakeSession(), b = FakeSession()
+        server.register(a, id: ObjectIdentifier(a))
+        server.register(b, id: ObjectIdentifier(b))
+        XCTAssertEqual(server.openSessionCount(), 2)
+        server.regenerateToken()
+        XCTAssertTrue(a.cancelled && b.cancelled)
+        XCTAssertEqual(server.openSessionCount(), 0)
+    }
+
+    func testStoredTokenIsReused() {
+        let store = FakeStore()
+        store.saved = "kept"
+        XCTAssertEqual(AgentToken(store: store).currentToken, "kept")
+    }
+}
+#endif
