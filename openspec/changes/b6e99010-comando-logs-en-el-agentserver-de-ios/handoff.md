@@ -101,3 +101,10 @@ r6 aparece como [x], pero handoff (r6) dice que `git rm --cached` se denegó y n
 ## Cierre del agente de Wave (2026-12-11)
 Hecho: graphify-out/ sacado del índice (git rm -r --cached, 726 archivos) y añadido a .gitignore; r6 ya es cierto. 
 No hecho (bloqueado, no por permisos): t2–t5 exigen ios/WaveAgent/AgentServer.swift, que no existe en esta rama: llega con b462fbf8 (aún en revisión, sin fusionar en main). Hay que fusionar b462fbf8 y rebasar esta rama; entonces implementar AgentLog/logs y correr xcodebuild. Además no hay runtime de simulador en este Mac: solo se puede verificar con `-destination generic/platform=iOS` (build), no `xcodebuild test`.
+
+## Cierre desde fuera (2026-12-11)
+- Base: merge local de astral/b462fbf8 en esta rama; graphify-out/ fuera del índice y en .gitignore.
+- t2/t3: ios/WaveAgent/AgentLog.swift y comando `logs` en AgentServer (productores, saneado a host, códigos fijos, suscripción única a player.$error). WavePlayer.swift sin tocar.
+- t4: tests de AgentLog y del comando en AgentServerTests.swift.
+- t5: build-for-testing de WaveAgent y build Release de Wave (generic/platform=iOS, sin firma) compilan; el binario Wave no contiene AgentLog/AgentServer; test-project.py OK; regenerar el proyecto no deja más diff.
+- Verificación pendiente: ejecutar XCTest (no hay runtime de simulador) y probar con iproxy+nc en iPhone.

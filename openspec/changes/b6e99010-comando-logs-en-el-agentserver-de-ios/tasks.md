@@ -18,10 +18,10 @@
 
 ## 4. Código
 - [x] t1 Fijar el protocolo logs en design.md · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y cubre A–E, la privacidad y la regla del pbxproj. Se puede comparar línea a línea con las decisiones del handoff
-- [ ] t2 AgentLog: ring buffer thread-safe (dep: t1) · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
-- [ ] t3 Comando logs y productores en AgentServer (dep: t2) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy, echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped y boot
-- [ ] t4 Tests de AgentLog y del comando logs (dep: t2, t3) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
-- [ ] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test con -scheme WaveAgent y -scheme Wave en verde; strings Wave.app | grep AgentLog no devuelve nada; git diff --stat no incluye ios/Wave/WavePlayer.swift; volver a ejecutar generate-project.py no deja diff en project.pbxproj
+- [x] t2 AgentLog: ring buffer thread-safe (dep: t1) · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
+- [x] t3 Comando logs y productores en AgentServer (dep: t2) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy, echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped y boot
+- [x] t4 Tests de AgentLog y del comando logs (dep: t2, t3) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
+- [x] t5 Verificación final (dep: t1, t2, t3, t4) · verify: xcodebuild test con -scheme WaveAgent y -scheme Wave en verde; strings Wave.app | grep AgentLog no devuelve nada; git diff --stat no incluye ios/Wave/WavePlayer.swift; volver a ejecutar generate-project.py no deja diff en project.pbxproj
 
 ## 5. Revisión
 - [x] Revisar los cambios

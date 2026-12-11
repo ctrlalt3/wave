@@ -24,22 +24,36 @@ final class AgentServer {
         var id: String?
         var url: String?
         var queueLimit: Int?
+        var since: Int?
+        var limit: Int?
+        var boot: String?
     }
 
     static let shared = AgentServer()
     static let port: NWEndpoint.Port = 7771
     static let maxLine = 64 * 1024
     static let maxConnections = 4
+    private static let errorCodes: Set<String> = ["unknown_cmd", "invalid_limit", "no_current", "missing_at", "unknown_section", "invalid_url", "missing_id", "no_server", "unknown_op"]
     static let idleTimeout: TimeInterval = 30
     private let queue = DispatchQueue(label: "app.wave.music.agent.server")
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: NWConnection] = [:]
     private var retryDelay: TimeInterval = 0.5
     private var retryScheduled = false
+    @MainActor private var playerErrors: AnyCancellable?
 
     // Called when the scene becomes active; a suspended app usually comes back with a dead listener.
     func start() {
         queue.async { self.retryDelay = 0.5; self.listen() }
+        Task { @MainActor in self.subscribeOnce() }
+    }
+
+    // One subscription for the life of the process; start() runs on every scene activation.
+    @MainActor private func subscribeOnce() {
+        guard playerErrors == nil else { return }
+        playerErrors = WavePlayer.shared.$error.removeDuplicates().sink { error in
+            if let error { AgentLog.shared.append("error", "player", AgentLog.sanitize(error)) }
+        }
     }
 
     private func listen() {
@@ -47,13 +61,14 @@ final class AgentServer {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: Self.port)
         parameters.allowLocalEndpointReuse = true
-        guard let listener = try? NWListener(using: parameters) else { return retry() }
+        guard let listener = try? NWListener(using: parameters) else { AgentLog.shared.append("error", "server", "listener_create_failed"); return retry() }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
             guard let self, let listener else { return }
             switch state {
-            case .ready: self.retryDelay = 0.5
+            case .ready: self.retryDelay = 0.5; AgentLog.shared.append("info", "server", "listening")
             case .failed, .cancelled:
                 guard self.listener === listener else { return }
+                AgentLog.shared.append("error", "server", "listener_\(state)")
                 self.listener = nil
                 listener.cancel()
                 self.retry()
@@ -75,12 +90,12 @@ final class AgentServer {
     }
 
     private func accept(_ connection: NWConnection) {
-        guard connections.count < Self.maxConnections else { return connection.cancel() }
+        guard connections.count < Self.maxConnections else { AgentLog.shared.append("error", "conn", "max_connections"); return connection.cancel() }
         let id = ObjectIdentifier(connection)
         connections[id] = connection
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             switch state {
-            case .failed: connection?.cancel()
+            case .failed: AgentLog.shared.append("error", "conn", "failed"); connection?.cancel()
             case .cancelled: self?.connections[id] = nil
             default: break
             }
@@ -90,7 +105,7 @@ final class AgentServer {
     }
 
     private func receive(_ connection: NWConnection, buffer: Data) {
-        let idle = DispatchWorkItem { connection.cancel() }
+        let idle = DispatchWorkItem { AgentLog.shared.append("info", "conn", "idle_timeout"); connection.cancel() }
         queue.asyncAfter(deadline: .now() + Self.idleTimeout, execute: idle)
         connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { data, _, complete, error in
             idle.cancel()
@@ -105,6 +120,7 @@ final class AgentServer {
             }
             let remaining = pending
             if tooLong || remaining.count > Self.maxLine {
+                AgentLog.shared.append("error", "cmd", "line_too_long")
                 connection.send(content: Data(#"{"ok":false,"error":"line_too_long"}"#.utf8) + [10], completion: .contentProcessed { _ in connection.cancel() })
                 return
             }
@@ -126,22 +142,38 @@ final class AgentServer {
     static func finite(_ v: Double) -> Double { v.isFinite ? v : 0 }
 
     // One request line in, one response line out (without the trailing newline).
-    static func handle(_ line: Data) async -> Data {
+    static func handle(_ line: Data, log: AgentLog = .shared) async -> Data {
         let response: [String: Any]
         if let request = try? JSONDecoder().decode(Request.self, from: line) {
-            response = await respond(request)
+            response = await respond(request, log: log)
+            // Only fixed codes and known command names are logged, never the received text.
+            let known = ["state", "act", "logs"].contains(request.cmd)
+            let name = known ? request.cmd : "unknown_cmd"
+            if let code = response["error"] as? String {
+                // WavePlayer's free-text error from act/play becomes a fixed code.
+                let fixed = Self.errorCodes.contains(code) ? code : "play_failed"
+                log.append("error", "cmd", "\(name) \(fixed)")
+            }
+            else if known && request.cmd == "act" { log.append("info", "cmd", "act ok") }
         } else {
             response = ["ok": false, "error": "invalid_json"]
+            log.append("error", "cmd", "? invalid_json")
         }
         return (try? JSONSerialization.data(withJSONObject: response)) ?? Data(#"{"ok":false,"error":"encoding"}"#.utf8)
     }
 
-    @MainActor private static func respond(_ request: Request) async -> [String: Any] {
+    @MainActor private static func respond(_ request: Request, log: AgentLog) async -> [String: Any] {
         switch request.cmd {
         case "state": return state(radius: min(max(request.queueLimit ?? 10, 0), 50))
         case "act":
             if let error = await act(request) { return ["ok": false, "error": error] }
             return ["ok": true]
+        case "logs":
+            let limit = request.limit ?? 100
+            guard limit >= 1 else { return ["ok": false, "error": "invalid_limit"] }
+            let page = log.page(since: request.since, limit: limit, boot: request.boot)
+            let entries: [[String: Any]] = page.entries.map { ["seq": $0.seq, "t": $0.t, "level": $0.level, "source": $0.source, "msg": $0.msg] }
+            return ["ok": true, "entries": entries, "next": page.next, "dropped": page.dropped, "boot": log.boot]
         default: return ["ok": false, "error": "unknown_cmd"]
         }
     }

@@ -667,6 +667,16 @@
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
+		"AD36EC45878989F874BBEE74" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "AgentLog.swift";
+			"sourceTree" = "<group>";
+		};
+		"E942E68A0753AAE9BA5CB8E4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "AD36EC45878989F874BBEE74";
+		};
 		"6646F257A5B30A30B50745E2" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -796,6 +806,7 @@
 		"EED78CBEEE7B7CDEE422DD1F" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"AD36EC45878989F874BBEE74",
 				"6646F257A5B30A30B50745E2",
 			);
 			"path" = "WaveAgent";
@@ -805,6 +816,7 @@
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = 2147483647;
 			"files" = (
+				"E942E68A0753AAE9BA5CB8E4",
 				"CD77ADC3BF49A95502D50097",
 				"FFBFB356890E990A47FEDAEE",
 				"6C16C4DE7AF757EDB551CD92",
