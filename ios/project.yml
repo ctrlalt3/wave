@@ -15,6 +15,12 @@ schemes:
         Wave: all
     test:
       targets: [WaveTests]
+  WaveAgent:
+    build:
+      targets:
+        WaveAgent: all
+    test:
+      targets: [WaveAgentTests]
 targets:
   Wave:
     type: application
@@ -30,6 +36,13 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WAVE_APP"
         MARKETING_VERSION: '0.16.6'
         CURRENT_PROJECT_VERSION: '42'
+      configs:
+        # Relay de errores solo en Debug (Config/Local.xcconfig); en Release se fuerzan vacíos, aunque vengan del entorno.
+        Release:
+          RELAY_TOKEN: ''
+          WAVE_RELAY_URL: ''
+    configFiles:
+      Debug: Config/Debug.xcconfig
     dependencies:
       - target: WaveWidgets
         embed: true
@@ -43,6 +56,8 @@ targets:
         NSAppleMusicUsageDescription: Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        RELAY_TOKEN: $(RELAY_TOKEN)
+        WAVE_RELAY_URL: $(WAVE_RELAY_URL)
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -68,6 +83,29 @@ targets:
         CFBundleDisplayName: Wave Widgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  WaveAgent:
+    type: application
+    platform: iOS
+    sources: [Wave, Shared, WaveAgent]
+    entitlements:
+      path: WaveAgent/WaveAgent.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.wave.music.agent]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.wave.music.ios.agent
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WAVE_APP WAVE_AGENT"
+        MARKETING_VERSION: '0.12.0'
+        CURRENT_PROJECT_VERSION: '27'
+    info:
+      path: WaveAgent/Info.plist
+      properties:
+        CFBundleDisplayName: Wave Agent
+        NSAppleMusicUsageDescription: Wave necesita acceso para mostrar y reproducir las canciones, álbumes y playlists de tu biblioteca de Música.
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   WaveTests:
     type: bundle.unit-test
     platform: iOS
@@ -77,3 +115,12 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Wave
+  WaveAgentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [WaveAgentTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: WaveAgent
