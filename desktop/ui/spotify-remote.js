@@ -91,7 +91,7 @@ async function play(options,retry=true){
 window.spotifyRemote={playTracks:(items,track)=>play({uris:items.map(t=>`spotify:track:${t.id}`),offset:`spotify:track:${track.id}`}),play};
 
 // ---------- modo remoto en el reproductor ----------
-function startRemote(){R.active=true;document.body.classList.add('remote-playing');clearInterval(R.timer);poll();R.timer=setInterval(()=>{if(!document.hidden)poll();},1000);}
+function startRemote(){if(window.__agentMode)return;R.active=true;document.body.classList.add('remote-playing');clearInterval(R.timer);poll();R.timer=setInterval(()=>{if(!document.hidden)poll();},1000);}
 function stopRemote(){if(!R.active)return;R.active=false;R.state=null;clearInterval(R.timer);document.body.classList.remove('remote-playing');syncPlayer();if(playing){$('now-title').textContent=playing.track.name;updateArtwork();}else resetNow();if(typeof updateProgress==='function')updateProgress();}
 async function poll(){
   if(R.busy)return;R.busy=true;
@@ -114,7 +114,7 @@ function render(){
   $('player-like').disabled=true;
   if('mediaSession' in navigator&&t)navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:t.artist,album:t.album,artwork:t.cover?[{src:t.cover,sizes:'300x300'}]:[]});
 }
-setInterval(()=>{if(R.active&&R.state?.playing&&!R.seeking){const total=R.state.track?.duration||0,now=progressNow();$('elapsed').textContent=fmt(now);if(total)$('seek').value=String(Math.round(now/total*1000));}},250);
+if(!window.__agentMode)setInterval(()=>{if(R.active&&R.state?.playing&&!R.seeking){const total=R.state.track?.duration||0,now=progressNow();$('elapsed').textContent=fmt(now);if(total)$('seek').value=String(Math.round(now/total*1000));}},250);
 window.addEventListener('wave-player',()=>{if(R.active)render();});
 // Reproducir algo local apaga el modo remoto y pausa Spotify para que no suenen dos cosas.
 audio.addEventListener('play',()=>{if(R.active){window.wave.spControl('pause').catch(()=>{});stopRemote();}});

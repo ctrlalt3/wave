@@ -318,7 +318,7 @@ let sourceTransition=Promise.resolve();window.wave.onSource(next=>{sourceTransit
 // Cambios hechos por el agente: con `library` se aplica tal cual; si no, se refresca solo lo que tocó.
 window.wave.onDataChanged(({channels=[],library:next}={})=>{
   if(next&&source==='local'&&libraries.local.root===next.folder){const l=libraries.local;localGeneration++;l.tracks=next.tracks;l.folders=next.folders;l.state=next.state;l.loadedFolders=new Set(next.loadedFolders||[]);renderLibrary();}
-  if(channels.includes('wave:like')||channels.includes('wave:played'))syncLikes();
+  if(!window.__agentMode&&(channels.includes('wave:like')||channels.includes('wave:played')))syncLikes();
   if(!next&&source==='server'&&channels.some(c=>/relocate|cloud|sync-now|set-server/.test(c)))loadServer();
 });
 function isEditingText() { return document.activeElement?.matches('textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"])'); }

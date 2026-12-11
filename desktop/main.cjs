@@ -21,7 +21,7 @@ const sessions = require('./sync-sessions.cjs');
 const {BeatportClient, ownedMatcher, parseBeatportUrl, normalizeName} = require('./beatport-client.cjs');
 const {readSource, matchAll} = require('./playlist-convert.cjs');
 const {which} = require('./harmonic.cjs');
-const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS, confirmAgent} = require('./agent-channels.cjs');
+const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS} = require('./agent-channels.cjs');
 const {startBridge} = require('./agent-bridge.cjs');
 const {createJobSlots} = require('./job-slots.cjs');
 const jobs = createJobSlots();
@@ -71,7 +71,7 @@ function cloudClient(signal){return new CloudClient(server,path.join(app.getPath
 async function cloudJob(fn){const job=jobs.start('cloud');try{return await fn(job.signal);}finally{job.done();}}
 // El progreso va a la ventana de quien lanzó el trabajo.
 function progressTo(channel,value){sendTo((jobs.who()==='agent'?agentWin:win)?.webContents,channel,value);}
-function localState() { library.tracks.forEach(t=>{t.cloudPath=library.root===cloudClient().root?t.relPath:path.basename(library.root)+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
+function localState() { const cloudRoot=cloudClient().root, base=path.basename(library.root); library.tracks.forEach(t=>{t.cloudPath=library.root===cloudRoot?t.relPath:base+'/'+t.relPath;}); return {folder:library.root,tracks:library.tracks,folders:library.folders,loadedFolders:[...(library.loadedFolders||[])],state:library.state,skipped:library.skipped}; }
 function trayState() { return [...tray.values()].map(({id,name,filename})=>({id,name,filename})); }
 let syncCtx = null, syncPending = null;
 // Motor, índice y carpetas elegidas para el servidor actual (estado en userData/sync-<servidor>).
@@ -433,8 +433,6 @@ async function runAgent(name,args) {
   if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
   // Sin `pick` este handler abre un diálogo nativo.
   if (name === 'wave:session-add-songs' && !args[2]) throw new Error('canal no permitido para el agente');
-  // Diálogo hoja sobre la ventana de la persona: no cambia su vista ni le roba el foco a otra app.
-  await confirmAgent(name,args,async text=>{if(!win||win.isDestroyed())return false;const {response}=await dialog.showMessageBox(win,{type:'question',buttons:['Permitir','Cancelar'],defaultId:1,cancelId:1,...text});return response===0;});
   const result = await jobs.as('agent',()=>handlers.get(name)(...args)); dataChanged(name,args); return result;
 }
 function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
@@ -622,7 +620,7 @@ app.whenReady().then(async()=>{
   handle('wave:local-all',()=>loadLocalAll());
   const applyServer=async value=>{const next=serverURL(value);config.server=next;await saveConfig();server=newServer(next);spotify=new SpotifySearch(server,(...args)=>net.fetch(...args));return next;};
   handle('wave:server',async value=>{const next=await applyServer(value);setSource('server');return next;});
-  // Solo para el agente (sin ipcMain): cambian la configuración sin mover la vista de la persona; confirmAgent ya preguntó.
+  // Solo para el agente (sin ipcMain): cambian la configuración sin mover la vista de la persona.
   handlers.set('wave:set-server',value=>applyServer(value));
   handlers.set('wave:set-folder',folder=>{if(typeof folder!=='string'||!path.isAbsolute(folder))throw new Error('Carpeta no válida.');return scan(folder);});
   reporter=new AstralReporter({dir:app.getPath('userData'),fetch:(...args)=>net.fetch(...args),token:()=>process.env.ASTRAL_TOKEN||config.astralToken});

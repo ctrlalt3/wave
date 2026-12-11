@@ -63,4 +63,14 @@
 - [x] r29 Revisión: localState() calcula cloudClient().root una vez fuera del bucle; dataChanged ya solo adjunta library en move/edit-state local · desktop/main.cjs
 - [x] r26 Revisión: cloud-download y cloud-undo-local ya fuera de AGENT_CHANNELS (bloqueados desde r13/r19); el agente no puede escanear ni cambiar library.root · desktop/agent-channels.cjs
 - [x] r25 Revisión: main.cjs solo llama a startBridge con WAVE_AGENT_BRIDGE=1 (sin variable no hay socket ni ventana; startBridge ya devolvía null). La tabla de canales en handoff.md/spec.md queda para t2/t7/t8 · desktop/main.cjs
+- [x] r32 Revisión: el intervalo de 250 ms del progreso no arranca en modo agente · desktop/ui/spotify-remote.js
+- [x] r31 Revisión: `startRemote` no sondea Spotify en modo agente (`window.__agentMode`) · desktop/ui/spotify-remote.js
+- [x] r33 Revisión: `onDataChanged` no llama a `syncLikes()` en modo agente (`window.__agentMode`) · desktop/ui/app.js
+- [x] r35 Revisión: el `setInterval` de `check()` no arranca en modo agente (`window.__agentMode`) · desktop/ui/linked.js
 - [x] r30 Fusión con feature/dj-harmonic-descargas: clasificación de canales de feature manda; puente activo por defecto (WAVE_AGENT_BRIDGE=0 lo apaga); `onDataChanged` en preload/app.js; `__agentMode` expuesto desde preload · desktop/
+- [x] r38 Revisión: cloud-download y cloud-undo-local fuera de AGENT_MUTATIONS (escanean y pueden cambiar library.root); sin reapertura por la fusión · desktop/agent-channels.cjs
+- [x] r39 Revisión: set-folder, set-server y refresh en la lista del agente con confirmAgent: decisión consciente (el diálogo lo abre main sobre la ventana de la persona, no el agente) · desktop/agent-channels.cjs
+- [x] r40 Revisión: t8 cubre `handlers.set` en (a) y excluye los canales con CONFIRM del recorrido (d), admitiendo solo `dialog.showMessageBox` en ellos · desktop/test/agent-session.cjs
+- [x] r42 Revisión: cloud-download y cloud-undo-local (terminan en scan(client.root)) fuera de AGENT_MUTATIONS y de las herramientas del MCP · desktop/agent-channels.cjs
+- [x] r43 Revisión: localState() calcula cloudClient().root y basename una vez fuera del forEach · desktop/main.cjs
+- [x] r44 Revisión: runAgent ya no llama a confirmAgent (sin dialog.showMessageBox; CONFIRM vacío) · desktop/main.cjs

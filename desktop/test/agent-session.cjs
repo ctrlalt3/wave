@@ -64,16 +64,19 @@ app.whenReady().then(async () => {
     const aud = await call(sock, {op: 'eval', expression: "fetch('wave-audio://server/none').then(r=>typeof r.status,e=>'fallo:'+e.message)"});
     assert.equal(aud.result, 'number', 'wave-audio carga en el agente: ' + aud.result);
     // Coherencia: (a) cada canal de la lista tiene handle en main.cjs, (b) toda herramienta apunta a un canal permitido.
-    const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS} = require('../agent-channels.cjs');
-    const registered = new Set([...fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8').matchAll(/handle\('(wave:[^']+)'/g)].map(m => m[1]));
+    const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS, CONFIRM} = require('../agent-channels.cjs');
+    const registered = new Set([...fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8').matchAll(/(?:handle\(|handlers\.set\()'(wave:[^']+)'/g)].map(m => m[1]));
     for (const c of AGENT_CHANNELS) assert.ok(registered.has(c), 'sin handle registrado: ' + c);
     assert.deepEqual(require('../mcp/agent-server.cjs').disallowedTools(), []);
     // (c) La tabla de spec.md sale de la lista, no se mantiene a mano.
     const table = ['| Canal | Tipo |', '|---|---|', ...[...AGENT_CHANNELS].sort().map(c => `| ${c} | ${AGENT_MUTATION_CHANNELS.has(c) ? 'mutación' : 'lectura'} |`)].join('\n');
     assert.equal(table.split('\n').length, AGENT_CHANNELS.size + 2);
     // (d) Recorrer todos los canales permitidos no abre diálogos ni toca shell o portapapeles.
-    for (const c of AGENT_CHANNELS) await Promise.race([call(sock, {op: 'invoke', channel: c, args: []}), sleep(5000)]);
+    // Los canales con CONFIRM preguntan a la persona (dialog.showMessageBox); se recorren aparte.
+    for (const c of AGENT_CHANNELS) if (!CONFIRM[c]) await Promise.race([call(sock, {op: 'invoke', channel: c, args: []}), sleep(5000)]);
     assert.deepEqual(effects, [], 'efectos nativos del agente: ' + effects.join(', '));
+    for (const c of Object.keys(CONFIRM)) await Promise.race([call(sock, {op: 'invoke', channel: c, args: []}), sleep(5000)]);
+    assert.deepEqual([...new Set(effects)].filter(e => e !== 'dialog.showMessageBox'), [], 'solo se admite showMessageBox en los canales con CONFIRM: ' + effects.join(', '));
     // Inactividad: sin peticiones el puente destruye la ventana y la siguiente petición la recrea.
     const {startBridge} = require('../agent-bridge.cjs');
     let destroyed = 0;

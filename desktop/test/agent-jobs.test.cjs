@@ -4,10 +4,11 @@ const {AGENT_CHANNELS} = require('../agent-channels.cjs');
 const {tools, disallowedTools} = require('../mcp/agent-server.cjs');
 
 test('el agente tiene local-all y la nube con su cancelación, y el MCP es coherente', () => {
-  for (const c of ['local-all', 'cloud-upload', 'cloud-download', 'cloud-undo-local', 'cloud-cancel']) {
+  for (const c of ['local-all', 'cloud-upload', 'cloud-cancel']) {
     assert.ok(AGENT_CHANNELS.has('wave:' + c), c);
     assert.ok(tools['wave_' + c.replace(/-/g, '_')], c);
   }
+  for (const c of ['cloud-download', 'cloud-undo-local']) assert.ok(!AGENT_CHANNELS.has('wave:' + c), c);
   for (const c of ['wave:folder', 'wave:server', 'wave:source']) assert.ok(!AGENT_CHANNELS.has(c), c);
   assert.deepEqual(disallowedTools().filter(n => /local_all|cloud_(upload|download|undo_local|cancel)/.test(n)), []);
 });

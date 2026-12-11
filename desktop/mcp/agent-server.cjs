@@ -39,7 +39,7 @@ function connect() {
       conn = null;
       for (const p of pending.values()) p.reject(new Error('puente cerrado: ' + (e?.message || 'desconectado')));
       pending.clear();
-      reject(new Error(`No hay puente en ${SOCK}. Abre Wave (el puente está activo salvo con WAVE_AGENT_BRIDGE=0).`));
+      reject(new Error(`No hay puente en ${SOCK}. Abre Wave con WAVE_AGENT_BRIDGE=1 (el puente está apagado por defecto).`));
     };
     sock.on('error', drop);
     sock.on('close', drop);
@@ -135,8 +135,6 @@ const CHANNELS = {
   'relocate': 'Reubica una canción en la nube. args: [track, carpeta].',
   'session-add-songs': 'Añade canciones a una sesión. args: [id, pick]; pick es obligatorio (sin él no hay diálogo y se rechaza).',
   'cloud-upload': 'Sube la biblioteca local a la nube.',
-  'cloud-download': 'Descarga la biblioteca de la nube.',
-  'cloud-undo-local': 'Deshace la última descarga local.',
   'cloud-cancel': 'Cancela la subida o descarga de la nube lanzada por el agente (no toca la de la persona).',
   'cloud-undo': 'Deshace un cambio de la nube. args: [id].',
   'sync-now': 'Sincroniza ahora.',
