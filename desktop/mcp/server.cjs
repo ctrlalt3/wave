@@ -13,6 +13,7 @@ const logs = require('./logs.cjs');
 const interact = require('./interact.cjs');
 const backend = require('./backend.cjs');
 const data = require('./data.cjs');
+const ios = require('./ios.cjs');
 
 let current = null; // {temp, child, fixture, pending, launched, cancelled, stopping}
 let nextId = 0;
@@ -139,6 +140,7 @@ mcp.registerTool('wave_screenshot',{description:'Captura la ventana de Wave.'},
   async() => ({content:[{type:'image',data:await session.call('screenshot'),mimeType:'image/png'}]}));
 
 for (const module of [interact,logs,backend]) module.register(mcp,session);
+ios.register(mcp);
 
 let closing = false;
 async function shutdown() { if (closing) return; closing = true; await stop().catch(error => console.error(error)); process.exit(0); }

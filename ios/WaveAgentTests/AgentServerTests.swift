@@ -1,0 +1,134 @@
+#if WAVE_AGENT
+import Network
+import XCTest
+@testable import WaveAgent
+
+final class AgentServerTests: XCTestCase {
+    private func send(_ json: String) async throws -> [String: Any] {
+        let data = await AgentServer.handle(Data(json.utf8))
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func assertError(_ json: String, _ error: String? = nil, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let response = try await send(json)
+        XCTAssertEqual(response["ok"] as? Bool, false, file: file, line: line)
+        if let error { XCTAssertEqual(response["error"] as? String, error, file: file, line: line) }
+    }
+
+    func testInvalidJSONFails() async throws {
+        try await assertError("not json", "invalid_json")
+        try await assertError("{\"cmd\":", "invalid_json")
+    }
+
+    func testUnknownCommandFails() async throws {
+        try await assertError(#"{"cmd":"nope"}"#, "unknown_cmd")
+    }
+
+    func testStateHasScreenPlayerAndQueue() async throws {
+        let response = try await send(#"{"cmd":"state"}"#)
+        XCTAssertEqual(response["ok"] as? Bool, true)
+        XCTAssertNotNil(response["screen"] as? [String: Any])
+        XCTAssertNotNil(response["player"] as? [String: Any])
+        let queue = try XCTUnwrap(response["queue"] as? [String: Any])
+        XCTAssertNotNil(queue["total"] as? Int)
+        XCTAssertNotNil(queue["window"] as? [[String: Any]])
+    }
+
+    func testStateQueueLimitIsCapped() async throws {
+        let response = try await send(#"{"cmd":"state","queueLimit":100000}"#)
+        let queue = try XCTUnwrap(response["queue"] as? [String: Any])
+        let window = try XCTUnwrap(queue["window"] as? [[String: Any]])
+        XCTAssertLessThanOrEqual(window.count, 101)
+    }
+
+    func testTransportWithoutSongReturnsError() async throws {
+        for op in ["pause", "resume", "toggle"] {
+            try await assertError(#"{"cmd":"act","op":"\#(op)"}"#, "no_current")
+        }
+    }
+
+    func testSeekWithNonNumberFails() async throws {
+        try await assertError(#"{"cmd":"act","op":"seek","at":"abc"}"#)
+    }
+
+    func testSelectWithInvalidSectionFails() async throws {
+        try await assertError(#"{"cmd":"act","op":"select","value":"nope"}"#, "unknown_section")
+    }
+
+    func testUnknownOpFails() async throws {
+        try await assertError(#"{"cmd":"act","op":"nope"}"#, "unknown_op")
+    }
+
+    // Opens a real loopback connection, writes `payload` and returns the first `count` response lines.
+    private func exchange(_ payload: Data, lines count: Int) async throws -> [String] {
+        AgentServer.shared.start()
+        let connection = NWConnection(host: "127.0.0.1", port: AgentServer.port, using: .tcp)
+        defer { connection.cancel() }
+        let ready = expectation(description: "ready")
+        connection.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        connection.start(queue: .global())
+        await fulfillment(of: [ready], timeout: 5)
+        connection.send(content: payload, completion: .idempotent)
+        var received = Data()
+        while received.filter({ $0 == 10 }).count < count {
+            let chunk: Data? = await withCheckedContinuation { continuation in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { data, _, _, _ in continuation.resume(returning: data) }
+            }
+            guard let chunk else { break }
+            received += chunk
+        }
+        return String(decoding: received, as: UTF8.self).split(separator: "\n").map(String.init)
+    }
+
+    func testOversizedLineClosesConnection() async throws {
+        let payload = Data(repeating: 0x61, count: AgentServer.maxLine + 1024)
+        let lines = try await exchange(payload, lines: 1)
+        XCTAssertEqual(lines.first, #"{"ok":false,"error":"line_too_long"}"#)
+    }
+
+    func testTwoCommandsInOnePacketGetTwoResponses() async throws {
+        let payload = Data("{\"cmd\":\"nope\"}\n{\"cmd\":\"state\"}\n".utf8)
+        let lines = try await exchange(payload, lines: 2)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines.first?.contains("unknown_cmd"), true)
+        XCTAssertEqual(lines.last?.contains(#""ok":true"#), true)
+    }
+
+    func testLogsCommandPagesAndNeverEchoesCmd() async throws {
+        let log = AgentLog(capacity: 3)
+        for index in 1...5 { log.append("info", "cmd", "m\(index)") }
+        let tail = log.page(since: nil, limit: 100, boot: nil)
+        XCTAssertEqual(tail.entries.map(\.seq), [3, 4, 5])
+        XCTAssertEqual(tail.next, 5)
+        XCTAssertFalse(tail.dropped)
+        let behind = log.page(since: 1, limit: 100, boot: nil)
+        XCTAssertTrue(behind.dropped)
+        let paged = log.page(since: 3, limit: 1, boot: nil)
+        XCTAssertEqual(paged.entries.map(\.seq), [4])
+        let restarted = log.page(since: 99, limit: 100, boot: nil)
+        XCTAssertTrue(restarted.dropped)
+        XCTAssertTrue(log.page(since: 0, limit: 100, boot: "otro").dropped)
+        _ = await AgentServer.handle(Data(#"{"cmd":"SECRET"}"#.utf8), log: log)
+        let logged = log.page(since: nil, limit: 100, boot: nil).entries.map(\.msg).joined()
+        XCTAssertTrue(logged.contains("unknown_cmd"))
+        XCTAssertFalse(logged.contains("SECRET"))
+        let bad = await AgentServer.handle(Data(#"{"cmd":"logs","limit":0}"#.utf8), log: log)
+        XCTAssertTrue(String(decoding: bad, as: UTF8.self).contains("invalid_limit"))
+    }
+
+    func testLogTruncatesAndKeepsHostOnly() {
+        let log = AgentLog(capacity: 2)
+        log.append("error", "player", AgentLog.sanitize("fallo https://host.example/a?token=x " + String(repeating: "a", count: 3000)))
+        let msg = log.page(since: nil, limit: 1, boot: nil).entries[0].msg
+        XCTAssertLessThanOrEqual(msg.utf8.count, 1024)
+        XCTAssertTrue(msg.contains("host.example"))
+        XCTAssertFalse(msg.contains("token"))
+    }
+
+    func testFiniteReplacesNonFiniteWithZero() {
+        XCTAssertEqual(AgentServer.finite(.nan), 0)
+        XCTAssertEqual(AgentServer.finite(.infinity), 0)
+        XCTAssertEqual(AgentServer.finite(12.5), 12.5)
+    }
+}
+#endif

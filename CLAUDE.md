@@ -31,6 +31,7 @@ Registrado en `.mcp.json`. Abre Wave aislada: datos temporales, música de prueb
 - Música propia: `musicDir` (trabaja sobre una copia).
 - `backend: "flask"` y `wave_api` usan el Flask instalado en `.venv`.
 - Cuentas reales solo si el usuario define `WAVE_MCP_REAL_SERVICES=1`.
+- iPhone real: `iproxy 7771 7771` y luego `ios_state` / `ios_act` (no requieren `wave_start`).
 
 ## Reglas
 - Cambios no triviales pasan por `openspec` (artefactos en español; encabezados y SHALL/MUST en inglés).

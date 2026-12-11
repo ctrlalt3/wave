@@ -123,7 +123,7 @@ function harness(h) {
     const done = await page(pageAct,{target,text});
     if (enter) {
       const contents = h.window().webContents;
-      contents.focus();
+      // Sin contents.focus(): pageAct ya enfocó el campo dentro de la página y así no se roba el foco a la persona.
       for (const type of ['keyDown','char','keyUp']) contents.sendInputEvent({type,keyCode:type === 'char' ? '\r' : 'Enter'});
     }
     return done;

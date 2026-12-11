@@ -19,12 +19,14 @@ const sessions = require('./sync-sessions.cjs');
 const {BeatportClient, ownedMatcher, parseBeatportUrl, normalizeName} = require('./beatport-client.cjs');
 const {readSource, matchAll} = require('./playlist-convert.cjs');
 const {which} = require('./harmonic.cjs');
+const {AGENT_CHANNELS, AGENT_MUTATION_CHANNELS} = require('./agent-channels.cjs');
+const {startBridge} = require('./agent-bridge.cjs');
 const {AstralReporter} = require('./astral-reporter.cjs');
 const {AstralRelay} = require('./astral-relay.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'wave-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true,corsEnabled:true}}]);
 const DEFAULT_SERVER = 'https://tulopetas.duckdns.org/wave/';
 const UI_URL = pathToFileURL(path.join(__dirname,'ui/index.html')).href;
-let win, source = 'server', config = {}, scanController = null, copying = false, editing = Promise.resolve();
+let win, agentWin, agentLoading, agentSession, bridge, source = 'server', config = {}, scanController = null, copying = false, editing = Promise.resolve();
 let library = {root:'',tracks:[],folders:[],files:new Map(),state:{hidden:[],orders:{}}};
 let deviceToken, server, spotify, harmonic, beatport, spotifyConnect, reporter, relay; const tray = new Map();
 // Monitor: observa sin cambiar el comportamiento por defecto ante una excepción.
@@ -32,7 +34,15 @@ process.on('uncaughtExceptionMonitor',error=>{reporter?.capture({message:error?.
 process.on('unhandledRejection',error=>{reporter?.capture({message:error?.message||String(error),stack:error?.stack,extra:{origin:'main-rejection'}}).catch(()=>{});});
 const configPath = () => path.join(app.getPath('userData'),'settings.json');
 async function saveConfig() { await fs.writeFile(configPath(),JSON.stringify(config,null,2),{mode:0o600}); }
-function send(channel,value) { if (win && !win.isDestroyed()) win.webContents.send(channel,value); }
+function sendTo(wc,channel,value) { if (wc && !wc.isDestroyed()) wc.send(channel,value); }
+function broadcast(channel,value) { for (const w of [win,agentWin]) if (w && !w.isDestroyed()) sendTo(w.webContents,channel,value); }
+// Los cambios de datos del agente llegan a todas las ventanas con la biblioteca ya cargada, fusionados en uno.
+const changed = new Set(); let changedTimer;
+function dataChanged(name) {
+  if (!AGENT_MUTATION_CHANNELS.has(name)) return; changed.add(name); clearTimeout(changedTimer);
+  changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],library:localState()});changed.clear();},150);
+}
+function send(channel,value) { sendTo(win?.webContents,channel,value); }
 let cloudController=null;
 function cloudClient(signal){return new CloudClient(server,path.join(app.getPath('userData'),'cloud-library-'+require('node:crypto').createHash('sha256').update(config.server).digest('hex').slice(0,12)),signal);}
 async function cloudJob(fn){cloudController?.abort();const controller=new AbortController();cloudController=controller;try{return await fn(controller.signal);}finally{if(cloudController===controller)cloudController=null;}}
@@ -358,7 +368,7 @@ function startSync() {
 }
 function setSource(next) {
   if (!['server','local','spotify','soundcloud','session','harmonic','downloads','settings'].includes(next)) throw new Error('Vista no válida.');
-  source = next; send('wave:source-changed',next);
+  source = next; sendTo(win?.webContents,'wave:source-changed',next);
 }
 async function scan(folder, keep = []) {
   // Una nueva lectura cancela la anterior: elegir carpeta nunca queda bloqueado.
@@ -386,10 +396,19 @@ async function loadLocalAll() {
   try { await loadAll(target, {signal: controller.signal, onProgress: progress => send('wave:scan-progress', {...progress, root: target.root})}); return localState(); }
   finally { if (scanController === controller) scanController = null; }
 }
+// Devuelve true si la llamada viene de la ventana del agente.
 function trusted(event) {
-  if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || event.senderFrame.url !== UI_URL) throw new Error('Acceso no autorizado.');
+  const agent = Boolean(agentWin && !agentWin.isDestroyed() && event.sender === agentWin.webContents);
+  const owner = agent ? agentWin : win;
+  if (!owner || event.sender !== owner.webContents || event.senderFrame !== owner.webContents.mainFrame || event.senderFrame.url !== UI_URL) throw new Error('Acceso no autorizado.');
+  return agent;
 }
-function handle(name,fn) { ipcMain.handle(name,async(event,...args)=>{trusted(event);return fn(...args);}); }
+const handlers = new Map();
+async function runAgent(name,args) {
+  if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
+  const result = await handlers.get(name)(...args); dataChanged(name); return result;
+}
+function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
 function serialize(fn) { const result = editing.then(fn); editing = result.catch(()=>{}); return result; }
 function xml(value) { return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
 async function addToTray(ids) {
@@ -405,7 +424,7 @@ async function addToTray(ids) {
     const plist = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><array>${items.map(item=>`<string>${xml(item.file)}</string>`).join('')}</array></plist>`;
     clipboard.clear(); clipboard.writeBuffer('NSFilenamesPboardType',Buffer.from(plist));
   } else clipboard.writeText(items.map(item=>item.file).join('\n'));
-  send('wave:tray',trayState()); return trayState();
+  broadcast('wave:tray',trayState()); return trayState();
 }
 async function paste(options = {}) {
   if (copying) throw new Error('Ya se están copiando canciones.');
@@ -423,10 +442,48 @@ async function createWindow() {
   win = new BrowserWindow({width:1380,height:900,minWidth:940,minHeight:650,title:'Wave',frame:false,backgroundColor:'#f7f6f3',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   if (process.platform === 'darwin') win.setWindowButtonVisibility(false);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',event=>event.preventDefault());
-  win.on('swipe',(_event,direction)=>{if(direction==='left'||direction==='right')send('wave:navigate-request',{delta:direction==='right'?-1:1});});
-  win.on('app-command',(_event,command)=>{if(command==='browser-backward'||command==='browser-forward')send('wave:navigate-request',{delta:command==='browser-backward'?-1:1});});
-  win.on('closed',()=>{win=null;});await win.loadFile(path.join(__dirname,'ui/index.html'));
+  win.on('swipe',(_event,direction)=>{if(direction==='left'||direction==='right')sendTo(win.webContents,'wave:navigate-request',{delta:direction==='right'?-1:1});});
+  win.on('app-command',(_event,command)=>{if(command==='browser-backward'||command==='browser-forward')sendTo(win.webContents,'wave:navigate-request',{delta:command==='browser-backward'?-1:1});});
+  win.on('closed',()=>{win=null;destroyAgentWindow();});await win.loadFile(path.join(__dirname,'ui/index.html'));
 }
+// Ventana del agente: perezosa, fuera de pantalla, sin foco, sin audio ni red. Solo existe con el puente conectado.
+function getAgentWindow() {
+  if (agentWin && !agentWin.isDestroyed()) return Promise.resolve(agentWin);
+  agentLoading ||= (async()=>{
+    const w = new BrowserWindow({show:false,focusable:false,width:1380,height:900,webPreferences:{preload:path.join(__dirname,'preload.cjs'),partition:'persist:wave-agent',contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false,offscreen:true,additionalArguments:['--wave-agent']}});
+    w.webContents.setAudioMuted(true); w.webContents.setFrameRate(10);
+    w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',event=>event.preventDefault());
+    w.on('closed',()=>{if(agentWin===w)agentWin=null;});
+    agentWin = w; await w.loadFile(path.join(__dirname,'ui/index.html')); return w;
+  })().finally(()=>{agentLoading=null;});
+  return agentLoading;
+}
+function destroyAgentWindow() { if (agentWin && !agentWin.isDestroyed()) agentWin.destroy(); agentWin = null; }
+const inPage = (wc,code) => wc.executeJavaScript(code,true);
+const agentOps = {
+  invoke: runAgent,
+  // Solo lectura: expresiones sin efectos sobre la ventana de la persona.
+  personState: async()=>({source,folder:config.folder||'',...(win?await inPage(win.webContents,'({scroll:document.scrollingElement?.scrollTop||0,selection:String(getSelection())})'):{})}),
+  snapshot: (wc,req)=>inPage(wc,`(()=>{const root=document.querySelector(${JSON.stringify(req.selector||'body')});return root?{title:document.title,text:root.innerText.slice(0,20000),buttons:[...root.querySelectorAll('button')].map(b=>b.innerText||b.title).slice(0,200)}:null})()`),
+  navigate: async(wc,req)=>{
+    if(req.source)sendTo(wc,'wave:source-changed',req.source);
+    else if(req.step===-1||req.step===1)sendTo(wc,'wave:navigate-request',{delta:req.step});
+    else throw new Error('Navegación no soportada.');
+    return {ok:true};
+  },
+  click: async(wc,req)=>{
+    const at=await inPage(wc,`(()=>{const sel=${JSON.stringify(req.selector||'')},text=${JSON.stringify(req.text||'')};const el=sel?document.querySelector(sel):[...document.querySelectorAll('button,[role=button],li,tr,a')].find(e=>e.innerText?.trim()===text);if(!el)return null;const r=el.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()`);
+    if(!at)throw new Error('Elemento no encontrado.');
+    for(const type of ['mouseDown','mouseUp'])wc.sendInputEvent({type,...at,button:'left',clickCount:1});
+    return {ok:true};
+  },
+  type: async(wc,req)=>{
+    if(req.selector&&!await inPage(wc,`(()=>{const el=document.querySelector(${JSON.stringify(req.selector)});if(!el)return false;el.focus();return true})()`))throw new Error('Elemento no encontrado.');
+    await wc.insertText(String(req.text));
+    if(req.enter)for(const type of ['keyDown','keyUp'])wc.sendInputEvent({type,keyCode:'Enter'});
+    return {ok:true};
+  },
+};
 app.whenReady().then(async()=>{
   try { config = JSON.parse(await fs.readFile(configPath(),'utf8')); } catch { config = {}; }
   try { config.server = serverURL(config.server || DEFAULT_SERVER); } catch { config.server = DEFAULT_SERVER; }
@@ -460,7 +517,12 @@ app.whenReady().then(async()=>{
       return new Response(null,{status:403});
     } catch { return new Response('Archivo no disponible',{status:404}); }
   };
-  protocol.handle('wave-audio',async request=>allowAudio(await waveAudio(request)));
+  const audio=async request=>allowAudio(await waveAudio(request));
+  protocol.handle('wave-audio',audio);
+  agentSession = session.fromPartition('persist:wave-agent');
+  agentSession.protocol.handle('wave-audio',audio);
+  agentSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_details,callback)=>callback({cancel:true}));
+  agentSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));agentSession.setPermissionCheckHandler(()=>false);
   handle('wave:waveform-audio',async(which,id)=>{
     const limit=32*1024*1024;
     if(which==='local'){
@@ -568,7 +630,7 @@ app.whenReady().then(async()=>{
   handle('wave:source-changes',async since=>({...await server.sourceChanges(since),server:server.base}));
   handle('wave:copy',addToTray);
   handle('wave:clipboard-command',command=>{if(!['copy','paste','selectAll'].includes(command))throw new Error('Acción no válida.');win.webContents[command]();});
-  handle('wave:tray-remove',id=>{if(id===null)tray.clear();else tray.delete(id);send('wave:tray',trayState());return trayState();});
+  handle('wave:tray-remove',id=>{if(id===null)tray.clear();else tray.delete(id);broadcast('wave:tray',trayState());return trayState();});
   handle('wave:paste',options=>serialize(()=>paste(options)));
   handle('wave:reveal',async id=>shell.showItemInFolder(await resolveTrack(library,id)));
   harmonic=new Harmonic({userData:app.getPath('userData'),config:()=>config,saveConfig,send});
@@ -650,7 +712,8 @@ app.whenReady().then(async()=>{
     {label:'Wave',submenu:[{role:'about'},{label:'Ajustes…',accelerator:'CmdOrCtrl+,',click:()=>setSource('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
     {label:'Biblioteca',submenu:[{label:'Servidor Wave',accelerator:'CmdOrCtrl+1',click:()=>setSource('server')},{label:'Música de este Mac',accelerator:'CmdOrCtrl+2',click:()=>setSource('local')},{label:'Spotify',accelerator:'CmdOrCtrl+3',click:()=>setSource('spotify')},{label:'SoundCloud',accelerator:'CmdOrCtrl+7',click:()=>setSource('soundcloud')},{label:'Sesión',accelerator:'CmdOrCtrl+6',click:()=>setSource('session')},{type:'separator'},{label:'Análisis armónico',accelerator:'CmdOrCtrl+4',click:()=>setSource('harmonic')},{label:'Descargas',accelerator:'CmdOrCtrl+5',click:()=>setSource('downloads')}]},
     {label:'Edición',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>send('wave:copy-request')},{label:'Pegar',accelerator:'CmdOrCtrl+V',click:()=>send('wave:paste-request')},{label:'Seleccionar todo',accelerator:'CmdOrCtrl+A',click:()=>send('wave:select-request')}]},{label:'Visualización',submenu:[{label:'Atrás',accelerator:'CmdOrCtrl+[',click:()=>send('wave:navigate-request',-1)},{label:'Adelante',accelerator:'CmdOrCtrl+]',click:()=>send('wave:navigate-request',1)},{type:'separator'},{label:'Actualizar biblioteca',accelerator:'CmdOrCtrl+R',click:()=>send('wave:refresh-request',null)},{role:'togglefullscreen'}]},{role:'windowMenu'}
-  ]));await createWindow();startSync();app.on('activate',async()=>{if(!BrowserWindow.getAllWindows().length){await createWindow();attachSyncWindow();pushSyncStatus();}});
+  ]));await createWindow();startSync();bridge = startBridge({userData:app.getPath('userData'),getAgentWindow,destroyAgentWindow,ops:agentOps});app.on('activate',async()=>{if(!win||win.isDestroyed()){await createWindow();attachSyncWindow();pushSyncStatus();}});
 }).catch(error=>{dialog.showErrorBox('Wave',error.message);app.quit();});
+app.on('before-quit',()=>{bridge?.close();});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
 app.on('before-quit',()=>{reporter?.stop();relay?.stop();syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});

@@ -77,3 +77,10 @@ Rechaza. Rechazado. El diff contra la base solo trae documentación (design.md, 
 
 ## Revisión — Crítico de seguridad (2026-12-11)
 El diff 30213ed..HEAD (d832da5 incluido) sigue trayendo solo documentación: design.md, el delta de spec, proposal, tasks y handoff. cloud_api.py tiene 0 coincidencias de 'relay', y no existen desktop/astral-relay.cjs, ios/Wave/AstralRelaySender.swift ni tests/test_cloud_relay.py. No hay ninguno de los controles acordados: RELAY_PUBLISH_TOKEN, límites 50/64 KB/8 KB, lista blanca de ids y campos, relay-updates.json y no-store. El iPhone tampoco tiene aviso. Arreglo: autorizar y ejecutar t1 (`git merge --no-ff astral/87035854`), implementar t3, t4 y t5 con sus tests y volver a lanzar t7. Los dos tokens viajan en la misma cabecera X-Relay-Token. En 87035854, relay_denied lee RELAY_TOKEN del entorno o de .env. Si la variante publish=True reutiliza ese código y vuelve a RELAY_TOKEN cuando falta el otro token, o si alguien configura RELAY_PUBLISH_TOKEN igual a RELAY_TOKEN, el token del Info.plist Debug podría publicar avisos falsos, leer acks y confirmarlos. Arreglo: design.md y t3 deben exigir que publish=True lea solo RELAY_PUBLISH_TOKEN, sin caer en RELAY_TOKEN,…
+
+## Cierre desde fuera (2026-12-11)
+- t1: merge local de astral/87035854 (dbb16b8), sin conflictos.
+- t3: /api/relay/updates (PUT con RELAY_PUBLISH_TOKEN; GET/ack con RELAY_TOKEN; acks y acks/confirm con publish), límites 50 items/64 KB/8 KB, lista blanca, cloud/relay-updates.json, Cache-Control no-store. 25 tests Python OK.
+- t4: astral-relay.cjs `updatesCycle()` (solo con RELAY_PUBLISH_TOKEN); reenvío con lista blanca, rejected, sin forwarded si Astral falla. npm test 147/147.
+- t5: AstralRelaySender.updates() (fetch + ack); AstralReporter.updates() lo usa sin token de Astral. Compila sin firma; Release: RELAY_TOKEN y WAVE_RELAY_URL vacíos, sin RELAY_PUBLISH_TOKEN ni ASTRAL_TOKEN.
+- Verificación pendiente: xcodebuild test (sin runtime de simulador) y prueba con servidor local + iPhone real.
