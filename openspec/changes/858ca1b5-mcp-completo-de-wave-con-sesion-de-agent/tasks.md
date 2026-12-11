@@ -22,7 +22,7 @@
 - [ ] localStorage
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Base: instantánea del desktop sin commitear · desktop/ + openspec/specs/debug-mcp/ · verify: Existen desktop/main.cjs, desktop/mcp/server.cjs, desktop/mcp/interact.cjs y desktop/mcp/harness.cjs; el commit de t1 existe; el resultado de `cd desktop && npm test` está anotado en handoff.md
