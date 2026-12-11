@@ -40,3 +40,4 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+- [x] r1 Socket del puente: umask 0o177 alrededor de listen · desktop/agent-bridge.cjs

@@ -42,7 +42,9 @@ function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = 
     sock.on('close', () => { if (--clients === 0) destroyAgentWindow(); });
     sock.on('error', () => {});
   });
-  server.listen(file, () => fs.chmodSync(file, 0o600));
+  // umask 0o177 mientras se enlaza: el socket nace 0600, sin ventana para otros usuarios.
+  const umask = process.umask(0o177);
+  try { server.listen(file, () => fs.chmodSync(file, 0o600)); } finally { process.umask(umask); }
   return { file, close: () => new Promise((r) => { server.close(() => { try { fs.unlinkSync(file); } catch {} r(); }); }) };
 }
 
