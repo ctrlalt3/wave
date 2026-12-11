@@ -4,18 +4,18 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] ingest-contract.md en el repo de Astral: payload, campos, /v1/updates, ack, cabecera del token (línea 64)
-- [ ] ErrorIngestServer 127.0.0.1:47821 rutas y respuestas
-- [ ] app.on('before-quit' desktop/main.cjs
-- [ ] contextBridge.exposeInMainWorld('wave' desktop/preload.cjs
-- [ ] window.onerror|unhandledrejection desktop/ui
-- [ ] app.getPath('userData') desktop/main.cjs
-- [ ] @main struct WaveApp ios/Wave/WaveApp.swift scenePhase
-- [ ] URLSession ios/Wave cliente del servidor (WaveAuth, ServerLibrary)
-- [ ] register_cloud_api cloud_api.py Blueprint('cloud') rutas
-- [ ] tests/test_cloud_api.py setUp test_client
-- [ ] _get_remote_token app.py lectura de .env
-- [ ] configFiles xcconfig ios/project.yml
+- [x] ingest-contract.md en el repo de Astral: payload, campos, /v1/updates, ack, cabecera del token (línea 64)
+- [x] ErrorIngestServer 127.0.0.1:47821 rutas y respuestas
+- [x] app.on('before-quit' desktop/main.cjs
+- [x] contextBridge.exposeInMainWorld('wave' desktop/preload.cjs
+- [x] window.onerror|unhandledrejection desktop/ui
+- [x] app.getPath('userData') desktop/main.cjs
+- [x] @main struct WaveApp ios/Wave/WaveApp.swift scenePhase
+- [x] URLSession ios/Wave cliente del servidor (WaveAuth, ServerLibrary)
+- [x] register_cloud_api cloud_api.py Blueprint('cloud') rutas
+- [x] tests/test_cloud_api.py setUp test_client
+- [x] _get_remote_token app.py lectura de .env
+- [x] configFiles xcconfig ios/project.yml
 
 ## 3. Crítica del plan
 - [ ] Criticar el plan
