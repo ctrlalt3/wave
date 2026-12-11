@@ -45,3 +45,5 @@
 - [x] r2 Revisión: temporizador de inactividad (5 min, unref) que destruye la ventana del agente · desktop/agent-bridge.cjs
 - [x] r5 Revisión: t1-t9 siguen sin marcar y t9 documenta 6 fallos de npm test; revisión registrada, sección no cumplida hasta cerrar t1-t9
 - [x] r6 Revisión: clave "mcp:agent" duplicada en desktop/package.json
+- [x] r8 Revisión: temporizador de inactividad ya cubierto por r2 (touch por petición de ventana, unref, destroyAgentWindow tras idleMs) · desktop/agent-bridge.cjs
+- [x] r4 Revisión: AGENT_CHANNELS en handle(), sendTo/broadcast, agentSession sin red, ventana del agente perezosa y startBridge · desktop/main.cjs
