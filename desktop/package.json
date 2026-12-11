@@ -12,6 +12,7 @@
     "dist:zip": "electron-builder --mac dir --arm64 --x64 && node scripts/sign-mac.cjs && python3 scripts/verify-mac.py dist/mac-arm64/Wave.app dist/mac/Wave.app && node scripts/package-mac.cjs",
     "test:smoke": "electron test/smoke.cjs",
     "mcp:agent": "node mcp/agent-server.cjs",
+    "mcp:agent": "node mcp/agent-server.cjs",
     "package:mac": "node scripts/package-mac.cjs",
     "sign:mac": "node scripts/sign-mac.cjs",
     "verify:mac": "python3 scripts/verify-mac.py dist/mac-arm64/Wave.app dist/mac/Wave.app"
