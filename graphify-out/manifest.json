@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/858ca1b5-mcp-completo-de-wave-con-sesion-de-agent/handoff.md": {
-    "mtime": 1796946222.488727,
-    "seen": 1796946223.030732,
-    "ast_hash": "d8176aafb1e94e7a04591c9515ac28d6",
+    "mtime": 1796946266.5388527,
+    "seen": 1796948870.0086699,
+    "ast_hash": "22187aa3c4d9650f791c03db5796ec2f",
     "semantic_hash": ""
   },
   "openspec/changes/858ca1b5-mcp-completo-de-wave-con-sesion-de-agent/proposal.md": {
@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "openspec/changes/858ca1b5-mcp-completo-de-wave-con-sesion-de-agent/tasks.md": {
-    "mtime": 1796946222.4891722,
-    "seen": 1796946223.030733,
+    "mtime": 1796946266.5391824,
+    "seen": 1796948870.008672,
     "ast_hash": "9c084fcb7918879b2e5b0a210e2445e3",
     "semantic_hash": ""
   },
