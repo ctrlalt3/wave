@@ -15,6 +15,9 @@ from flask import Blueprint, jsonify, request, send_file
 AUDIO = {'.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aiff', '.aif', '.webm'}
 # Error relay towards Astral: only contract fields are kept (`logs` never travels through the relay).
 RELAY_FIELDS = ('title', 'message', 'stack', 'extra', 'notes')
+UPDATE_FIELDS = {'id', 'title', 'message', 'date'}
+UPDATE_LIMITS = {'id': 128, 'title': 120, 'message': 1000, 'date': 40}
+UPDATE_MAX_ITEMS, UPDATE_MAX_IDS, UPDATE_ID_MAX, UPDATE_PUT_MAX, UPDATE_ACK_MAX = 50, 50, 128, 64 * 1024, 8 * 1024
 RELAY_ITEM_MAX, RELAY_MAX_ITEMS, RELAY_MAX_BYTES, RELAY_TTL = 256 * 1024, 200, 8 * 1024 * 1024, 7 * 86400
 
 
@@ -344,13 +347,14 @@ def register_cloud_api(app, base, stats_lock):
 
     relay_file = cloud / 'relay.json'
 
-    def relay_denied():
-        token = os.environ.get('RELAY_TOKEN', '').strip()
+    def relay_denied(publish=False):
+        name = 'RELAY_PUBLISH_TOKEN' if publish else 'RELAY_TOKEN'
+        token = os.environ.get(name, '').strip()
         env = base / '.env'
         if not token and env.exists():
             for line in env.read_text().splitlines():
                 key, _, value = line.partition('=')
-                if key.strip() == 'RELAY_TOKEN':
+                if key.strip() == name:
                     token = value.strip().strip('"\'')
         if not token:
             return jsonify(error='not_found'), 404
@@ -406,6 +410,101 @@ def register_cloud_api(app, base, stats_lock):
             kept = [i for i in items if i['id'] not in ids]
             atomic(relay_file, kept)
         return jsonify(removed=len(items) - len(kept))
+
+    updates_file = cloud / 'relay-updates.json'
+    NO_STORE = {'Cache-Control': 'no-store'}
+
+    def updates_state():
+        return json.loads(updates_file.read_text()) if updates_file.exists() else []
+
+    def read_limited(limit):
+        # None si el cuerpo supera el límite; nunca se lee más de limit + 1 bytes.
+        if (request.content_length or 0) > limit or len(raw := request.stream.read(limit + 1)) > limit:
+            return None
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return False
+
+    def valid_ids(value, key='ids'):
+        ids = value.get(key) if isinstance(value, dict) else None
+        return ids if isinstance(ids, list) and len(ids) <= UPDATE_MAX_IDS and all(isinstance(i, str) and 1 <= len(i) <= UPDATE_ID_MAX for i in ids) else None
+
+    def reply(status, **body):
+        return jsonify(**body), status, NO_STORE
+
+    @api.put('/api/relay/updates')
+    def updates_put():
+        if denied := relay_denied(publish=True):
+            return denied
+        data = read_limited(UPDATE_PUT_MAX)
+        if data is None:
+            return reply(413, error='El cuerpo supera 64 KB.')
+        items = data.get('updates') if isinstance(data, dict) and set(data) == {'updates'} else None
+        if not isinstance(items, list) or len(items) > UPDATE_MAX_ITEMS:
+            return reply(400, error='updates inválido.')
+        clean = []
+        for item in items:
+            if not isinstance(item, dict) or not set(item) <= UPDATE_FIELDS or not {'id', 'title', 'message'} <= set(item) \
+                    or not all(isinstance(v, str) and len(v) <= UPDATE_LIMITS[k] for k, v in item.items()) or not item['id']:
+                return reply(400, error='Aviso inválido.')
+            clean.append(dict(item))
+        with lock:
+            acked = {i['id']: i['ack'] for i in updates_state() if i.get('ack')}
+            atomic(updates_file, [dict(i, **({'ack': acked[i['id']]} if i['id'] in acked else {})) for i in clean])
+        return reply(200, count=len(clean))
+
+    @api.get('/api/relay/updates')
+    def updates_get():
+        if denied := relay_denied():
+            return denied
+        with lock:
+            return reply(200, updates=[i for i in updates_state() if not i.get('ack')])
+
+    @api.post('/api/relay/updates/ack')
+    def updates_ack():
+        if denied := relay_denied():
+            return denied
+        data = read_limited(UPDATE_ACK_MAX)
+        if data is None:
+            return reply(413, error='El cuerpo supera 8 KB.')
+        ids = valid_ids(data)
+        if not ids:
+            return reply(400, error='ids inválido.')
+        with lock:
+            items, accepted = updates_state(), 0
+            for item in items:
+                if item['id'] in ids and not item.get('ack'):
+                    item['ack'] = 'pending'; accepted += 1
+            if accepted:
+                atomic(updates_file, items)
+        return reply(200, accepted=accepted)
+
+    @api.get('/api/relay/updates/acks')
+    def updates_acks():
+        if denied := relay_denied(publish=True):
+            return denied
+        with lock:
+            return reply(200, acks=[{'id': i['id']} for i in updates_state() if i.get('ack') == 'pending'])
+
+    @api.post('/api/relay/updates/acks/confirm')
+    def updates_confirm():
+        if denied := relay_denied(publish=True):
+            return denied
+        data = read_limited(UPDATE_ACK_MAX)
+        if data is None:
+            return reply(413, error='El cuerpo supera 8 KB.')
+        forwarded, rejected = valid_ids(data, 'forwarded'), valid_ids(data, 'rejected')
+        if forwarded is None or rejected is None:
+            return reply(400, error='forwarded o rejected inválido.')
+        with lock:
+            items = updates_state()
+            for item in items:
+                if item.get('ack') == 'pending':
+                    if item['id'] in forwarded: item['ack'] = 'forwarded'
+                    elif item['id'] in rejected: item['ack'] = 'rejected'
+            atomic(updates_file, items)
+        return reply(200, ok=True)
 
     app.register_blueprint(api)
     return canonical
