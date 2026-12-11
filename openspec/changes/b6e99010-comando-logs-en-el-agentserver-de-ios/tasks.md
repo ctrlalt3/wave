@@ -4,14 +4,14 @@
 - [x] Analizar el ticket y dejar el plan
 
 ## 2. Búsqueda
-- [ ] AgentServer.handle(_ line: Data)
-- [ ] respond(_ request: Request) switch request.cmd
-- [ ] struct Request: Decodable
-- [ ] invalid_json unknown_cmd line_too_long
-- [ ] @Published var error: String?
-- [ ] WaveApp onChange scenePhase AgentServer.shared.start()
-- [ ] generate-project.py glob('*.swift') WaveAgent
-- [ ] AgentServerTests exchange send assertError
+- [x] AgentServer.handle(_ line: Data)
+- [x] respond(_ request: Request) switch request.cmd
+- [x] struct Request: Decodable
+- [x] invalid_json unknown_cmd line_too_long
+- [x] @Published var error: String?
+- [x] WaveApp onChange scenePhase AgentServer.shared.start()
+- [x] generate-project.py glob('*.swift') WaveAgent
+- [x] AgentServerTests exchange send assertError
 
 ## 3. Crítica del plan
 - [x] Criticar el plan
