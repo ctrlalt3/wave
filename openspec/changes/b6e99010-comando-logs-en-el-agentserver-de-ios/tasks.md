@@ -17,7 +17,7 @@
 - [x] Criticar el plan
 
 ## 4. Código
-- [ ] t1 Fijar el protocolo logs en design.md · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y cubre A–E, la privacidad y la regla del pbxproj. Se puede comparar línea a línea con las decisiones del handoff
+- [x] t1 Fijar el protocolo logs en design.md · openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md · verify: design.md existe y cubre A–E, la privacidad y la regla del pbxproj. Se puede comparar línea a línea con las decisiones del handoff
 - [ ] t2 AgentLog: ring buffer thread-safe (dep: t1) · ios/WaveAgent/AgentLog.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && python3 scripts/generate-project.py && xcodebuild build -project Wave.xcodeproj -scheme WaveAgent -destination 'generic/platform=iOS Simulator'
 - [ ] t3 Comando logs y productores en AgentServer (dep: t2) · ios/WaveAgent/AgentServer.swift · verify: xcodebuild build -scheme WaveAgent OK; con iproxy, echo '{"cmd":"logs"}' | nc 127.0.0.1 7771 devuelve ok:true, entries, next, dropped y boot
 - [ ] t4 Tests de AgentLog y del comando logs (dep: t2, t3) · ios/WaveAgentTests/AgentLogTests.swift + ios/WaveAgentTests/AgentServerTests.swift + ios/Wave.xcodeproj/project.pbxproj · verify: cd ios && xcodebuild test -project Wave.xcodeproj -scheme WaveAgent -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
