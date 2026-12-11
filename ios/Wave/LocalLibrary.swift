@@ -7,8 +7,8 @@ struct LocalSong: Codable, Identifiable {
     let id: String
     var file: String
     var folder: String
-    let name: String
-    let artist: String
+    var name: String
+    var artist: String
     let duration: Double
     var originalFilename: String? = nil
     var cloudPath: String? = nil
@@ -264,6 +264,32 @@ actor LocalLibraryStorage {
     }
 
     // Sella contentHash/size/mtime de las pistas existentes; solo relee los archivos cuyo size/mtime cambió.
+    /// Título y artista de las etiquetas del archivo (nil si no hay).
+    static func tags(_ asset: AVURLAsset) async -> (title: String?, artist: String?) {
+        var title: String?, artist: String?
+        for item in (try? await asset.load(.commonMetadata)) ?? [] {
+            guard let value = try? await item.load(.stringValue), !value.isEmpty else { continue }
+            if item.commonKey == .commonKeyTitle { title = value }
+            if item.commonKey == .commonKeyArtist { artist = value }
+        }
+        return (title, artist)
+    }
+
+    /// Las descargas del servidor se guardaban con el nombre de archivo como título y la carpeta como artista:
+    /// se rellenan una vez con las etiquetas del archivo.
+    func refreshDownloadedTags() async throws -> [LocalSong] {
+        var songs = try read(), changed = false
+        for i in songs.indices where songs[i].cloudPath != nil && songs[i].artist == songs[i].folder {
+            let tags = await Self.tags(AVURLAsset(url: root.appendingPathComponent(songs[i].file)))
+            guard tags.title != nil || tags.artist != nil else { continue }
+            songs[i].name = tags.title ?? songs[i].name
+            songs[i].artist = tags.artist ?? songs[i].artist
+            changed = true
+        }
+        if changed { try save(songs) }
+        return songs
+    }
+
     func stampHashes() throws -> [LocalSong] {
         let original = try read()
         var changed = false
@@ -344,14 +370,9 @@ actor LocalLibraryStorage {
                     throw WaveAPI.Failure(message: "Este audio no se puede reproducir en iOS.")
                 }
                 let duration = try await asset.load(.duration).seconds
-                var name = source.deletingPathExtension().lastPathComponent
-                var artist = "Música local"
-                if let metadata = try? await asset.load(.commonMetadata) {
-                    for item in metadata {
-                        if item.commonKey == .commonKeyTitle, let value = try? await item.load(.stringValue), !value.isEmpty { name = value }
-                        if item.commonKey == .commonKeyArtist, let value = try? await item.load(.stringValue), !value.isEmpty { artist = value }
-                    }
-                }
+                let tags = await Self.tags(asset)
+                let name = tags.title ?? source.deletingPathExtension().lastPathComponent
+                let artist = tags.artist ?? "Música local"
                 let stamp = fileStamp(destination)
                 let song = LocalSong(id: id, file: "Music/\(folder)/\(filename)", folder: folder, name: name, artist: artist, duration: duration.isFinite ? max(0, duration) : 0, originalFilename: source.lastPathComponent, contentHash: hash, size: stamp?.size, mtime: stamp?.mtime)
                 return .imported(ImportAttempt(destination: destination, key: key, song: song))
@@ -501,6 +522,7 @@ final class LocalLibrary: ObservableObject {
     func load() async {
         do {
             songs = try await storage.stampHashes()
+            if let tagged = try? await storage.refreshDownloadedTags() { songs = tagged }
             customFolders = Set(await storage.readManagedFolders())
             duplicateReplacements = await storage.readDuplicateReplacements()
             ready = true
@@ -655,7 +677,8 @@ extension LocalLibraryStorage {
             let seconds = (try? await asset.load(.duration).seconds) ?? 0
             let folder = (track.path as NSString).deletingLastPathComponent
             let name = (track.path as NSString).lastPathComponent
-            updated.append(LocalSong(id: id, file: file, folder: folder, name: (name as NSString).deletingPathExtension, artist: folder, duration: seconds.isFinite ? seconds : 0, originalFilename: name, cloudPath: track.path, cloudServer: api.base.absoluteString, cloudHash: track.hash, hidden: previous[track.path]?.hidden ?? false))
+            let tags = await Self.tags(asset)
+            updated.append(LocalSong(id: id, file: file, folder: folder, name: tags.title ?? (name as NSString).deletingPathExtension, artist: tags.artist ?? folder, duration: seconds.isFinite ? seconds : 0, originalFilename: name, cloudPath: track.path, cloudServer: api.base.absoluteString, cloudHash: track.hash, hidden: previous[track.path]?.hidden ?? false))
         }
         let after = try JSONEncoder().encode(updated)
         let undo = DownloadUndo(expires: Date().addingTimeInterval(1800), before: before, afterHash: SHA256.hash(data: after).map { String(format: "%02x", $0) }.joined())
