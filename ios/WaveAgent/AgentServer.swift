@@ -218,8 +218,9 @@ final class AgentServer {
                 // WavePlayer's free-text error from act/play becomes a fixed code.
                 let fixed = Self.errorCodes.contains(code) ? code : "play_failed"
                 log.append("error", "cmd", "\(name) \(fixed)")
+            } else if known && request.cmd == "act" {
+                log.append("info", "cmd", "act ok")
             }
-            else if known && request.cmd == "act" { log.append("info", "cmd", "act ok") }
         } else {
             response = ["ok": false, "error": "invalid_json"]
             log.append("error", "cmd", "? invalid_json")

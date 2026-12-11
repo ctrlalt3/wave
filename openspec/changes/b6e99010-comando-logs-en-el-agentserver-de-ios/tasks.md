@@ -30,3 +30,13 @@
 - [x] r5 Revisión: t2–t5 siguen pendientes y bloqueadas hasta fusionar b462fbf8 en main y rebasar; no hay código que aprobar todavía (se reconoce, sin cambio)
 - [x] r7 Nota en design.md: el éxito de otros cmd sondeados genera ruido; queda para t3 (decisión D)
 - [x] r6 Sacar graphify-out/GRAPH_REPORT.md del control de versiones (ajeno al ticket)
+- [x] r8 Revisión: since == nil tras desbordar devolvía las más antiguas; dropped por desbordamiento solo con since (AgentLog.swift)
+- [x] r9 Revisión: test de cola sin since (capacity 3) ya afirma dropped == false y [3,4,5]; cubierto tras la corrección de r8
+- [x] r11 Revisión: sanitize reconoce URLs entre comillas/paréntesis o con puntuación pegada (regex, AgentLog.swift)
+- [x] r10 Revisión: tests de limit>500, dos start(), line_too_long desde receive y act ok; listener_create_failed sin test (sin inyección de NWListener)
+- [x] r12 Revisión: msg se recorta a 1 KB en bytes UTF-8, no en caracteres (AgentLog.swift)
+- [x] r13 Revisión: sin since no se evalúa el desbordamiento; devuelve la cola reciente con dropped=false (ya cubierto en AgentLog.swift:33,36 por r8)
+- [x] r16 Revisión: `}` y `else if` en la misma línea en AgentServer.handle (estilo del archivo)
+- [x] r17 Revisión: page(since: nil) devuelve la cola con dropped=false tras desbordar (ya resuelto en AgentLog.swift:33,36 por r8; sin cambios de código)
+- [x] r15 Revisión: tests de AgentServerTests separados por caso y completados (cola con limit menor, boot distinto con buffer vacío, invalid_json sin cuerpo, una entrada por cmd sondeado); fallo de listener no inyectable sin tocar AgentServer
+- [x] r18 Revisión: testLogsCommandPagesAndNeverEchoesCmd ya no existe; añadido testTailAfterOverflowWithoutSinceIsNotDropped (capacity 3, 5 entradas, limit 100 → [3,4,5], dropped=false). XCTest sin ejecutar: no hay simulador disponible

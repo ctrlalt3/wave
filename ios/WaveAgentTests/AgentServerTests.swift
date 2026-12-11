@@ -94,26 +94,128 @@ final class AgentServerTests: XCTestCase {
         XCTAssertEqual(lines.last?.contains(#""ok":true"#), true)
     }
 
-    func testLogsCommandPagesAndNeverEchoesCmd() async throws {
+    private func filled(capacity: Int, count: Int) -> AgentLog {
+        let log = AgentLog(capacity: capacity)
+        for index in 1...count { log.append("info", "cmd", "m\(index)") }
+        return log
+    }
+
+    func testTailWithoutSinceReturnsLastEntriesAscending() {
+        let page = filled(capacity: 10, count: 6).page(since: nil, limit: 2, boot: nil)
+        XCTAssertEqual(page.entries.map(\.seq), [5, 6])
+        XCTAssertEqual(page.next, 6)
+        XCTAssertFalse(page.dropped)
+    }
+
+    func testTailAfterOverflowWithSmallLimit() {
+        let page = filled(capacity: 3, count: 5).page(since: nil, limit: 2, boot: nil)
+        XCTAssertEqual(page.entries.map(\.seq), [4, 5])
+        XCTAssertFalse(page.dropped)
+    }
+
+    func testTailAfterOverflowWithoutSinceIsNotDropped() {
+        let page = filled(capacity: 3, count: 5).page(since: nil, limit: 100, boot: nil)
+        XCTAssertEqual(page.entries.map(\.seq), [3, 4, 5])
+        XCTAssertFalse(page.dropped)
+    }
+
+    func testPagingWithLimitBelowPending() {
+        let log = filled(capacity: 10, count: 6)
+        let first = log.page(since: 1, limit: 2, boot: nil)
+        XCTAssertEqual(first.entries.map(\.seq), [2, 3])
+        XCTAssertEqual(first.next, 3)
+        XCTAssertEqual(log.page(since: first.next, limit: 2, boot: nil).entries.map(\.seq), [4, 5])
+    }
+
+    func testOverflowSetsDropped() {
+        let log = filled(capacity: 3, count: 5)
+        XCTAssertTrue(log.page(since: 1, limit: 100, boot: nil).dropped)
+        XCTAssertFalse(log.page(since: 2, limit: 100, boot: nil).dropped)
+    }
+
+    func testSinceBeyondLastRestartsFromOldest() {
+        let page = filled(capacity: 3, count: 5).page(since: 99, limit: 100, boot: nil)
+        XCTAssertTrue(page.dropped)
+        XCTAssertEqual(page.entries.map(\.seq), [3, 4, 5])
+    }
+
+    func testDifferentBootRestartsFromOldest() {
+        let page = filled(capacity: 3, count: 5).page(since: 4, limit: 100, boot: "otro")
+        XCTAssertTrue(page.dropped)
+        XCTAssertEqual(page.entries.map(\.seq), [3, 4, 5])
+    }
+
+    func testDifferentBootWithEmptyBufferReturnsNextZero() {
+        let page = AgentLog(capacity: 3).page(since: nil, limit: 100, boot: "otro")
+        XCTAssertTrue(page.entries.isEmpty)
+        XCTAssertEqual(page.next, 0)
+        XCTAssertTrue(page.dropped)
+    }
+
+    func testInvalidLimitReturnsInvalidLimit() async {
+        let bad = await AgentServer.handle(Data(#"{"cmd":"logs","limit":0}"#.utf8), log: AgentLog(capacity: 3))
+        XCTAssertTrue(String(decoding: bad, as: UTF8.self).contains("invalid_limit"))
+    }
+
+    func testUnknownCmdIsLoggedWithoutReceivedValue() async {
         let log = AgentLog(capacity: 3)
-        for index in 1...5 { log.append("info", "cmd", "m\(index)") }
-        let tail = log.page(since: nil, limit: 100, boot: nil)
-        XCTAssertEqual(tail.entries.map(\.seq), [3, 4, 5])
-        XCTAssertEqual(tail.next, 5)
-        XCTAssertFalse(tail.dropped)
-        let behind = log.page(since: 1, limit: 100, boot: nil)
-        XCTAssertTrue(behind.dropped)
-        let paged = log.page(since: 3, limit: 1, boot: nil)
-        XCTAssertEqual(paged.entries.map(\.seq), [4])
-        let restarted = log.page(since: 99, limit: 100, boot: nil)
-        XCTAssertTrue(restarted.dropped)
-        XCTAssertTrue(log.page(since: 0, limit: 100, boot: "otro").dropped)
         _ = await AgentServer.handle(Data(#"{"cmd":"SECRET"}"#.utf8), log: log)
         let logged = log.page(since: nil, limit: 100, boot: nil).entries.map(\.msg).joined()
         XCTAssertTrue(logged.contains("unknown_cmd"))
         XCTAssertFalse(logged.contains("SECRET"))
-        let bad = await AgentServer.handle(Data(#"{"cmd":"logs","limit":0}"#.utf8), log: log)
-        XCTAssertTrue(String(decoding: bad, as: UTF8.self).contains("invalid_limit"))
+    }
+
+    func testInvalidJSONIsLoggedWithoutBody() async {
+        let log = AgentLog(capacity: 3)
+        _ = await AgentServer.handle(Data("SECRET not json".utf8), log: log)
+        let logged = log.page(since: nil, limit: 100, boot: nil).entries.map(\.msg).joined()
+        XCTAssertTrue(logged.contains("invalid_json"))
+        XCTAssertFalse(logged.contains("SECRET"))
+    }
+
+    func testLogsLimitAboveMaxIsClampedTo500() async throws {
+        let log = AgentLog(capacity: 600)
+        for index in 1...600 { log.append("info", "cmd", "m\(index)") }
+        let data = await AgentServer.handle(Data(#"{"cmd":"logs","limit":100000}"#.utf8), log: log)
+        let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let entries = try XCTUnwrap(response["entries"] as? [[String: Any]])
+        XCTAssertEqual(entries.count, 500)
+        XCTAssertEqual(response["next"] as? Int, 600)
+    }
+
+    func testActOkLogsExactlyOneEntryPerRequest() async throws {
+        let log = AgentLog(capacity: 10)
+        _ = await AgentServer.handle(Data(#"{"cmd":"act","op":"shuffle"}"#.utf8), log: log)
+        XCTAssertEqual(log.page(since: nil, limit: 100, boot: nil).entries.count, 1)
+        _ = await AgentServer.handle(Data(#"{"cmd":"act","op":"shuffle"}"#.utf8), log: log)
+        let entries = log.page(since: nil, limit: 100, boot: nil).entries
+        XCTAssertEqual(entries.map(\.msg), ["act ok", "act ok"])
+    }
+
+    func testSuccessfulStateAndLogsAreNotLogged() async {
+        let log = AgentLog(capacity: 10)
+        _ = await AgentServer.handle(Data(#"{"cmd":"state"}"#.utf8), log: log)
+        _ = await AgentServer.handle(Data(#"{"cmd":"logs"}"#.utf8), log: log)
+        XCTAssertTrue(log.page(since: nil, limit: 100, boot: nil).entries.isEmpty)
+    }
+
+    func testOversizedLineIsLoggedFromReceive() async throws {
+        let before = AgentLog.shared.page(since: nil, limit: 1, boot: nil).next
+        _ = try await exchange(Data(repeating: 0x61, count: AgentServer.maxLine + 1024), lines: 1)
+        let logged = AgentLog.shared.page(since: before, limit: 500, boot: nil).entries
+        XCTAssertTrue(logged.contains { $0.source == "cmd" && $0.msg == "line_too_long" })
+    }
+
+    @MainActor func testRepeatedStartDoesNotDuplicatePlayerErrors() async throws {
+        AgentServer.shared.start()
+        AgentServer.shared.start()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let marker = "dup-check-\(UUID().uuidString)"
+        WavePlayer.shared.error = marker
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let logged = AgentLog.shared.page(since: nil, limit: 500, boot: nil).entries
+        XCTAssertEqual(logged.filter { $0.source == "player" && $0.msg == marker }.count, 1)
+        WavePlayer.shared.error = nil
     }
 
     func testLogTruncatesAndKeepsHostOnly() {
