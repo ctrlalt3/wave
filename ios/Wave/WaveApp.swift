@@ -192,12 +192,18 @@ struct WaveHome: View {
 
     @ViewBuilder private func content(_ item: WaveSection) -> some View {
         NavigationStack {
-            switch item {
-            case .server: ServerLibraryView()
-            case .local: LocalLibraryView()
-            case .playlists: PlaylistLibraryView()
-            case .spotify: SpotifyView()
-            case .settings: WaveSettingsView()
+            Group {
+                switch item {
+                case .server: ServerLibraryView()
+                case .local: LocalLibraryView()
+                case .playlists: PlaylistLibraryView()
+                case .spotify: SpotifyView()
+                case .settings: WaveSettingsView()
+                }
+            }.toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { suggestionSection = item } label: { Image(systemName: "bubble.left") }.accessibilityLabel("Enviar sugerencia")
+                }
             }
         }
     }
