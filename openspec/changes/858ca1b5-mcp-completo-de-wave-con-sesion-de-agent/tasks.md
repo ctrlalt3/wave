@@ -71,4 +71,6 @@
 - [x] r38 Revisión: cloud-download y cloud-undo-local fuera de AGENT_MUTATIONS (escanean y pueden cambiar library.root); sin reapertura por la fusión · desktop/agent-channels.cjs
 - [x] r39 Revisión: set-folder, set-server y refresh en la lista del agente con confirmAgent: decisión consciente (el diálogo lo abre main sobre la ventana de la persona, no el agente) · desktop/agent-channels.cjs
 - [x] r40 Revisión: t8 cubre `handlers.set` en (a) y excluye los canales con CONFIRM del recorrido (d), admitiendo solo `dialog.showMessageBox` en ellos · desktop/test/agent-session.cjs
+- [x] r42 Revisión: cloud-download y cloud-undo-local (terminan en scan(client.root)) fuera de AGENT_MUTATIONS y de las herramientas del MCP · desktop/agent-channels.cjs
 - [x] r43 Revisión: localState() calcula cloudClient().root y basename una vez fuera del forEach · desktop/main.cjs
+- [x] r44 Revisión: runAgent ya no llama a confirmAgent (sin dialog.showMessageBox; CONFIRM vacío) · desktop/main.cjs
