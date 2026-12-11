@@ -19,7 +19,7 @@ final class AgentLog {
     func append(_ level: String, _ source: String, _ message: String) {
         lock.lock(); defer { lock.unlock() }
         last += 1
-        entries.append(Entry(seq: last, t: Date().timeIntervalSince1970, level: level, source: source, msg: String(message.prefix(Self.maxMessage))))
+        entries.append(Entry(seq: last, t: Date().timeIntervalSince1970, level: level, source: source, msg: Self.truncate(message)))
         if entries.count > capacity { entries.removeFirst(entries.count - capacity) }
     }
 
@@ -36,6 +36,19 @@ final class AgentLog {
         if since == nil && !reset { selected = Array(entries.suffix(limit)) }
         else { selected = Array(entries.filter { $0.seq > from }.prefix(limit)) }
         return Page(entries: selected, next: selected.last?.seq ?? from, dropped: dropped)
+    }
+
+    // Cuts at maxMessage bytes of UTF-8 without splitting a character.
+    static func truncate(_ text: String) -> String {
+        guard text.utf8.count > maxMessage else { return text }
+        var bytes = 0
+        var end = text.startIndex
+        for index in text.indices {
+            let next = text.utf8.distance(from: index, to: text.index(after: index))
+            if bytes + next > maxMessage { break }
+            bytes += next; end = text.index(after: index)
+        }
+        return String(text[..<end])
     }
 
     // Only the host of a URL is logged; free text is cut at 1 KB by append.
