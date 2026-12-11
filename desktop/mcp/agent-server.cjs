@@ -99,8 +99,8 @@ const tools = {
   },
 };
 
-// Una herramienta por canal de datos permitido. Cada canal debe estar en AGENT_CHANNELS (main.cjs);
-// main rechaza el resto. Las mutaciones se ven en la ventana de la persona por wave:data-changed.
+// Una herramienta por canal de datos permitido. Cada canal debe estar en AGENT_CHANNELS (fuente única
+// en agent-channels.cjs, que valida t8 contra CHANNELS); main rechaza el resto. Las mutaciones se ven en la ventana de la persona por wave:data-changed.
 const CHANNELS = {
   'state': 'Estado general: servidor, carpeta, fuente y bandeja.',
   'local-all': 'Todas las canciones locales ya cargadas (no escanea).',
