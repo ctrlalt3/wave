@@ -23,3 +23,5 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+- [x] r2 Tests: op fuera de lista y server no local sin socket, ios_state por stdio sin wave_start, timeout de play · desktop/test/mcp-ios.test.cjs
+- [x] r3 Delta: MODIFIED de Sesión aislada e Interacción con la interfaz (acota aislamiento y App no arrancada a escritorio) · specs/debug-mcp/spec.md

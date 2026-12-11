@@ -1,3 +1,28 @@
+## MODIFIED Requirements
+
+### Requirement: Sesión aislada
+El servidor MCP SHALL arrancar Wave con `userData` y carpeta de música temporales, apuntando a un servidor local, y MUST NOT modificar los datos reales del usuario ni contactar con el servidor de producción. Solo lee datos reales cuando se pide copiar una carpeta o se activa el modo de servicios reales. Este aislamiento aplica a la sesión de escritorio iniciada con `wave_start`; las herramientas `ios_state` e `ios_act` quedan fuera de él porque actúan sobre la app iOS real.
+
+#### Scenario: Arranque por defecto
+- **WHEN** se llama a `wave_start` sin parámetros
+- **THEN** Wave se abre con música de prueba generada y un servidor local
+- **AND** la configuración real de Wave no cambia
+
+#### Scenario: Cierre
+- **WHEN** se llama a `wave_stop` o termina el servidor MCP
+- **THEN** se cierran los procesos hijos y se borran los temporales
+
+### Requirement: Interacción con la interfaz
+El servidor SHALL permitir capturar la ventana, leer un resumen de elementos visibles, hacer clic, escribir, evaluar JavaScript y esperar una condición con tiempo límite. Las herramientas `ios_state` e `ios_act` no forman parte de esta interacción de escritorio y no requieren sesión.
+
+#### Scenario: Clic y verificación
+- **WHEN** se hace clic en un selector y se espera una condición
+- **THEN** responde éxito, o un error que indica el selector o la condición que falló
+
+#### Scenario: App no arrancada
+- **WHEN** se llama a una herramienta de interacción de escritorio sin sesión activa
+- **THEN** responde un error que indica usar `wave_start`
+
 ## ADDED Requirements
 
 ### Requirement: Control de la app iOS
