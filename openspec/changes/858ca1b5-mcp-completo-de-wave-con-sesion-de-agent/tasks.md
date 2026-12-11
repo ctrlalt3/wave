@@ -39,4 +39,4 @@
 - [ ] t9 Verificación final (dep: t1, t2, t3, t4, t5, t6, t7, t8) · verify: Todos los comandos salen con 0 y la ruta, el foco y el scroll de la persona no cambian durante la sesión del agente.
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
