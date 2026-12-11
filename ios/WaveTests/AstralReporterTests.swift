@@ -60,6 +60,39 @@ final class AstralReporterTests: XCTestCase {
     }
 }
 
+final class ReportingOptInTests: XCTestCase {
+    private func defaults() -> UserDefaults {
+        let suite = "reporting-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: suite)!
+        d.set("https://relay-opt-in.example", forKey: WaveServer.key)
+        addTeardownBlock { d.removePersistentDomain(forName: suite); WaveKeychain.delete(host: "relay|relay-opt-in.example") }
+        return d
+    }
+
+    func testOffByDefaultSendsNothing() {
+        let d = defaults()
+        XCTAssertFalse(ReportingOptIn.enabled(defaults: d))
+        XCTAssertNil(AstralRelaySender.configured(defaults: d, info: [:]))
+    }
+
+    func testEnableUsesConfiguredServerAndDisableClearsTokenAndQueue() {
+        let d = defaults()
+        XCTAssertFalse(ReportingOptIn.enable(token: "  ", defaults: d))
+        XCTAssertTrue(ReportingOptIn.enable(token: " relay-tok ", defaults: d))
+        let sender = AstralRelaySender.configured(defaults: d, info: [:])
+        XCTAssertEqual(sender?.token, "relay-tok")
+        XCTAssertEqual(sender?.endpoint.absoluteString, "https://relay-opt-in.example/api/relay/errors")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("astral-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let reporter = AstralReporter(file: file, token: nil, relay: { true })
+        reporter.record(title: "t", message: "m")
+        ReportingOptIn.disable(reporter: reporter, defaults: d)
+        XCTAssertTrue(reporter.pending().isEmpty)
+        XCTAssertNil(ReportingOptIn.token(host: "relay-opt-in.example"))
+        XCTAssertNil(AstralRelaySender.configured(defaults: d, info: [:]))
+    }
+}
+
 final class AstralRelayUpdatesTests: XCTestCase {
     func testFetchesWhitelistedFieldsAndAcksThroughRelay() async {
         let configuration = URLSessionConfiguration.ephemeral

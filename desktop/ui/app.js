@@ -324,6 +324,8 @@ window.wave.onCopy(copyCommand);window.wave.onPaste(pasteCommand);window.wave.on
 if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',()=>{if(playing)audio.play().catch(error=>notice(error));});navigator.mediaSession.setActionHandler('pause',()=>audio.pause());navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));}
 function showEnroll(on){$('enroll-state').textContent=on?'Este Mac tiene acceso al servidor.':'Sin alta. Funciona mientras el servidor lo permita.';$('enroll-forget').hidden=!on;$('enroll-code').hidden=on;$('enroll-form').querySelector('.primary').hidden=on;}
 $('enroll-form').addEventListener('submit',async event=>{event.preventDefault();notice('','','settings-notice');try{await window.wave.enroll($('enroll-code').value);$('enroll-code').value='';showEnroll(true);notice('Listo, este Mac ya tiene acceso.','success','settings-notice');}catch(error){notice(error,'error','settings-notice');}});
+window.wave.relayCopyAvailable().then(on=>{$('relay-copy').disabled=!on;}).catch(()=>{});
+$('relay-copy').addEventListener('click',async()=>{try{await window.wave.relayCopy();notice('Código copiado. Pégalo en Ajustes de Wave en el iPhone.','success','settings-notice');}catch(error){notice(error,'error','settings-notice');}});
 $('enroll-forget').addEventListener('click',async()=>{try{await window.wave.enrollForget();showEnroll(false);}catch(error){notice(error,'error','settings-notice');}});
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
