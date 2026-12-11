@@ -16,7 +16,7 @@
 - [ ] astral-relay.cjs poll
 
 ## 3. Crítica del plan
-- [ ] Criticar el plan
+- [x] Criticar el plan
 
 ## 4. Código
 - [ ] t1 Merge local de astral/87035854 (reporter y relay) · verify: grep -n 'api/relay/errors' cloud_api.py devuelve resultado; ls ios/Wave/AstralRelaySender.swift desktop/astral-relay.cjs existen; python3 -m unittest tests.test_cloud_relay -v y cd desktop && npm test pasan
