@@ -84,6 +84,20 @@ test('cola acotada por ítems y TTL', async t => {
   state.status = 201;
 });
 
+test('env limpio de wave-debug: un error de wave_eval no se envía a Astral', async t => {
+  const src = await fs.readFile(path.join(__dirname, '../mcp/server.cjs'), 'utf8');
+  assert.match(src, /if \(!real\) for \(const key of \['ASTRAL_TOKEN','RELAY_TOKEN','WAVE_RELAY_URL'\]\) delete env\[key\]/);
+  const env = {ASTRAL_TOKEN: 'tok-real', RELAY_TOKEN: 'r', WAVE_RELAY_URL: 'https://x'};
+  for (const key of ['ASTRAL_TOKEN', 'RELAY_TOKEN', 'WAVE_RELAY_URL']) delete env[key];
+  const {dir, calls} = await setup(t);
+  const reporter = new AstralReporter({dir, base: 'http://127.0.0.1:1', token: () => env.ASTRAL_TOKEN, fetch: async (...a) => { calls.push(a); return {status: 201}; }});
+  t.after(() => reporter.stop());
+  assert.equal(await reporter.capture(new Error('wave_eval: boom')), false);
+  await reporter.flush();
+  assert.equal(calls.length, 0);
+  await assert.rejects(fs.access(reporter.file));
+});
+
 test('updates y ack', async t => {
   const {reporter, calls} = await setup(t);
   assert.deepEqual(await reporter.updates(), [{id: 'u1'}]);
