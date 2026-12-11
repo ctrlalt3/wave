@@ -540,13 +540,18 @@ struct WaveSettingsView: View {
                 #if !DEBUG
                 Toggle("Enviar errores y sugerencias", isOn: $astralEnabled)
                 #endif
+                #if targetEnvironment(simulator)
                 SecureField(AstralReporter.hasToken ? "Token guardado en el llavero" : "Token de Astral", text: $astralToken).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button("Guardar token") {
                     do { try AstralReporter.setToken(astralToken); astralToken = ""; astralNotice = "Token guardado." }
                     catch { astralNotice = error.localizedDescription }
                 }
                 if let astralNotice { Text(astralNotice).font(.caption) }
-                Text("Solo el simulador llega a Astral. En un iPhone los informes se guardan en el dispositivo; solo se envían si la compilación de desarrollo lleva el token del relay.").font(.caption).foregroundStyle(WaveTheme.secondary)
+                #else
+                Text(AstralReporter.usesRelay
+                     ? "Ya está configurado. Los errores y sugerencias llegan a Astral a través del servidor de Wave."
+                     : "Esta compilación no lleva el token del relay, así que los informes se quedan en el iPhone.").font(.caption).foregroundStyle(WaveTheme.secondary)
+                #endif
                 #if DEBUG
                 Button("Provocar error de prueba") { AstralReporter.shared.record(AstralError.empty, section: WaveSection.settings.rawValue) }
                 #endif

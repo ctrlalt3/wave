@@ -47,6 +47,7 @@ final class AstralReporter: @unchecked Sendable {
     /// The timer and the network are only used when sending can succeed: the simulator talks to Astral,
     /// a device only talks to the Wave server relay, and only if the build carries a relay token (Debug + Local.xcconfig).
     private var canSend: Bool { Self.enabled && (Self.isSimulator ? Self.hasToken : Self.relayToken != nil) }
+    static var usesRelay: Bool { relayToken != nil }
     private static var relayToken: String? {
         let value = (Bundle.main.object(forInfoDictionaryKey: "WaveRelayToken") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return value.isEmpty || value.hasPrefix("$(") ? nil : value
