@@ -123,7 +123,7 @@ final class AstralReporter: @unchecked Sendable {
         if count == nil || Date().timeIntervalSince(lastPurge) > Self.purgeEvery { purgeLocked() }
         if (count ?? 0) >= maxQueue { lock.unlock(); return false }
         lock.unlock()
-        let name = String(format: "%015d-%@.json", Int(Date().timeIntervalSince1970 * 1000), String(UUID().uuidString.prefix(8)))
+        let name = String(format: "%015lld-%@.json", Int64(Date().timeIntervalSince1970 * 1000), String(UUID().uuidString.prefix(8)))
         guard let data = try? JSONEncoder().encode(report), (try? data.write(to: directory.appendingPathComponent(name), options: .atomic)) != nil else { return false }
         lock.lock(); count = (count ?? 0) + 1; lock.unlock()
         schedule()
