@@ -116,6 +116,50 @@ final class AgentServerTests: XCTestCase {
         XCTAssertTrue(String(decoding: bad, as: UTF8.self).contains("invalid_limit"))
     }
 
+    func testLogsLimitAboveMaxIsClampedTo500() async throws {
+        let log = AgentLog(capacity: 600)
+        for index in 1...600 { log.append("info", "cmd", "m\(index)") }
+        let data = await AgentServer.handle(Data(#"{"cmd":"logs","limit":100000}"#.utf8), log: log)
+        let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let entries = try XCTUnwrap(response["entries"] as? [[String: Any]])
+        XCTAssertEqual(entries.count, 500)
+        XCTAssertEqual(response["next"] as? Int, 600)
+    }
+
+    func testActOkLogsExactlyOneEntry() async throws {
+        let log = AgentLog(capacity: 10)
+        _ = await AgentServer.handle(Data(#"{"cmd":"act","op":"shuffle"}"#.utf8), log: log)
+        _ = await AgentServer.handle(Data(#"{"cmd":"act","op":"shuffle"}"#.utf8), log: log)
+        let entries = log.page(since: nil, limit: 100, boot: nil).entries
+        XCTAssertEqual(entries.map(\.msg), ["act ok", "act ok"])
+    }
+
+    func testSuccessfulStateAndLogsAreNotLogged() async {
+        let log = AgentLog(capacity: 10)
+        _ = await AgentServer.handle(Data(#"{"cmd":"state"}"#.utf8), log: log)
+        _ = await AgentServer.handle(Data(#"{"cmd":"logs"}"#.utf8), log: log)
+        XCTAssertTrue(log.page(since: nil, limit: 100, boot: nil).entries.isEmpty)
+    }
+
+    func testOversizedLineIsLoggedFromReceive() async throws {
+        let before = AgentLog.shared.page(since: nil, limit: 1, boot: nil).next
+        _ = try await exchange(Data(repeating: 0x61, count: AgentServer.maxLine + 1024), lines: 1)
+        let logged = AgentLog.shared.page(since: before, limit: 500, boot: nil).entries
+        XCTAssertTrue(logged.contains { $0.source == "cmd" && $0.msg == "line_too_long" })
+    }
+
+    @MainActor func testRepeatedStartDoesNotDuplicatePlayerErrors() async throws {
+        AgentServer.shared.start()
+        AgentServer.shared.start()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let marker = "dup-check-\(UUID().uuidString)"
+        WavePlayer.shared.error = marker
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let logged = AgentLog.shared.page(since: nil, limit: 500, boot: nil).entries
+        XCTAssertEqual(logged.filter { $0.source == "player" && $0.msg == marker }.count, 1)
+        WavePlayer.shared.error = nil
+    }
+
     func testLogTruncatesAndKeepsHostOnly() {
         let log = AgentLog(capacity: 2)
         log.append("error", "player", AgentLog.sanitize("fallo https://host.example/a?token=x " + String(repeating: "a", count: 3000)))

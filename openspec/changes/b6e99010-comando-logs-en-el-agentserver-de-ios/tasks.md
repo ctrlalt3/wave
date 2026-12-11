@@ -33,3 +33,4 @@
 - [x] r8 Revisión: since == nil tras desbordar devolvía las más antiguas; dropped por desbordamiento solo con since (AgentLog.swift)
 - [x] r9 Revisión: test de cola sin since (capacity 3) ya afirma dropped == false y [3,4,5]; cubierto tras la corrección de r8
 - [x] r11 Revisión: sanitize reconoce URLs entre comillas/paréntesis o con puntuación pegada (regex, AgentLog.swift)
+- [x] r10 Revisión: tests de limit>500, dos start(), line_too_long desde receive y act ok; listener_create_failed sin test (sin inyección de NWListener)
