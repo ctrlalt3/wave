@@ -49,3 +49,4 @@
 - [x] r10 Revisión: socket por defecto según plataforma (WAVE_AGENT_SOCK para el harness) y disallowedTools() comprueba herramienta→AGENT_CHANNELS · desktop/mcp/agent-server.cjs
 - [x] r4 Revisión: AGENT_CHANNELS en handle(), sendTo/broadcast, agentSession sin red, ventana del agente perezosa y startBridge · desktop/main.cjs
 - [x] r9 Revisión: errores de getAgentWindow/ops ya no se devuelven por el socket; solo los del puente, el resto se registra y responde «error interno del puente» · desktop/agent-bridge.cjs
+- [x] r11 Revisión: t1, t2, t3, t5, t7, t8 y t9 siguen sin marcar y sin implementar; ticket sin resolver (sesión independiente y test de independencia pendientes)
