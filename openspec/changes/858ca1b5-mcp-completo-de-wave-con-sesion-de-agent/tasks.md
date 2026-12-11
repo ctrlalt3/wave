@@ -51,4 +51,6 @@
 - [x] r9 Revisión: errores de getAgentWindow/ops ya no se devuelven por el socket; solo los del puente, el resto se registra y responde «error interno del puente» · desktop/agent-bridge.cjs
 - [x] r11 Revisión: t1, t2, t3, t5, t7, t8 y t9 siguen sin marcar y sin implementar; ticket sin resolver (sesión independiente y test de independencia pendientes)
 - [x] r15 Revisión: guard de argumentos en handle() (session-add-songs exige pick); session-add y session-download fuera de AGENT_CHANNELS; test de efectos pendiente en t8 · desktop/main.cjs
+- [x] r14 Revisión: AGENT_CHANNELS incluye move, local-*, sync-preview, session-list/history/add-songs, sources, source-changes, track-wave, sync-now y harmonic-edit/analyze; edit-state solo lectura · desktop/agent-channels.cjs
 - [x] r13 Revisión: AGENT_MUTATIONS sin cloud-download ni cloud-undo-local (terminan en scan()) · desktop/agent-channels.cjs
+- [x] r16 Revisión: data-changed lleva la biblioteca solo si cambió (edit-state local); receptor en preload/ui pendiente (fuera de main.cjs) · desktop/main.cjs

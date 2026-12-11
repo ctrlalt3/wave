@@ -32,10 +32,12 @@ async function saveConfig() { await fs.writeFile(configPath(),JSON.stringify(con
 function sendTo(wc,channel,value) { if (wc && !wc.isDestroyed()) wc.send(channel,value); }
 function broadcast(channel,value) { for (const w of [win,agentWin]) if (w && !w.isDestroyed()) sendTo(w.webContents,channel,value); }
 // Los cambios de datos del agente llegan a todas las ventanas con la biblioteca ya cargada, fusionados en uno.
-const changed = new Set(); let changedTimer;
-function dataChanged(name) {
+// La biblioteca solo viaja si la mutación la cambió (edit-state local); like, played, relocate y cloud-* van al servidor.
+const changed = new Set(); let changedTimer, libraryChanged = false;
+function dataChanged(name,args) {
   if (!AGENT_MUTATION_CHANNELS.has(name)) return; changed.add(name); clearTimeout(changedTimer);
-  changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],library:localState()});changed.clear();},150);
+  if (name === 'wave:edit-state' && args[0] === 'local') libraryChanged = true;
+  changedTimer = setTimeout(()=>{broadcast('wave:data-changed',{channels:[...changed],...(libraryChanged&&{library:localState()})});changed.clear();libraryChanged=false;},150);
 }
 function send(channel,value) { sendTo(win?.webContents,channel,value); }
 let cloudController=null;
@@ -403,7 +405,7 @@ async function runAgent(name,args) {
   if (!AGENT_CHANNELS.has(name)) throw new Error('canal no permitido para el agente');
   // Sin `pick` este handler abre un diálogo nativo.
   if (name === 'wave:session-add-songs' && !args[2]) throw new Error('canal no permitido para el agente');
-  const result = await handlers.get(name)(...args); dataChanged(name); return result;
+  const result = await handlers.get(name)(...args); dataChanged(name,args); return result;
 }
 function handle(name,fn) { handlers.set(name,fn); ipcMain.handle(name,async(event,...args)=>trusted(event)?runAgent(name,args):fn(...args)); }
 function serialize(fn) { const result = editing.then(fn); editing = result.catch(()=>{}); return result; }
