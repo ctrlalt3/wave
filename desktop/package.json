@@ -46,7 +46,9 @@
       "sync-status.cjs",
       "sync-folders.cjs",
       "sync-transfer.cjs",
-      "sync-sessions.cjs"
+      "sync-sessions.cjs",
+      "astral.cjs",
+      "relay-poller.cjs"
     ],
     "directories": {
       "output": "dist"

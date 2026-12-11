@@ -26,6 +26,24 @@ let win, source = 'server', config = {}, scanController = null, copying = false,
 let library = {root:'',tracks:[],folders:[],files:new Map(),state:{hidden:[],orders:{}}};
 let deviceToken, server, spotify, harmonic, beatport, spotifyConnect; const tray = new Map();
 const configPath = () => path.join(app.getPath('userData'),'settings.json');
+// Astral must never stop the app from starting: any failure leaves a no-op reporter.
+let configLoaded = false, astral = {record(){return false;},suggest(){throw new Error('Astral no está disponible.');},setToken(){throw new Error('Astral no está disponible.');},updates:async()=>({count:0}),ack:async()=>{},start(){},log(){},status:()=>({enabled:false,hasToken:false})};
+function astralOn() { if (!configLoaded) try { config = JSON.parse(require('node:fs').readFileSync(configPath(),'utf8')); } catch {} return typeof config.astral === 'boolean' ? config.astral : !app.isPackaged; }
+try {
+  astral = require('./astral.cjs').createReporter({dir:()=>path.join(app.getPath('userData'),'astral-queue'),tokenFile:()=>path.join(app.getPath('userData'),'astral-token'),enabled:astralOn,fetch:(...args)=>net.fetch(...args),safe:safeStorage,info:{app:'Wave Desktop',project:'wave',version:app.getVersion(),device:`${process.platform} ${process.arch} ${require('node:os').release()}`}});
+  for (const level of ['warn','error']) { const original = console[level].bind(console); console[level] = (...args) => { try { astral.log(`${level}: ${args.map(String).join(' ')}`); } catch {} original(...args); }; }
+} catch {}
+// Polls the iPhone relay only if ASTRAL_TOKEN, RELAY_TOKEN and WAVE_RELAY_URL are set; failures never stop the app.
+let relay = null;
+// Tokens from the environment or, for an app opened from Finder, from userData/astral-relay.json.
+const relayEnv = () => { try { return {...JSON.parse(require('node:fs').readFileSync(path.join(app.getPath('userData'),'astral-relay.json'),'utf8')), ...process.env}; } catch { return process.env; } };
+try { relay = require('./relay-poller.cjs').createRelayPoller({env:relayEnv(),fetch:(...args)=>net.fetch(...args),stateFile:()=>path.join(app.getPath('userData'),'astral-relay-seen.json')}); } catch {}
+app.on('before-quit',()=>{ try { relay?.stop(); } catch {} });
+let reporting = false;
+function report(kind,error,extra) { if (reporting) return; reporting = true; try { astral.record(kind,error,{section:source,...extra}); } catch {} finally { reporting = false; } }
+process.on('uncaughtException',error=>{ report('crash',error); try { dialog.showErrorBox('Wave',error?.message || String(error)); } catch {} });
+process.on('unhandledRejection',reason=>report('bug',reason));
+app.on('render-process-gone',(_event,_contents,details)=>{ if (details.reason !== 'clean-exit') report('crash',new Error(`render-process-gone: ${details.reason}`)); });
 async function saveConfig() { await fs.writeFile(configPath(),JSON.stringify(config,null,2),{mode:0o600}); }
 function send(channel,value) { if (win && !win.isDestroyed()) win.webContents.send(channel,value); }
 let cloudController=null;
@@ -424,6 +442,7 @@ async function createWindow() {
 }
 app.whenReady().then(async()=>{
   try { config = JSON.parse(await fs.readFile(configPath(),'utf8')); } catch { config = {}; }
+  configLoaded = true;
   try { config.server = serverURL(config.server || DEFAULT_SERVER); } catch { config.server = DEFAULT_SERVER; }
   // Migración: la carpeta fija anterior pasa a Recientes; nada se abre solo salvo la marcada.
   if (config.folder) { if (!isSystemRoot(config.folder)) config.recentFolders = [config.folder, ...(config.recentFolders || []).filter(f => f !== config.folder)].slice(0, 8); delete config.folder; await saveConfig(); }
@@ -507,6 +526,16 @@ app.whenReady().then(async()=>{
   handle('wave:open-recent',folder=>{if(!(config.recentFolders||[]).includes(folder))throw new Error('Carpeta no válida.');return scan(folder);});
   handle('wave:forget-recent',async folder=>{config.recentFolders=(config.recentFolders||[]).filter(f=>f!==folder);if(config.defaultFolder===folder)delete config.defaultFolder;await saveConfig();return folderPrefs();});
   handle('wave:source',setSource);
+  handle('wave:astral-status',()=>astral.status());
+  handle('wave:astral-config',async({enabled,token,clearToken})=>{
+    if(typeof enabled!=='boolean')throw new Error('Ajuste no válido.');
+    if(clearToken===true)astral.setToken('');else if(typeof token==='string'&&token.trim())astral.setToken(token);
+    config.astral=enabled;await saveConfig();astral.start();return astral.status();
+  });
+  handle('wave:astral-report',payload=>{if(payload&&typeof payload==='object')report('bug',{name:String(payload.name||'Error').slice(0,100),message:String(payload.message||'').slice(0,2000),stack:String(payload.stack||'').slice(0,16384)},{origin:'renderer'});});
+  handle('wave:astral-suggest',(text,section)=>astral.suggest(text,section));
+  handle('wave:astral-updates',()=>astral.updates());
+  handle('wave:astral-ack',()=>astral.ack());
   handle('wave:folder',async()=>{const result=await dialog.showOpenDialog(win,{title:'Selecciona tu carpeta de música',defaultPath:library.root||config.recentFolders?.[0]||app.getPath('music'),properties:['openDirectory','createDirectory']});return result.canceled?null:scan(result.filePaths[0]);});
   handle('wave:refresh',()=>library.root?scan(library.root,keepLoaded()):config.defaultFolder?scan(config.defaultFolder):localState());
   handle('wave:local-folder',rel=>loadLocalFolder(rel));
@@ -636,9 +665,9 @@ app.whenReady().then(async()=>{
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {label:'Wave',submenu:[{role:'about'},{label:'Ajustes…',accelerator:'CmdOrCtrl+,',click:()=>setSource('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},
-    {label:'Biblioteca',submenu:[{label:'Servidor Wave',accelerator:'CmdOrCtrl+1',click:()=>setSource('server')},{label:'Música de este Mac',accelerator:'CmdOrCtrl+2',click:()=>setSource('local')},{label:'Spotify',accelerator:'CmdOrCtrl+3',click:()=>setSource('spotify')},{label:'SoundCloud',accelerator:'CmdOrCtrl+7',click:()=>setSource('soundcloud')},{label:'Sesión',accelerator:'CmdOrCtrl+6',click:()=>setSource('session')},{type:'separator'},{label:'Análisis armónico',accelerator:'CmdOrCtrl+4',click:()=>setSource('harmonic')},{label:'Descargas',accelerator:'CmdOrCtrl+5',click:()=>setSource('downloads')}]},
+    {label:'Biblioteca',submenu:[{label:'Servidor Wave',accelerator:'CmdOrCtrl+1',click:()=>setSource('server')},{label:'Música de este Mac',accelerator:'CmdOrCtrl+2',click:()=>setSource('local')},{label:'Spotify',accelerator:'CmdOrCtrl+3',click:()=>setSource('spotify')},{label:'SoundCloud',accelerator:'CmdOrCtrl+7',click:()=>setSource('soundcloud')},{label:'Sesión',accelerator:'CmdOrCtrl+6',click:()=>setSource('session')},{type:'separator'},{label:'Análisis armónico',accelerator:'CmdOrCtrl+4',click:()=>setSource('harmonic')},{label:'Descargas',accelerator:'CmdOrCtrl+5',click:()=>setSource('downloads')},{type:'separator'},{label:'Enviar sugerencia…',accelerator:'CmdOrCtrl+Shift+U',click:()=>send('wave:suggest-request',source)}]},
     {label:'Edición',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>send('wave:copy-request')},{label:'Pegar',accelerator:'CmdOrCtrl+V',click:()=>send('wave:paste-request')},{label:'Seleccionar todo',accelerator:'CmdOrCtrl+A',click:()=>send('wave:select-request')}]},{label:'Visualización',submenu:[{label:'Atrás',accelerator:'CmdOrCtrl+[',click:()=>send('wave:navigate-request',-1)},{label:'Adelante',accelerator:'CmdOrCtrl+]',click:()=>send('wave:navigate-request',1)},{type:'separator'},{label:'Actualizar biblioteca',accelerator:'CmdOrCtrl+R',click:()=>send('wave:refresh-request',null)},{role:'togglefullscreen'}]},{role:'windowMenu'}
-  ]));await createWindow();startSync();app.on('activate',async()=>{if(!BrowserWindow.getAllWindows().length){await createWindow();attachSyncWindow();pushSyncStatus();}});
-}).catch(error=>{dialog.showErrorBox('Wave',error.message);app.quit();});
+  ]));await createWindow();startSync();astral.start();try{relay?.start();}catch{}app.on('activate',async()=>{if(!BrowserWindow.getAllWindows().length){await createWindow();attachSyncWindow();pushSyncStatus();}});
+}).catch(error=>{report('crash',error);dialog.showErrorBox('Wave',error.message);app.quit();});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
 app.on('before-quit',()=>{syncScheduler?.stop();clearInterval(syncTimer);harmonic?.cancel('analyze');harmonic?.cancel('download');});

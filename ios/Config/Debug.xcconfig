@@ -1,0 +1,3 @@
+// Debug: the relay token comes from the untracked Local.xcconfig (WAVE_RELAY_TOKEN = ...).
+WAVE_RELAY_TOKEN =
+#include? "Local.xcconfig"

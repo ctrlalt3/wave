@@ -173,7 +173,7 @@ final class WavePlayer: ObservableObject {
         do {
             let songs = try queue.map { try PlaybackSong.server($0, api: api) }
             play(try PlaybackSong.server(track, api: api), queue: songs)
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription; AstralReporter.shared.record(error, section: "player") }
     }
 
     func play(_ song: PlaybackSong, queue: [PlaybackSong], autoPlay: Bool = true) {
@@ -231,7 +231,7 @@ final class WavePlayer: ObservableObject {
             if autoPlay { player.play() } else { player.pause(); playing = false }
             updateNowPlaying()
             publishWidgetSnapshot(force: true)
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription; AstralReporter.shared.record(error, section: "player") }
     }
 
     static func item(for url: URL) -> AVPlayerItem {
@@ -251,7 +251,7 @@ final class WavePlayer: ObservableObject {
             try AVAudioSession.sharedInstance().setActive(true)
             if duration > 0 && elapsed >= duration - 0.1 { player.seek(to: .zero) }
             player.play()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription; AstralReporter.shared.record(error, section: "player") }
     }
 
     func pause() {
