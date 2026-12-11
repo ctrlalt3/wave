@@ -1,4 +1,6 @@
 flask>=3.0
 flask-cors>=4.0
 scdl>=2.10
+yt-dlp>=2025.1
 requests>=2.31.0
+mutagen>=1.47

@@ -1,0 +1,40 @@
+# Wave
+
+App de música en tres frentes: **desktop** (Electron), **backend** (Flask, Python) e **iOS** (SwiftUI). Idioma de trabajo: español.
+
+## Estructura
+- `desktop/` — app Electron. Procesos en `*.cjs` (`main`, `preload`, `library`, `harmonic`, `beatport-client`, `spotify-connect`, `playlist-convert`), UI en `desktop/ui/`.
+- `app.py`, `cloud_api.py`, `desktop_api.py` — backend Flask (puerto 5002, detrás de nginx).
+- `ios/` — app SwiftUI. El proyecto se genera desde `ios/project.yml` (XcodeGen); no edites `Wave.xcodeproj` a mano.
+- `openspec/` — specs y cambios (`openspec/changes/`). `specs/` — docs de diseño y research.
+- `graphify-out/` — mapa del código (se regenera solo; consúltalo antes de explorar a ciegas).
+
+## Comandos
+```bash
+# Desktop (desde desktop/)
+npm test                 # node --test test/*.test.cjs
+npm run test:smoke       # electron test/smoke.cjs
+npm start                # lanza la app
+npm run dist:zip         # build + firma + verificación (macOS)
+
+# Backend (desde la raíz)
+python3 -m unittest discover tests -v
+python3 app.py
+```
+- Los `desktop/test/*-real.cjs` son scripts manuales contra servicios o librerías reales, no forman parte de `npm test`.
+- `desktop/test/test_desktop_api.py` no corre con `npm test`; ejecútalo aparte.
+
+## Depurar desktop (MCP `wave-debug`)
+Registrado en `.mcp.json`. Abre Wave aislada: datos temporales, música de prueba, sin red externa.
+- `wave_start` → `wave_snapshot` / `wave_screenshot` → `wave_click`, `wave_type`, `wave_eval`, `wave_wait` → `wave_logs` → `wave_stop`.
+- Reiniciar tras cambiar código: `wave_stop` y `wave_start`.
+- Música propia: `musicDir` (trabaja sobre una copia).
+- `backend: "flask"` y `wave_api` usan el Flask instalado en `.venv`.
+- Cuentas reales solo si el usuario define `WAVE_MCP_REAL_SERVICES=1`.
+
+## Reglas
+- Cambios no triviales pasan por `openspec` (artefactos en español; encabezados y SHALL/MUST en inglés).
+- No leas ni edites `.env` ni `remote_token.txt`. `downloads/` y los audios no se versionan.
+- Antes de dar algo por terminado en `desktop/`: `npm test`.
+
+La orquestación por fases (`/orquestar`, modelos de agentes, ahorro de tokens) es global: ver `~/.claude/CLAUDE.md`.

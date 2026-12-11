@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {serverURL, inside, scanLibrary, resolveTrack} = require('../library.cjs');
+const {serverURL, inside, scanLibrary, resolveTrack, embeddedCover} = require('../library.cjs');
 test('normaliza subrutas y rechaza protocolos y credenciales', () => {
   assert.equal(serverURL('https://example.com/wave'), 'https://example.com/wave/');
   assert.equal(serverURL('http://localhost:5002'), 'http://localhost:5002/');
   for (const input of ['file:///etc/passwd', 'javascript:alert(1)', 'https://user:secret@example.com']) assert.throws(() => serverURL(input));
 });
 test('la biblioteca incluye audio anidado y excluye enlaces y archivos ajenos', async t => {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'wave-test-'));
+  const base = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-test-'));
   t.after(() => fs.rm(base, {recursive: true, force: true}));
   const root = path.join(base, 'Music'); await fs.mkdir(path.join(root, 'Album'), {recursive: true});
   await fs.writeFile(path.join(root, 'Album', 'Song.MP3'), 'audio');
@@ -28,8 +28,79 @@ test('la biblioteca incluye audio anidado y excluye enlaces y archivos ajenos', 
   assert.equal(inside(root, path.join(base, 'Music-other', 'song.mp3')), false);
 });
 test('una carpeta inaccesible falla y una carpeta vacía es válida', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wave-empty-'));
+  const root = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-empty-'));
   t.after(() => fs.rm(root, {recursive: true, force: true}));
   assert.equal((await scanLibrary(root)).tracks.length, 0);
   await assert.rejects(scanLibrary(path.join(root, 'missing')));
+});
+test('un escaneo cancelado no devuelve biblioteca y el progreso informa', async t => {
+  const base = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-test-'));
+  t.after(() => fs.rm(base, {recursive: true, force: true}));
+  for (let i = 0; i < 600; i++) await fs.writeFile(path.join(base, `s${i}.mp3`), 'a');
+  const progress = [];
+  const full = await scanLibrary(base, {onProgress: p => progress.push(p)});
+  assert.equal(full.tracks.length, 600);
+  assert.ok(progress.some(p => p.found >= 250 && !p.done));
+  assert.equal(progress.at(-1).done, true);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(scanLibrary(base, {signal: controller.signal}), {name: 'AbortError'});
+});
+test('los errores de carpeta se explican', async () => {
+  const {scanError} = require('../library.cjs');
+  await assert.rejects(scanLibrary('/no/existe/wave'), /ya no existe o el disco se ha desconectado/);
+  assert.match(scanError(Object.assign(new Error('x'), {code: 'EPERM'}), '/Users/a/Música').message, /Privacidad y seguridad/);
+  assert.match(scanError(Object.assign(new Error('x'), {code: 'EIO'}), '/Volumes/USB').message, /disco no responde/);
+});
+test('la carga por carpetas solo lee la carpeta abierta y rechaza el disco entero', async t => {
+  const {openLibrary, loadFolder, loadAll, isSystemRoot} = require('../library.cjs');
+  const base = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-test-'));
+  t.after(() => fs.rm(base, {recursive: true, force: true}));
+  await fs.mkdir(path.join(base, 'A', 'A1'), {recursive: true}); await fs.mkdir(path.join(base, 'B'));
+  await fs.writeFile(path.join(base, 'raiz.mp3'), 'x'); await fs.writeFile(path.join(base, 'A', 'a.mp3'), 'x');
+  await fs.writeFile(path.join(base, 'A', 'A1', 'a1.flac'), 'x'); await fs.writeFile(path.join(base, 'B', 'b.mp3'), 'x');
+  const library = await openLibrary(base);
+  assert.deepEqual(library.tracks.map(t => t.relPath), ['raiz.mp3']);
+  assert.deepEqual(library.folders.map(f => f.path).sort(), ['', 'A', 'B']);
+  assert.equal(library.folders.find(f => f.path === '').count, null);
+  await loadFolder(library, 'A');
+  assert.ok(library.folders.some(f => f.path === 'A/A1'));
+  assert.deepEqual(library.tracks.map(t => t.relPath).sort(), ['A/a.mp3', 'raiz.mp3']);
+  await assert.rejects(loadFolder(library, '../fuera'), /no autorizada/);
+  await loadAll(library);
+  assert.equal(library.tracks.length, 4);
+  assert.equal(library.folders.find(f => f.path === '').count, 4);
+  assert.equal(library.folders.find(f => f.path === 'A').count, 2);
+  assert.ok(isSystemRoot('/')); assert.ok(isSystemRoot('/Volumes'));
+  await assert.rejects(openLibrary('/'), /disco entero/);
+});
+test('mover canciones y carpetas no sobrescribe y no mete una carpeta en sí misma', async t => {
+  const {openLibrary, loadAll, moveEntries} = require('../library.cjs');
+  const base = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-move-'));
+  t.after(() => fs.rm(base, {recursive: true, force: true}));
+  await fs.mkdir(path.join(base, 'Hard')); await fs.mkdir(path.join(base, 'Set', 'Sub'), {recursive: true});
+  await fs.writeFile(path.join(base, 'a.mp3'), 'nuevo'); await fs.writeFile(path.join(base, 'Hard', 'a.mp3'), 'viejo');
+  let library = await openLibrary(base); await loadAll(library);
+  const track = library.tracks.find(x => x.relPath === 'a.mp3');
+  const r1 = await moveEntries(library, [{type: 'track', id: track.id}], 'Hard');
+  assert.equal(r1[0].status, 'moved'); assert.equal(r1[0].to, 'Hard/a (1).mp3');
+  assert.equal(await fs.readFile(path.join(base, 'Hard', 'a.mp3'), 'utf8'), 'viejo');
+  library = await openLibrary(base); await loadAll(library);
+  const r2 = await moveEntries(library, [{type: 'folder', path: 'Set'}], 'Set/Sub');
+  assert.equal(r2[0].status, 'error'); assert.match(r2[0].error, /sí misma/);
+  const r3 = await moveEntries(library, [{type: 'folder', path: 'Set'}], 'Hard');
+  assert.equal(r3[0].status, 'moved'); await fs.access(path.join(base, 'Hard', 'Set', 'Sub'));
+});
+test('la carátula de un FLAC se lee aunque pase de 5 MB', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wave-art-'));
+  t.after(() => fs.rm(dir, {recursive: true, force: true}));
+  const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+  const block = (type, body) => Buffer.concat([u32(type * 2 ** 24 + body.length), body]);
+  const info = Buffer.alloc(34); info.writeUInt16BE(4096, 0); info.writeUInt16BE(4096, 2); info.writeBigUInt64BE((44100n << 44n) | (1n << 41n) | (15n << 36n), 10);
+  const image = Buffer.alloc(6 * 1024 * 1024, 1), mime = Buffer.from('image/jpeg');
+  const picture = Buffer.concat([u32(3), u32(mime.length), mime, u32(0), Buffer.alloc(16), u32(image.length), image]);
+  const file = path.join(dir, 'a.flac');
+  await fs.writeFile(file, Buffer.concat([Buffer.from('fLaC'), block(0, info), block(0x80 | 6, picture)]));
+  assert.equal(await embeddedCover(file), 'data:image/jpeg;base64,' + image.toString('base64'));
+  await fs.writeFile(file, Buffer.concat([Buffer.from('fLaC'), block(0x80, info)]));
+  assert.equal(await embeddedCover(file), '');
 });

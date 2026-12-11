@@ -7,7 +7,7 @@ struct PlayerBar: View {
     var body: some View {
         if let song = player.current {
             VStack(spacing: layout.compactHeader ? 4 : 8) {
-                if let error = player.error { Text(error).font(.caption).foregroundStyle(.red) }
+                if let error = player.error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger) }
                 HStack(spacing: 14) {
                     Button { expanded = true } label: {
                         HStack(spacing: 10) {
@@ -20,17 +20,19 @@ struct PlayerBar: View {
                     }.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped().accessibilityLabel("Abrir reproductor: \(song.track.name)")
                     LikeButton(song: song, compact: layout.compactHeader)
                     Button { player.toggle() } label: {
-                        Image(systemName: player.playing ? "pause.fill" : "play.fill").frame(width: 44, height: 44).background(WaveTheme.selected, in: Circle())
+                        Image(systemName: player.playing ? "pause" : "play").frame(width: 44, height: 44)
                     }.accessibilityLabel(player.playing ? "Pausar" : "Reproducir")
-                    Button { player.next() } label: { Image(systemName: "forward.end.fill").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
-                }.buttonStyle(.plain)
+                    Button { player.next() } label: { Image(systemName: "forward.end").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
+                }.buttonStyle(.plain).fontWeight(.light)
                 PlayerProgressBar()
             }.padding(.horizontal, 16).padding(.vertical, layout.compactHeader ? 6 : 10)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
-                .overlay { RoundedRectangle(cornerRadius: 26).stroke(WaveTheme.border.opacity(0.4), lineWidth: 0.5) }
+                // La barra flota sobre la lista: se limita el texto para que no la tape.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .background(WaveTheme.panel, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).stroke(WaveTheme.border.opacity(0.4), lineWidth: 0.5) }
                 .modifier(WaveSongMenu(song: song, queue: player.queue))
                 .padding(.horizontal, 12).padding(.bottom, layout.compactHeader ? 4 : 8).padding(.top, layout.compactHeader ? 2 : 6)
-        } else if let error = player.error { Text(error).font(.caption).foregroundStyle(.red).padding() }
+        } else if let error = player.error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger).padding() }
     }
 }
 
@@ -47,8 +49,12 @@ struct ExpandedPlayer: View {
     let onClose: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.waveLayout) private var layout
-    @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.18))) private var artworkDrag = CGSize.zero
+    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.3, dampingFraction: 0.7))) private var artworkDrag = CGSize.zero
     @State private var songDirection: CGFloat = 1
+    @State private var sessionSong: PlaybackSong?
+    /// La lista está arriba del todo: solo entonces deslizar hacia abajo cierra.
+    @State private var atTop = true
+    @State private var dragStart: (location: CGPoint, atTop: Bool)?
     @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.18))) private var backDrag: CGFloat = 0
     @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.18))) private var headerDrag: CGFloat = 0
     var body: some View {
@@ -56,16 +62,16 @@ struct ExpandedPlayer: View {
             GeometryReader { geometry in
                 if let song = player.current, geometry.size.width > geometry.size.height, geometry.size.width >= 440 {
                     landscapePlayer(song, size: geometry.size)
-                } else { portraitPlayer }
+                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom) }
             }.navigationTitle("").toolbar(.hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     HStack {
                         Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
                         Spacer()
-                        Text("Reproduciendo").font(.headline)
+                        Text("Reproduciendo").font(.title2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer()
                         Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
-                    }.padding(.horizontal, 16).padding(.top, layout.compactHeader ? 0 : 20).padding(.bottom, layout.compactHeader ? 0 : 12).background(WaveTheme.background).buttonStyle(.plain)
+                    }.padding(.horizontal, 16).background(WaveTheme.background).buttonStyle(.plain).fontWeight(.light)
                         .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
                 }
         }
@@ -76,32 +82,15 @@ struct ExpandedPlayer: View {
             }
             .offset(x: reduceMotion ? 0 : backDrag, y: reduceMotion ? 0 : max(artworkDrag.height, headerDrag))
             .transaction { if reduceMotion { $0.animation = nil } }
+            .sheet(item: $sessionSong) { AddToSessionView(addition: .song($0)) }
     }
-    private var portraitPlayer: some View {
+    private func portraitPlayer(size: CGSize, bottomInset: CGFloat) -> some View {
         List {
                 if let song = player.current {
-                    GeometryReader { geometry in
-                        WaveArtwork(size: geometry.size.width, artwork: song.mediaItem?.artwork, remoteURL: song.coverURL, audioURL: song.source == "local" ? song.url : nil, fillsSpace: true)
-                            .frame(maxWidth: .infinity)
-                            .id(song.id)
-                            .transition(.asymmetric(insertion: .offset(x: songDirection * 24).combined(with: .opacity), removal: .offset(x: -songDirection * 24).combined(with: .opacity)))
-                            .offset(x: reduceMotion ? 0 : artworkDrag.width)
-                            .contentShape(Rectangle()).gesture(artworkGesture)
-                    }.animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: player.current?.id)
-                        .frame(height: 340).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)).listRowSeparator(.hidden)
-                    VStack(spacing: 16) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(song.track.name).font(.title2.weight(.semibold))
-                                Text(song.track.artist).foregroundStyle(WaveTheme.secondary)
-                            }
-                            Spacer()
-                            LikeButton(song: song)
-                        }
-                        WavePlaybackSeekBar(song: song)
-                        transport
-                        if let error = player.error { Text(error).font(.caption).foregroundStyle(.red) }
-                    }.padding(.vertical, 12).listRowBackground(WaveTheme.surface)
+                    // La carátula llega por detrás de la barra de pestañas para que la cola no asome.
+                    artworkCard(song, width: size.width, height: max(420, size.height + bottomInset), bottomInset: bottomInset)
+                        .onGeometryChange(for: Bool.self) { $0.frame(in: .named("player")).minY >= -1 } action: { atTop = $0 }
+                        .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.black)
                     Section("Cola de reproducción · \(player.queue.count)") {
                         ForEach(player.queue) { queued in
                             HStack(spacing: 0) {
@@ -114,7 +103,65 @@ struct ExpandedPlayer: View {
                         }
                     }
                 }
-            }.waveLibraryStyle()
+            }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
+            .coordinateSpace(name: "player")
+    }
+    /// Carátula a sangre con los controles dentro. Solo la imagen se mueve al deslizar.
+    private func artworkCard(_ song: PlaybackSong, width: CGFloat, height: CGFloat, bottomInset: CGFloat) -> some View {
+        let drag = artworkDrag.width
+        let progress = min(1, abs(drag) / swipeThreshold)
+        return ZStack(alignment: .bottom) {
+            ZStack {
+                WaveArtwork(size: width, artwork: song.mediaItem?.artwork, remoteURL: song.coverURL, audioURL: song.source == "local" ? song.url : nil, fillsSpace: true)
+                    .frame(width: width, height: height).clipped()
+                    .id(song.id)
+                    .transition(reduceMotion ? .opacity : .asymmetric(
+                        insertion: .move(edge: songDirection > 0 ? .trailing : .leading),
+                        removal: .move(edge: songDirection > 0 ? .leading : .trailing).combined(with: .opacity)))
+            }
+            .offset(x: reduceMotion ? 0 : drag)
+            .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag / 30)), anchor: .bottom)
+            .contentShape(Rectangle()).simultaneousGesture(artworkGesture)
+            .overlay(alignment: .top) {
+                // Se llena al deslizar; en color de acento significa que al soltar cambia.
+                Image(systemName: drag < 0 ? "forward.end.fill" : "backward.end.fill")
+                    .font(.title).foregroundStyle(progress >= 1 ? WaveTheme.onAccent : .white)
+                    .frame(width: 72, height: 72)
+                    .background(progress >= 1 ? WaveTheme.accent : Color.black.opacity(0.6), in: Circle())
+                    .scaleEffect(0.6 + 0.4 * progress).opacity(Double(progress))
+                    .padding(.top, 48).allowsHitTesting(false).accessibilityHidden(true)
+            }
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(song.track.name).font(WaveTheme.titleFont).lineLimit(2)
+                        Text(song.track.artist).font(.subheadline).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    songActions(song)
+                }
+                WaveformSeekBar(song: song, onArtwork: true, height: 80)
+                transport
+                if let error = player.error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger) }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16).padding(.bottom, 8 + bottomInset).padding(.top, 64)
+            .background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.25), .init(color: .black.opacity(0.9), location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+            .environment(\.colorScheme, .dark)
+        }
+        .frame(width: width, height: height).clipped()
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: player.current?.id)
+    }
+    private var swipeThreshold: CGFloat { 80 }
+    private func songActions(_ song: PlaybackSong, compact: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            // La música de la app Música no se puede copiar.
+            if song.mediaItem == nil && song.url != nil {
+                Button { sessionSong = song } label: {
+                    Image(systemName: "folder.badge.plus").font(.body.weight(.light)).frame(width: 44, height: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel("Añadir a Sesión")
+            }
+            LikeButton(song: song, compact: compact)
+        }
     }
     private func landscapePlayer(_ song: PlaybackSong, size: CGSize) -> some View {
         let artworkSize = max(100, min(size.width * 0.26, size.height - 24, 220))
@@ -122,9 +169,10 @@ struct ExpandedPlayer: View {
             VStack {
                 Spacer(minLength: 0)
                 WaveArtwork(size: artworkSize, artwork: song.mediaItem?.artwork, remoteURL: song.coverURL, audioURL: song.source == "local" ? song.url : nil)
+                    .contentShape(Rectangle()).gesture(artworkGesture)
+                    .overlay(alignment: .bottom) { artworkWave(song, height: 48) }
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .offset(x: reduceMotion ? 0 : artworkDrag.width)
-                    .contentShape(Rectangle()).gesture(artworkGesture)
                     .modifier(WaveSongMenu(song: song, queue: player.queue))
                 Spacer(minLength: 0)
             }.frame(width: artworkSize)
@@ -132,14 +180,13 @@ struct ExpandedPlayer: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(song.track.name).font(.title3.weight(.semibold)).lineLimit(3)
+                            Text(song.track.name).font(WaveTheme.titleFont).lineLimit(3)
                             Text(song.track.artist).font(.subheadline).foregroundStyle(WaveTheme.secondary)
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                        LikeButton(song: song, compact: true)
+                        songActions(song, compact: true)
                     }
-                    WavePlaybackSeekBar(song: song)
                     transport
-                    if let error = player.error { Text(error).font(.caption).foregroundStyle(.red) }
+                    if let error = player.error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger) }
                     Text("Cola de reproducción · \(player.queue.count)").font(.subheadline.weight(.semibold)).padding(.top, 8)
                     LazyVStack(spacing: 2) {
                         ForEach(player.queue) { queued in
@@ -154,7 +201,7 @@ struct ExpandedPlayer: View {
                     }
                 }.padding(.vertical, 12)
             }.frame(maxWidth: .infinity)
-        }.padding(.horizontal, 16).background(WaveTheme.background)
+        }.padding(.horizontal, 16).background(WaveTheme.background).onAppear { atTop = true }
     }
     private var backGesture: some Gesture {
         DragGesture(minimumDistance: 18)
@@ -183,51 +230,56 @@ struct ExpandedPlayer: View {
     }
 
     private var artworkGesture: some Gesture {
-        DragGesture(minimumDistance: 18)
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .onChanged { value in
+                if dragStart?.location != value.startLocation { dragStart = (value.startLocation, atTop) }
+            }
             .updating($artworkDrag) { value, drag, transaction in
                 if reduceMotion { transaction.animation = nil }
                 if abs(value.translation.width) > abs(value.translation.height) * 1.3 {
-                    drag = CGSize(width: max(-60, min(60, value.translation.width * 0.4)), height: 0)
-                } else if value.translation.height > 0, abs(value.translation.height) > abs(value.translation.width) * 1.3 {
+                    drag = CGSize(width: value.translation.width, height: 0)
+                } else if dragStart?.location == value.startLocation ? dragStart?.atTop == true : atTop, value.translation.height > 0, abs(value.translation.height) > abs(value.translation.width) * 1.3 {
                     drag = CGSize(width: 0, height: min(220, value.translation.height))
                 }
             }
             .onEnded { value in
-                if abs(value.translation.width) >= 60, abs(value.translation.width) > abs(value.translation.height) * 1.3 {
-                    songDirection = value.translation.width < 0 ? 1 : -1
-                    if value.translation.width < 0 { player.next() } else { player.previous() }
-                } else if value.translation.height > 100, value.translation.height > abs(value.translation.width) * 1.3 {
+                if abs(value.translation.width) >= swipeThreshold, abs(value.translation.width) > abs(value.translation.height) * 1.3 {
+                    if value.translation.width < 0 { skipForward() } else { skipBack() }
+                } else if dragStart?.atTop ?? atTop, value.translation.height > 100, value.translation.height > abs(value.translation.width) * 1.3 {
                     onClose()
                 }
             }
     }
+    /// Onda sobre la carátula; el degradado mantiene el contraste con portadas claras.
+    private func artworkWave(_ song: PlaybackSong, height: CGFloat) -> some View {
+        WaveformSeekBar(song: song, onArtwork: true, height: height)
+            .padding(.horizontal, 16).padding(.bottom, 10).padding(.top, 32)
+            .background(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+    }
     private var transport: some View {
         ViewThatFits(in: .horizontal) {
-            transportRow(spacing: 16, playSize: 64)
-            transportRow(spacing: 8, playSize: 56)
-            VStack(spacing: 8) {
-                HStack(spacing: 12) { previousButton; playButton(size: 56); nextButton }
-                HStack(spacing: 16) { shuffleButton; repeatButton }
-            }
-        }.frame(maxWidth: .infinity, alignment: .center).font(.title3).buttonStyle(.plain)
+            transportRow(spacing: 20)
+            transportRow(spacing: 4)
+        }.frame(maxWidth: .infinity, alignment: .center).font(.title3.weight(.light)).buttonStyle(.plain)
     }
-    private func transportRow(spacing: CGFloat, playSize: CGFloat) -> some View {
-        HStack(spacing: spacing) { shuffleButton; previousButton; playButton(size: playSize); nextButton; repeatButton }
+    private func transportRow(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) { previousButton; skipButton(-15); playButton; skipButton(15); nextButton }
     }
-    private var shuffleButton: some View {
-        Button { player.shuffle.toggle() } label: { Image(systemName: "shuffle").foregroundStyle(player.shuffle ? WaveTheme.accent : WaveTheme.secondary).frame(width: 44, height: 44) }.accessibilityLabel("Aleatorio")
+    private func skipButton(_ seconds: Int) -> some View {
+        Button { player.seek(max(0, player.elapsed + Double(seconds))) } label: {
+            Image(systemName: seconds < 0 ? "gobackward.15" : "goforward.15").frame(width: 44, height: 44)
+        }.accessibilityLabel(seconds < 0 ? "Retroceder 15 segundos" : "Adelantar 15 segundos")
     }
     private var previousButton: some View {
-        Button { player.previous() } label: { Image(systemName: "backward.end.fill").frame(width: 44, height: 44) }.accessibilityLabel("Anterior")
+        Button { skipBack() } label: { Image(systemName: "backward.end").frame(width: 44, height: 44) }.accessibilityLabel("Anterior")
     }
-    private func playButton(size: CGFloat) -> some View {
-        Button { player.toggle() } label: { Image(systemName: player.playing ? "pause.fill" : "play.fill").foregroundStyle(.white).frame(width: size, height: size).background(WaveTheme.accent, in: Circle()) }.accessibilityLabel(player.playing ? "Pausar" : "Reproducir")
+    private var playButton: some View {
+        Button { player.toggle() } label: { Image(systemName: player.playing ? "pause" : "play").frame(width: 48, height: 48).overlay { Circle().stroke(.primary.opacity(0.45), lineWidth: 1) }.contentShape(Circle()) }.accessibilityLabel(player.playing ? "Pausar" : "Reproducir")
     }
+    private func skipForward() { songDirection = 1; player.next() }
+    private func skipBack() { songDirection = -1; player.previous() }
     private var nextButton: some View {
-        Button { player.next() } label: { Image(systemName: "forward.end.fill").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
-    }
-    private var repeatButton: some View {
-        Button { player.repeatQueue.toggle() } label: { Image(systemName: "repeat").foregroundStyle(player.repeatQueue ? WaveTheme.accent : WaveTheme.secondary).frame(width: 44, height: 44) }.accessibilityLabel("Repetir cola")
+        Button { skipForward() } label: { Image(systemName: "forward.end").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
     }
 
 }
@@ -276,12 +328,12 @@ struct LiquidPlayerAccessory: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }.accessibilityLabel("Abrir reproductor: \(song.track.name)")
                 if placement != .inline { LikeButton(song: song) }
-                Button { player.toggle() } label: { Image(systemName: player.playing ? "pause.fill" : "play.fill").frame(width: 44, height: 44) }
+                Button { player.toggle() } label: { Image(systemName: player.playing ? "pause" : "play").frame(width: 44, height: 44) }
                     .accessibilityLabel(player.playing ? "Pausar" : "Reproducir")
                 if placement != .inline {
-                    Button { player.next() } label: { Image(systemName: "forward.end.fill").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
+                    Button { player.next() } label: { Image(systemName: "forward.end").frame(width: 44, height: 44) }.accessibilityLabel("Siguiente")
                 }
-            }.buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 4)
+            }.buttonStyle(.plain).fontWeight(.light).padding(.horizontal, 12).padding(.vertical, 4)
         }
     }
 }

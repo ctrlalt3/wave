@@ -1,39 +1,89 @@
-# Wave para iPhone e iPad · 0.12.0 (build 27)
+# Wave para iPhone e iPad · 0.16.3 (build 39)
 
-## Scroll a pantalla completa, explorador grande y atenuación · 0.12.0
+## Acceso y sincronización con el servidor
 
-- **Título y buscador se ocultan juntos** al bajar por una lista. Se observa el gesto de su `UIScrollView` nativo sin reemplazar su delegado ni añadir otro gesto de scroll. Al subir o volver al inicio reaparece la barra, incluidos Atrás y las acciones de la carpeta. Las variaciones pequeñas de dirección usan umbrales para evitar parpadeos.
-- Menú lateral de 60 puntos en formato compacto y 192 en ancho, con margen de 8 puntos; listas con menos margen horizontal. Se mantiene el fondo hasta los bordes y la protección de las áreas de cámara del dispositivo.
-- **En reposo de Wave usa toda la anchura para la biblioteca**: se retira la columna permanente del reproductor y se coloca una franja de controles abajo. La cabecera de la biblioteca integra el cierre, evitando otra fila superior. Se conservan Local/Servidor, carpetas y páginas de 24 elementos.
-- **Atenuación por inactividad**: la vista de Wave se oscurece después de 20 segundos sin tocar; al tocar o mover el dedo se ilumina de nuevo. El primer toque en la pantalla atenuada sirve para despertarla. La música y la selección continúan. La actividad se observa sin cancelar toques ni impedir scroll/slider. Se puede desactivar en Ajustes → Horizontal y En reposo. Se respeta el estado de la app, Reducir movimiento y VoiceOver.
-- **Anterior en el reproductor pequeño**, incluyendo el mismo widget pequeño usado en En reposo de iOS: anterior, reproducir/pausar y siguiente, con áreas de 44 puntos.
-- Nuevo **Wave · Explorador de carpetas**, adicional a los widgets existentes. Utiliza formatos grande y extra grande, sin márgenes del sistema añadidos: Local/Servidor, inicio, carpeta superior, actualización, ruta completa y reproducción directa. Ajusta filas al alto disponible y usa dos columnas en formatos anchos. La navegación es por páginas y botones; comparte estado con el selector, el reproductor y la biblioteca de Wave.
+**Alta del iPhone.** En el servidor ejecuta `python3 auth.py new-code` (vale 10 minutos y un uso). En Ajustes → «Servidor Wave» escribe la URL HTTPS, pulsa «Guardar conexión», escribe el código y pulsa «Dar de alta este dispositivo». El token se guarda en el Keychain, por servidor, y solo se envía a ese host. No hay servidor por defecto. `http://` solo se admite en localhost y en la red local.
 
-### Límites del sistema y uso
+**Qué se sincroniza.** Los Me gusta de canciones ya indexadas se sincronizan con el índice del servidor; playlists y orden siguen por los endpoints anteriores. Los Me gusta se aplican al momento y se envían en cuanto hay conexión. Se sincroniza al abrir la app, al volver a primer plano, al conectarte, tras cada Me gusta y cada 60 segundos. Solo ocurre con «Conectado al servidor» activo.
 
-El formato **grande** puede añadirse en Inicio del iPhone; el **extra grande** está disponible en iPad. Añade Explorador de carpetas desde la galería de widgets de Wave. Los widgets no tienen scroll libre ni pueden ocupar arbitrariamente todo el display. En reposo de iOS sigue usando los widgets pequeños; para navegar en toda la pantalla usa la vista En reposo dentro de Wave.
+**Carpetas.** En Ajustes → «Sincronización» → «Carpetas sin conexión» eliges qué carpetas del servidor se descargan y se conservan en el iPhone. Las demás se reproducen desde el servidor. Antes de descargar una, Wave comprueba que quepa en el espacio libre y deja 200 MB de reserva. Si la desactivas, lo ya descargado no se borra.
 
-La atenuación de esta entrega sólo afecta al contenido de Wave; no cambia `UIScreen.brightness`, no fuerza una pantalla Always-On por hardware y no desactiva el bloqueo automático de iOS. El brillo y el modo En reposo del sistema los controla iOS.
+**Borrados.** Si una canción se borra en otro dispositivo, el iPhone no la quita por su cuenta: aparece en Ajustes → «Sincronización» → «Borrados pendientes», y se borra cuando pulsas «Borrar de este iPhone» y confirmas. Una copia local modificada se conserva. El servidor guarda lo borrado 30 días en `.wave-trash/` (`WAVE_TRASH_DAYS`).
 
-### Validación e instalación
+**Descargas.** Usan una sesión en segundo plano, se reanudan y se verifican con SHA-256 antes de guardarse.
 
-Esta es una descarga de **fuentes pendientes de compilación con Xcode**. Se han ejecutado los controles del proyecto y del bloqueo de publicación y analizado la sintaxis Swift. Los XCTest incluidos cubren umbrales de scroll, inversión de dirección, posición inicial, geometría inválida, contador de inactividad, capacidad del widget y acción Inicio; necesitan ejecución en un Mac.
+**Migración y reversión.** La migración (`python3 migrate_library.py --dry-run`), las variables de entorno y el despliegue con varios workers están en el [README raíz](../README.md#sincronización-de-la-biblioteca). Para dejar de sincronizar, desactiva «Conectado al servidor».
 
-Instala desde `Wave.xcodeproj`, conservando el mismo Team y App Group en Wave y WaveWidgets. Antes de publicar una versión verificada:
+Límites conocidos: los widgets no comparten el Keychain de la app, así que no envían token. Lo descargado desde «Carpetas sin conexión» todavía no aparece en «Mi iPhone».
+
+## Sincronización selectiva entre iPhone y Mac · 0.16.3
+
+La sección **Nube · iOS y Mac** vive en Ajustes. Elige individualmente qué canciones locales subir al servidor y qué canciones remotas descargar al iPhone para escucharlas sin conexión. El modo **Manual** sólo sincroniza al tocar el botón; el modo **Automático** procesa las selecciones al abrir Wave y mientras la app permanece activa. iOS puede suspender la app en segundo plano, así que para una actualización inmediata puedes volver a Wave o usar el modo manual. Las descargas locales permiten deshacer durante 30 minutos.
+
+Wave es **sin conexión por defecto**: el interruptor **Conectado al servidor** (Ajustes → Conexión, y repetido en Servidor y Nube) empieza siempre en Desconectado en cada arranque de la app, sin depender de lo que quedara guardado la vez anterior. Mientras está desconectado, Wave no hace ninguna petición de red — ni el sondeo de Me gusta cada 15 segundos, ni la sincronización automática de la nube, ni la pestaña Servidor ni las descargas — y toda la música local, playlists y Me gusta locales siguen funcionando con normalidad. Actívalo para explorar la biblioteca del servidor, descargar enlaces o sincronizar la selección de subida/descarga; todas las llamadas de red pasan por un único punto (`WaveAPI.request` y las extensiones de `CloudLibrary.swift`), así que ningún camino de código puede saltarse el interruptor.
+
+La navegación tiene cinco secciones: **Mi iPhone**, **Servidor**, **Playlists**, **Sesión** y **Descargas**. Ajustes se abre con el engranaje. **Mi iPhone** aparece primero. Cada carpeta local o del servidor tiene un botón Descubre para iniciar una sesión con canciones de esa carpeta. En horizontal, la navegación lateral pasa al borde opuesto al margen seguro superior que señala la Dynamic Island; en retrato se mantiene la navegación nativa por pestañas.
+
+Esta entrega parte de 0.11.7. Se entrega como candidato de fuentes: la compilación y XCTest de iOS requieren Xcode en macOS.
+
+Ajustes de 0.16.3: se explicita `self.error` al guardar errores desde bloques `catch` para evitar colisiones con la constante implícita del bloque. La ruta `LocalSong.file` es mutable para permitir movimientos reales y está incluida así en este candidato. Se conserva el gestor de almacenamiento optimizado, las subcarpetas de `sesion`, las operaciones reales de carpetas/canciones y la sesión de Descubre al cambiar la orientación.
+
+Ajustes visuales de 0.16.0: fondo negro OLED en modo oscuro; buscador nativo a ancho completo que se contrae automáticamente al desplazarse; recarga en la barra de navegación; desaparecen las cabeceras adhesivas de conteo para playlists y carpetas y el espacio vacío del título de página.
+
+En En reposo horizontal, el panel del reproductor sigue el margen seguro real de la ventana y pasa al lado de la Dynamic Island al voltear el iPhone; la biblioteca ocupa el lado contrario. El arranque lee el manifiesto local sin escanear los archivos ni ejecutar una reparación de duplicados. El modo desconectado permite enviar Me gusta explícitos, pero bloquea catálogo, sincronización y descargas. En Ajustes, **Añadir a mi biblioteca y descargar** incorpora las canciones seleccionadas de la nube al dispositivo.
+
+**Gestionar almacenamiento** empieza con una tarjeta de uso y porcentaje del dispositivo, un desglose de colores por carpeta y acciones para borrar una carpeta o varias. Quitar una playlist local la oculta de la biblioteca; **Carpetas ocultas** permite recuperarla. La búsqueda nativa se contrae al desplazarse y se muestra al volver hacia arriba; se retira la franja opaca superior y su botón de recarga.
+
+## Ajustes de En reposo y controles del widget · 0.11.3
+
+Esta variante continúa sobre la base 0.11, con la presentación a pantalla completa de 0.11.2 y los ajustes solicitados:
+
+- Se elimina el encabezado general Biblioteca y su fila. El cierre se integra en los controles del selector.
+- El selector gana 12 puntos de margen superior y 10 a la izquierda; títulos y subtítulos se alinean explícitamente a la izquierda. Las canciones muestran una miniatura de 44 puntos: imagen incrustada para archivos locales y carátula de Wave para canciones del servidor. Si no hay imagen, se mantiene el símbolo de música.
+- El nombre de biblioteca es un menú **Local / Servidor**. La segunda zona es un menú de **carpetas** de la fuente actual, con ruta, inicio y salto directo entre carpetas conocidas; la flecha permite subir al padre.
+- Separación entre paneles de 14 puntos y reproductor 18 puntos más ancho que en 0.11.2. La lista conserva sus filas y páginas de 24 elementos.
+- Reproductor con nombre/artista arriba, portada mayor en el centro y barra y controles abajo. Me gusta sigue en la fila de transporte; no se añade scroll independiente al reproductor.
+- Atenuación de la vista de Wave tras 20 segundos sin tocar; tocar o desplazar ilumina de nuevo. Ajustes permite desactivarla. No se modifica el brillo global ni el bloqueo automático del dispositivo.
+- **Widget Wave · Reproduciendo**: anterior, reproducir/pausar, siguiente y Me gusta en el pequeño; corazón operativo en formatos mayores y controles compactos en el rectangular de pantalla bloqueada. El formato circular sigue dedicado a reproducir/pausar y el formato en línea es informativo.
+
+El corazón del widget usa el mismo almacenamiento de favoritos que Wave y confirma el estado solicitado en lugar de invertirlo varias veces si se repite una acción. Una representación vieja no puede marcar por error una canción nueva. En las canciones vinculadas a un servidor, guardar Me gusta requiere que el servidor confirme la operación. Los controles se ejecutan mediante App Intents.
+
+Los controles multimedia del sistema (el reproductor de iOS, fuera del widget Wave) los presenta Apple. Wave registra los comandos anterior y Me gusta, pero iOS decide qué botones muestra en cada superficie.
+
+Esta entrega es un **candidato de fuentes** pendiente de compilación y revisión visual en Xcode. Aquí se comprueban proyecto, sintaxis y bloqueo de publicación. Se incluyen XCTest de favoritos idempotentes y salto entre carpetas para ejecutar en Mac.
+
+Antes de publicar una versión verificada:
 
 ```sh
 python3 scripts/validate-xcode.py
 python3 scripts/package-release.py --output releases/verified
 ```
 
-En dispositivo comprueba especialmente:
+Comprueba en dispositivo el tamaño de la portada, la posición inferior de los controles, la alineación de las filas, las miniaturas, el cambio Local/Servidor y el nuevo corazón en widgets pequeños y rectangulares.
 
-1. Entrar en una playlist/carpeta, bajar por la lista y confirmar que desaparece toda la barra superior, no sólo el campo de búsqueda; subir para recuperar Atrás. Repetir en vertical y horizontal, al actualizar y al cambiar de pestaña.
-2. Abrir En reposo y verificar que la biblioteca ocupa el ancho y que la música continúa al explorar o pasar páginas. Confirmar que el reproductor inferior se adapta a la anchura disponible.
-3. Esperar 20 segundos sin tocar: verificar la atenuación; tocar para iluminar y después usar un control. Arrastrar lista o barra durante más de 20 segundos no debe atenuar mientras se interactúa.
-4. Probar Anterior en el widget pequeño y recorrer el nuevo Explorador de carpetas en ambos tamaños; confirmar la misma carpeta y canción en los widgets conectados.
 
-Referencias: [tamaños extra grandes de WidgetKit](https://developer.apple.com/documentation/widgetkit/widgetfamily/systemextralarge), [WidgetKit](https://developer.apple.com/documentation/widgetkit).
+## Pantalla completa real y controles en una fila · 0.11.2
+
+Esta variante continúa sobre 0.11 y no incluye funciones de 0.12. Cambia únicamente la presentación En reposo de Wave:
+
+- Se presenta con `fullScreenCover` fuera de la superposición de la biblioteca y su `GeometryReader` mide el área completa de la ventana.
+- El fondo y las filas de biblioteca se extienden hasta los laterales, con sólo 6 puntos de margen exterior. El texto de las filas y los controles respetan la zona de cámara y el indicador inferior.
+- Se mantiene la biblioteca como panel principal, con las mismas filas y páginas de 24 elementos. El espacio recuperado se reparte entre biblioteca y reproductor.
+- Se elimina el `ScrollView` independiente del reproductor. Portada y metadatos se compactan en una fila; anterior, reproducir/pausar, siguiente y Me gusta comparten otra fila.
+
+Compilación y revisión visual pendientes de Xcode. Esta descarga es un candidato de fuentes; el empaquetador sigue exigiendo compilación y XCTest para una versión verificada.
+
+
+## Ajuste exclusivo de ancho · 0.11.1
+
+Esta variante parte de las fuentes exactas de 0.11.0, sin incluir cambios de 0.12. Sólo modifica la distribución horizontal de En reposo de Wave:
+
+- Márgenes laterales de 16 a 6 puntos.
+- Separación entre paneles de 16 a 8 puntos.
+- Los 36 puntos recuperados se asignan al reproductor, conservando el ancho anterior de la biblioteca.
+- Lista, filas, scroll, páginas de 24 elementos y distribución vertical permanecen como en 0.11.
+
+Fuentes pendientes de compilación y comprobación visual con Xcode. El empaquetado verificado sigue bloqueado sin la validación real.
 
 
 ## Espacio horizontal, navegación y biblioteca En reposo · 0.11.0
@@ -360,7 +410,8 @@ Para MP3, WAV y otros archivos accesibles desde Archivos, usa **Mi iPhone → A�
 - **Servidor:** explorador de carpetas con portadas, todas las canciones, búsqueda, orden personalizado/nombre/duración. Avanzada muestra archivos y canciones ocultas. Desliza una fila para ocultarla o mostrarla; Editar permite cambiar el orden personalizado. Los cambios se guardan en la organización del servidor compartida con la app de Mac.
 - **Archivos de Wave:** carpetas, todas las canciones, búsqueda, ocultar/mostrar y orden editable. Avanzada recupera canciones ocultas. El orden y la biblioteca persisten al volver a abrir.
 - **Biblioteca de Música:** canciones, álbumes, artistas, playlists, portadas y reproducción nativa. Los cambios de organización de Wave no modifican esta biblioteca del sistema.
-- **Spotify:** búsqueda con mercado y paginación; abre resultados en Spotify para escucharlos, como la versión de Mac. Las credenciales permanecen en el servidor, que entrega un token temporal. No integra reproducción completa de Spotify dentro de Wave.
+- **Sesión:** las carpetas de sesión elegidas en Wave para Mac, con sus subcarpetas. Cada una se puede guardar sin conexión, admite importar desde Archivos y los borrados van a una papelera de 30 días.
+- **Descargas:** pega un enlace de SoundCloud, Beatport o Spotify, elige la carpeta, incluidas las de sesión, y el servidor lo descarga. Si falla, se puede reintentar. Para ligar una playlist de Spotify o un set de SoundCloud, pega su enlace y deja «Descargas» como destino: el servidor crea una carpeta con su nombre y baja sola cada canción que añadas después. Con otra carpeta se descarga una sola vez.
 - **Reproductor:** continúa al navegar. Compacto y ampliado, cola, reproducción/pausa, anterior/siguiente, progreso, búsqueda temporal, aleatorio y repetición de cola. Comandos multimedia, audio en segundo plano y gestión básica de interrupciones.
 - **Diseño:** colores semánticos de iOS y acento configurable; dock adaptable en iPhone y barra lateral en pantallas anchas. iPhone e iPad declaran las cuatro orientaciones.
 

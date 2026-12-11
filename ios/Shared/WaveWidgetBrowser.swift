@@ -141,7 +141,7 @@ enum WaveWidgetBrowserStorage {
     struct Failure: LocalizedError { let message: String; var errorDescription: String? { message } }
 }
 
-enum WaveWidgetBrowseCommand: String { case local, server, toggleSource, home, up, previousPage, nextPage, folder, refresh }
+enum WaveWidgetBrowseCommand: String { case local, server, toggleSource, location, up, previousPage, nextPage, folder, refresh }
 actor WaveWidgetBrowserService {
     static let shared = WaveWidgetBrowserService()
     private let storageRoot: URL?
@@ -161,7 +161,9 @@ actor WaveWidgetBrowserService {
     func publishLocal(_ items: [WaveWidgetBrowserItem], folders: [String]) throws {
         guard let root = storageRoot else { return }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        let signature = WaveWidgetBrowserStorage.key(String(decoding: try encoder.encode(items), as: UTF8.self))
+        struct CatalogSignature: Encodable { let items: [WaveWidgetBrowserItem]; let folders: [String] }
+        let normalizedFolders = Array(Set(folders)).sorted()
+        let signature = WaveWidgetBrowserStorage.key(String(decoding: try encoder.encode(CatalogSignature(items: items, folders: normalizedFolders)), as: UTF8.self))
         guard signature != lastLocalSignature else { return }
         let grouped = Dictionary(grouping: items, by: { $0.folderPath ?? "" })
         var allFolders = Set<String>()
@@ -192,6 +194,13 @@ actor WaveWidgetBrowserService {
             }
         }
         lastLocalSignature = signature
+    }
+    func folderOptions() -> [WaveWidgetFolderRecord] {
+        guard let root = storageRoot else { return [] }
+        let state = WaveWidgetBrowserStorage.state(root: storageRoot)
+        let serverID = WaveWidgetBrowserStorage.serverURL(root: storageRoot).map { WaveWidgetBrowserStorage.key($0.absoluteString) } ?? ""
+        let filename = state.source == .local ? "local-folders.json" : "server-folders-" + serverID + ".json"
+        return WaveWidgetBrowserStorage.read([WaveWidgetFolderRecord].self, file: root.appendingPathComponent(filename)) ?? []
     }
     func snapshot(rows: Int = 6, refresh: Bool = false) async -> WaveWidgetBrowserPage {
         var state = WaveWidgetBrowserStorage.state(root: storageRoot)
@@ -232,7 +241,14 @@ actor WaveWidgetBrowserService {
                 case .local: state.source = .local; state.folder = ""; state.offset = 0
                 case .server: state.source = .server; state.folder = ""; state.offset = 0
                 case .toggleSource: state.source = state.source == .local ? .server : .local; state.folder = ""; state.offset = 0
-                case .home: state.folder = ""; state.offset = 0
+                case .location:
+                    if item.isEmpty { state.folder = ""; state.offset = 0 }
+                    else {
+                        let filename = state.source == .local ? "local-folders.json" : "server-folders-" + serverID + ".json"
+                        let folders = WaveWidgetBrowserStorage.read([WaveWidgetFolderRecord].self, file: root.appendingPathComponent(filename)) ?? []
+                        guard WaveWidgetBrowserStorage.safePath(item), folders.contains(where: { $0.path == item }) else { return false }
+                        state.folder = item; state.offset = 0
+                    }
                 case .up: state.folder = state.folder.split(separator: "/").dropLast().joined(separator: "/"); state.offset = 0
                 case .previousPage: state.offset = max(0, state.offset - max(1, min(stride, 48)))
                 case .nextPage: state.offset = min(max(0, existing.total - 1), state.offset + max(1, min(stride, 48)))
@@ -258,7 +274,9 @@ actor WaveWidgetBrowserService {
     init(root: URL? = WaveWidgetBrowserStorage.root, session: URLSession = .shared) { self.storageRoot = root; self.session = session }
     private func get<T: Decodable>(_ type: T.Type, base: URL, components: [String]) async throws -> T {
         let url = components.reduce(base) { $0.appendingPathComponent($1) }
-        var request = URLRequest(url: url); request.timeoutInterval = 20; request.cachePolicy = .reloadIgnoringLocalCacheData
+        var request = URLRequest(url: url)
+        if let host = base.host, url.host == host, url.scheme == base.scheme, let token = WaveKeychain.token(host: host) { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        request.timeoutInterval = 20; request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse, response.statusCode == 200, response.value(forHTTPHeaderField: "Content-Type")?.contains("application/json") == true,
               data.count < 8 * 1024 * 1024 else { throw WaveWidgetBrowserStorage.Failure(message: "No se pudo conectar al servidor. Puedes reintentar aquí.") }

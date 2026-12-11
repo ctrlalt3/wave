@@ -26,6 +26,7 @@ struct DiscoverSession: Identifiable {
 
 struct DiscoverSection: View {
     @Environment(\.waveLayout) private var layout
+    @Binding var presentedSession: DiscoverSession?
     var api: WaveAPI? = nil
     var serverFolders: [WaveFolder] = []
     @EnvironmentObject private var local: LocalLibrary
@@ -34,10 +35,9 @@ struct DiscoverSection: View {
     @State private var selected = ""
     @State private var loading = false
     @State private var error: String?
-    @State private var session: DiscoverSession?
     private var folders: [String] {
         if api != nil { return serverFolders.map(\.name) }
-        return LocalSong.playlistFolders(for: local.songs.filter { !$0.hidden })
+        return Array(Set(LocalSong.playlistFolders(for: local.songs.filter { !$0.hidden })).union(local.customFolders)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
@@ -64,17 +64,12 @@ struct DiscoverSection: View {
                             .background(WaveTheme.selected, in: RoundedRectangle(cornerRadius: 14))
                     }.buttonStyle(.plain).disabled(loading || selected.isEmpty || !preferences.ready)
                 }
-                if let error { Text(error).font(.caption).foregroundStyle(.red) }
+                if let error { Text(error).font(.caption).foregroundStyle(WaveTheme.danger) }
             }.padding(.top, 16).padding(.bottom, 8)
         } label: {
             Label("Descubre", systemImage: "sparkles").font(.headline)
         }
         .task(id: folders) { if !folders.contains(selected) { selected = folders.first ?? "" } }
-        .fullScreenCover(item: $session) { value in
-            DiscoverFeed(session: value)
-                .environmentObject(preferences)
-                .environmentObject(local)
-        }
     }
     @MainActor private func open() async {
         guard !loading, !selected.isEmpty else { return }
@@ -91,7 +86,7 @@ struct DiscoverSection: View {
                 songs = local.songs(in: folder, recursive: true).map { local.playable($0) }
             }
             guard songs.contains(where: { !preferences.liked($0.id) }) else { throw WaveAPI.Failure(message: "No quedan canciones por descubrir en esta carpeta: todas las visibles están en Me gusta.") }
-            session = DiscoverSession(folder: folder, songs: songs.filter { !preferences.liked($0.id) }.shuffled())
+            presentedSession = DiscoverSession(folder: folder, songs: songs.filter { !preferences.liked($0.id) }.shuffled())
         } catch { self.error = error.localizedDescription }
     }
 }
@@ -106,6 +101,8 @@ struct DiscoverFeed: View {
     @State private var relocating = false
     @State private var destinations: [String] = []
     @State private var destination = ""
+    @State private var newDestination = ""
+    @State private var copyInstead = false
     @State private var relocationNotice: String?
     @State private var relocationTask: Task<Void, Never>?
     @State private var index = 0
@@ -197,7 +194,7 @@ struct DiscoverFeed: View {
                             Spacer()
                         }.padding(22)
                     }
-                }.contentShape(Rectangle()).gesture(swipe, including: geometry.size.width > geometry.size.height ? .subviews : .all)
+            }.contentShape(Rectangle()).simultaneousGesture(swipe)
                     .accessibilityAction(named: "Descartar") { advance() }
                     .accessibilityAction(named: "Guardar en Me gusta") { if let song { Task { await save(song) } } }
             }.overlay(alignment: .top) {
@@ -210,11 +207,25 @@ struct DiscoverFeed: View {
             }.sheet(isPresented: $relocating) {
                 NavigationStack {
                     Form {
+                        if song?.source == "local" {
+                            Picker("Acción", selection: $copyInstead) {
+                                Text("Mover canción").tag(false)
+                                Text("Copiar canción").tag(true)
+                            }.pickerStyle(.segmented)
+                        }
                         Picker("Dónde enviar la canción", selection: $destination) {
                             ForEach(destinations, id: \.self) { Text($0).tag($0) }
                         }.pickerStyle(.wheel)
+                        if song?.source == "local" {
+                            HStack {
+                                TextField("Nueva carpeta", text: $newDestination).textInputAutocapitalization(.never).autocorrectionDisabled()
+                                Button { Task { await createDestination() } } label: { Image(systemName: "folder.badge.plus") }
+                                    .disabled(newDestination.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving)
+                                    .accessibilityLabel("Crear carpeta")
+                            }
+                        }
                         Button("Enviar canción") { Task { await relocateCurrent() } }.disabled(saving || destination.isEmpty)
-                        if let error { Text(error).foregroundStyle(.red) }
+                        if let error { Text(error).foregroundStyle(WaveTheme.danger) }
                     }.navigationTitle("Enviar a…")
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { relocating = false } } }
                 }.presentationDetents([.medium, .large])
@@ -228,8 +239,10 @@ struct DiscoverFeed: View {
     @MainActor private func openRelocation() async {
         guard !saving, let song else { return }
         error = nil
+        copyInstead = false
+        newDestination = ""
         do {
-            if let base = song.serverBase {
+            if song.source == "server", let base = song.serverBase {
                 let manifest: CloudManifest = try await WaveAPI(server: base.absoluteString).get(["api", "cloud", "manifest"])
                 var folders = Set<String>()
                 for track in manifest.tracks {
@@ -237,8 +250,18 @@ struct DiscoverFeed: View {
                     for length in 1...max(1, parts.count) where length <= parts.count { folders.insert(parts.prefix(length).joined(separator: "/")) }
                 }
                 destinations = folders.sorted()
-            } else { destinations = LocalSong.playlistFolders(for: local.songs) }
+            } else { destinations = Array(Set(LocalSong.playlistFolders(for: local.songs)).union(local.customFolders)).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
             destination = destinations.first ?? ""; relocating = true
+        } catch { self.error = error.localizedDescription }
+    }
+    @MainActor private func createDestination() async {
+        guard song?.source == "local", !saving else { return }
+        let value = newDestination.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try await local.createFolder(value)
+            destinations = Array(Set(LocalSong.playlistFolders(for: local.songs)).union(local.customFolders)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            destination = value
+            newDestination = ""
         } catch { self.error = error.localizedDescription }
     }
     @MainActor private func relocateCurrent() async {
@@ -246,13 +269,19 @@ struct DiscoverFeed: View {
         saving = true; error = nil
         defer { saving = false }
         do {
-            if let base = song.serverBase {
+            if song.source == "local", copyInstead {
+                try await local.transfer(song, to: destination, copy: true)
+            } else if song.source == "server", let base = song.serverBase {
+                guard WaveConnectivity.connected else { throw WaveAPI.Failure(message: "Conéctate al servidor para mover esta canción.") }
                 struct Result: Decodable { let path: String }
                 let api = try WaveAPI(server: base.absoluteString)
-                let result: Result = try await api.cloudRequest(["api", "cloud", "relocate"], body: ["track": song.track.relPath, "folder": destination])
-                if song.source == "local" { try await local.relocate(song, folder: destination, cloudPath: result.path) }
+                let _: Result = try await api.cloudRequest(["api", "cloud", "relocate"], body: ["track": song.track.relPath, "folder": destination])
                 await preferences.synchronizeServer(api)
-            } else { try await local.relocate(song, folder: destination) }
+            } else if copyInstead {
+                try await local.transfer(song, to: destination, copy: true)
+            } else {
+                try await local.relocate(song, folder: destination)
+            }
             relocating = false
             relocationNotice = "Canción enviada a " + destination
             relocationTask?.cancel()
@@ -355,5 +384,50 @@ struct DiscoverFeed: View {
     private func playCurrent() {
         if let song { player.play(song, queue: [song]) }
         else { player.pause() }
+    }
+}
+
+struct DiscoverFolderButton: View {
+    let folder: String
+    @Binding var presentedSession: DiscoverSession?
+    var api: WaveAPI? = nil
+    @EnvironmentObject private var local: LocalLibrary
+    @EnvironmentObject private var preferences: LibraryPreferences
+    @EnvironmentObject private var player: WavePlayer
+    @State private var loading = false
+    @State private var error: String?
+
+    var body: some View {
+        Button { Task { await open() } } label: {
+            Group {
+                if loading { ProgressView() }
+                else { Image(systemName: "sparkles") }
+            }.frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(loading)
+        .accessibilityLabel("Descubre en \(folder)")
+        .alert("No se pudo abrir Descubre", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("Aceptar") { error = nil }
+        } message: { Text(error ?? "") }
+    }
+
+    @MainActor private func open() async {
+        guard !loading else { return }
+        loading = true; error = nil
+        defer { loading = false }
+        do {
+            let candidates: [PlaybackSong]
+            if let api {
+                let tracks = try await api.tracks(folder: folder)
+                await preferences.synchronizeServer(api)
+                candidates = try tracks.map { try PlaybackSong.server($0, api: api) }
+            } else {
+                candidates = local.songs(in: folder, recursive: true).filter { !$0.hidden }.map { local.playable($0) }
+            }
+            let unseen = candidates.filter { !preferences.liked($0.id) }
+            guard !unseen.isEmpty else { throw WaveAPI.Failure(message: "No hay canciones pendientes de Descubre en esta carpeta.") }
+            presentedSession = DiscoverSession(folder: folder, songs: unseen.shuffled())
+        } catch { self.error = error.localizedDescription }
     }
 }

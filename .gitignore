@@ -23,3 +23,26 @@ zips/
 
 # iOS version snapshots are preserved as git branches (ios-v0.11.x), not as a directory
 ios-variants/
+
+# Auth de dispositivos (server-library-sync)
+wave_auth.db*
+library.db*
+background.lock
+
+.venv/
+.wave-jobs/
+
+# Estado de la sincronización de playlists
+sync_history.json
+scheduler.lock
+.wave-sources.lock
+.wave-stream-cache/
+
+# Sesión de Spotify
+spotify_session.bin*
+spotify_pending.json*
+.wave-spotify.lock
+
+# Descargas de Beatport
+.wave-beatport.lock
+youtube_cookies.txt

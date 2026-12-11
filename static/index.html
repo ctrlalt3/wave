@@ -3876,9 +3876,25 @@
       } catch (e) { showToast(e.message); }
     }
 
+    // Las playlists de Spotify solo las actualiza un dispositivo dado de alta: la primera vez se pide un código.
+    async function sdSyncRequest(folder) {
+      const send = () => {
+        const token = localStorage.getItem('wave_device_token');
+        return fetch('/api/playlist/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ folder_name: folder }) });
+      };
+      const r = await send();
+      if (r.status !== 401) return r;
+      const code = prompt('Para actualizar playlists de Spotify hay que dar de alta este navegador. Pide un código en el servidor (python3 auth.py new-code) y escríbelo aquí.')?.trim();
+      if (!code) throw new Error('Este navegador no está dado de alta');
+      const enrolled = await fetch('/api/auth/enroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: 'Web' }) });
+      if (!enrolled.ok) throw new Error('El código no vale o ha caducado');
+      localStorage.setItem('wave_device_token', (await enrolled.json()).token);
+      return send();
+    }
+
     async function sdBeginSync(source) {
       try {
-        const r = await fetch('/api/playlist/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder_name: source.folder }) });
+        const r = await sdSyncRequest(source.folder);
         const d = await r.json();
         if (!r.ok) throw new Error(d.error === 'already_syncing' ? 'Ya se está sincronizando' : (d.error || 'Error al sincronizar'));
         _sdSyncJobs.set(source.folder, d.job_id);

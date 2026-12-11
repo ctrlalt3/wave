@@ -2,13 +2,41 @@ const {serverURL} = require('./library.cjs');
 function encodePath(value) { return value.split('/').map(encodeURIComponent).join('/'); }
 function safePath(value) { return typeof value === 'string' && value.length > 0 && value.length < 2000 && !value.startsWith('/') && !value.includes('\\') && !value.split('/').some(part => part === '..' || part === '.'); }
 class ServerLibrary {
-  constructor(base, fetcher = fetch) { this.base = serverURL(base); this.fetch = fetcher; this.folders = []; this.tracks = new Map(); this.state = {hidden: [], orders: {}}; }
+  constructor(base, fetcher = fetch, token = () => null) { this.base = serverURL(base); this.fetch = fetcher; this.token = token; this.folders = []; this.tracks = new Map(); this.state = {hidden: [], orders: {}}; }
   url(relative) { return new URL(relative.replace(/^\/+/, ''), this.base).href; }
-  async request(endpoint, options = {}) {
-    const response = await this.fetch(this.url(endpoint), {...options, signal: options.signal || AbortSignal.timeout(endpoint.startsWith('api/cloud/') ? 300000 : 25000)});
+  fetchPlain(target, options) { return this.fetch(target, {...options, redirect: 'error'}); }
+  // Envía el token solo al origen del servidor y no sigue redirecciones a otro origen.
+  async authFetch(target, options = {}) {
+    const origin = new URL(this.base).origin; let url = new URL(target); const token = this.token();
+    for (let hop = 0; hop < 4; hop++) {
+      if (url.origin !== origin) throw new Error('El servidor ha redirigido a otra dirección. Revisa la dirección del servidor.');
+      const headers = {...options.headers}; if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await this.fetch(url.href, {...options, headers, redirect: 'manual'});
+      const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
+      if (!next) return response;
+      url = new URL(next, url);
+    }
+    throw new Error('Demasiadas redirecciones del servidor.');
+  }
+  // Un <img> no puede mandar el token: la carátula se baja aquí y viaja como data URL.
+  async artwork(target) {
+    const response = await this.authFetch(target, {signal: AbortSignal.timeout(25000)});
+    const type = response.headers.get('content-type')?.split(';')[0].replace('image/jpg', 'image/jpeg');
+    if (!response.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(type)) return '';
+    const data = Buffer.from(await response.arrayBuffer());
+    return data.length <= 16 * 1024 * 1024 ? `data:${type};base64,${data.toString('base64')}` : '';
+  }
+  async enroll(code, name) {
+    const data = await this.request('api/auth/enroll', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code: String(code).trim(), name}), noAuth: true});
+    if (typeof data.token !== 'string' || data.token.length < 16) throw new Error('El servidor no ha devuelto un token válido.');
+    return data.token;
+  }
+  async request(endpoint, {noAuth, ...options} = {}) {
+    const response = await (noAuth ? this.fetchPlain : this.authFetch).call(this, this.url(endpoint), {...options, signal: options.signal || AbortSignal.timeout(endpoint.startsWith('api/cloud/') ? 120000 : 25000)});
     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('El servidor no ha devuelto datos de Wave. Revisa su dirección.');
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `El servidor devolvió un error (${response.status}).`); return data;
+    if (response.status === 401) throw new Error('El servidor no te reconoce. Da de alta este Mac en Ajustes con un código nuevo.');
+    if (!response.ok) throw Object.assign(new Error(data.message || data.error || `El servidor devolvió un error (${response.status}).`), {code: data.error}); return data;
   }
   async loadFolders() {
     const [folders, state] = await Promise.all([this.request('api/folders'), this.request('api/desktop/state')]);
@@ -47,6 +75,47 @@ class ServerLibrary {
   async edit(operation) {
     const state = await this.request('api/desktop/state', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(operation)});
     this.state = state; return state;
+  }
+  // Playlists ligadas: el servidor las refresca; aquí solo se consultan y configuran.
+  async sources() {
+    const data = await this.request('api/sources');
+    if (!Array.isArray(data)) throw new Error('La lista de playlists no es válida.');
+    return data.filter(item => item.url);
+  }
+  configureSource(folder, {interval_minutes, paused} = {}) {
+    if (!safePath(folder)) throw new Error('Playlist no válida.');
+    return this.request(`api/sources/${encodePath(folder)}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({interval_minutes, paused})});
+  }
+  async refreshSource(folder) {
+    if (!safePath(folder)) throw new Error('Playlist no válida.');
+    try { return await this.request('api/playlist/sync', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({folder_name:folder})}); }
+    catch (error) { if (error.code === 'already_syncing') return {already: true}; throw error; }
+  }
+  sourceChanges(since) { return this.request(`api/sources/changes?since=${Number(since) || 0}`); }
+  // SoundCloud en streaming: el servidor busca y sirve el audio; aquí no se guarda nada.
+  soundcloudSearch(query) { return this.request(`api/soundcloud/search?q=${encodeURIComponent(String(query).trim().slice(0, 200))}`); }
+  async soundcloudSet(id) {
+    try { return await this.request(`api/soundcloud/set/${Number(id) || 0}`); }
+    catch (error) { if (error.code === 'not_available') throw new Error('Este set de SoundCloud no está disponible.'); throw error; }
+  }
+  soundcloudStream(id, options) {
+    if (!/^\d+$/.test(id)) return new Response(null, {status: 404});
+    return this.authFetch(this.url(`api/soundcloud/stream/${id}`), options);
+  }
+  async soundcloudFollow(url, title) {
+    try { await this.request('api/playlist/download', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:String(url), folder_name:String(title), follow:true})}); return {}; }
+    catch (error) { if (error.code === 'already_syncing') return {already: true}; throw error; }
+  }
+  // Canciones de Spotify marcadas por el servidor, que necesita su propia conexión con la cuenta.
+  async spotifyTracks(id) {
+    if (!/^[A-Za-z0-9]+$/.test(id)) throw new Error('Playlist no válida.');
+    try { return await this.request(id === 'saved' ? 'api/spotify/saved' : `api/spotify/playlists/${id}/tracks`, {signal: AbortSignal.timeout(120000)}); }
+    catch (error) { if (error.code === 'not_connected') return {needsConnection: true}; throw error; }
+  }
+  async spotifyConnectURL() {
+    const {url} = await this.request('api/spotify/connect', {method: 'POST'});
+    if (!String(url).startsWith('https://accounts.spotify.com/authorize?')) throw new Error('El servidor no ha devuelto la página de Spotify.');
+    return url;
   }
   async played(id) {
     const track = this.tracks.get(id); if (!track) return;

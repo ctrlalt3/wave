@@ -77,7 +77,7 @@ enum WaveformAnalyzer {
             let url: URL
             if source.isFileURL { url = source }
             else {
-                let (download, response) = try await URLSession.shared.download(from: source)
+                let (download, response) = try await URLSession.shared.download(for: WaveAPI.configured(for: source)?.authorizedRequest(source) ?? URLRequest(url: source))
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     try? FileManager.default.removeItem(at: download); return nil
                 }
@@ -128,6 +128,7 @@ enum WaveformAnalyzer {
 struct WaveformSeekBar: View {
     let song: PlaybackSong
     var onArtwork = false
+    var height: CGFloat = 52
     @EnvironmentObject private var player: WavePlayer
     @EnvironmentObject private var progress: WavePlaybackProgress
     @State private var samples: [Double] = []
@@ -163,7 +164,7 @@ struct WaveformSeekBar: View {
                     .accessibilityAdjustableAction { direction in
                         player.seek(player.elapsed + (direction == .increment ? 10 : -10))
                     }
-            }.frame(height: 52)
+            }.frame(height: height)
             HStack {
                 Text(WaveTheme.time(position))
                 Spacer()

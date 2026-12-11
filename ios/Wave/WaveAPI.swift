@@ -1,5 +1,20 @@
 import Foundation
 
+// The connection switch blocks catalog, library, upload and download requests.
+// Explicit like mutations remain available so hearts can sync in offline mode.
+// Backed by UserDefaults so @AppStorage("wave.connected") in views stays in
+// sync with what actors and background tasks read. WaveApp.init() resets this
+// to false on every launch: Wave never depends on the server unless the user
+// explicitly reconnects this session.
+enum WaveConnectivity {
+    static let key = "wave.connected"
+    static var connected: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+    static let offlineMessage = "Wave está desconectado. Activa la conexión en Ajustes para sincronizar con el servidor."
+}
+
 struct WaveFolder: Decodable, Identifiable {
     let name: String
     let count: Int
@@ -30,18 +45,27 @@ struct ServerContents {
 struct WaveAPI {
     let base: URL
     let session: URLSession
+    let token: String?
 
-    init(server: String, session: URLSession = .shared) throws {
-        guard var parts = URLComponents(string: server.trimmingCharacters(in: .whitespacesAndNewlines)),
-              parts.scheme == "https", let host = parts.host, !host.isEmpty,
+    init(server: String, session: URLSession = .shared, token: String? = nil) throws {
+        var text = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        // «https://https://host» al pegar sobre el prefijo: se queda el último esquema.
+        while let first = text.range(of: "://"), let next = text[first.upperBound...].range(of: "://"),
+              ["http", "https"].contains(text[first.upperBound..<next.lowerBound].lowercased()) {
+            text = String(text[first.upperBound...])
+        }
+        guard var parts = URLComponents(string: text),
+              let host = parts.host, !host.isEmpty,
+              parts.scheme == "https" || (parts.scheme == "http" && WaveServer.allowsInsecure(host: host)),
               parts.user == nil, parts.password == nil,
               parts.query == nil, parts.fragment == nil else {
-            throw Failure(message: "Introduce una dirección HTTPS válida, sin credenciales ni parámetros.")
+            throw Failure(message: "Introduce una dirección HTTPS válida (http solo en red local), sin credenciales ni parámetros.")
         }
         if !parts.path.hasSuffix("/") { parts.path += "/" }
         guard let url = parts.url else { throw Failure(message: "Dirección no válida.") }
         base = url
         self.session = session
+        self.token = token ?? WaveKeychain.token(host: host)
     }
 
     static func safePath(_ path: String) -> Bool {
@@ -81,11 +105,13 @@ struct WaveAPI {
     }
 
     private func request<T: Decodable>(_ components: [String], method: String = "GET", body: [String: Any]? = nil) async throws -> T {
-        var request = URLRequest(url: url(components))
+        let isLikeMutation = components == ["api", "like"] && method == "POST"
+        guard WaveConnectivity.connected || isLikeMutation else { throw Failure(message: WaveConnectivity.offlineMessage) }
+        var request = authorizedRequest(url(components))
         request.timeoutInterval = components.starts(with: ["api", "cloud"]) ? 300 : 25
         // Hearts are shared mutable state; a cached read can undo a new save
         // when a folder synchronizes after returning from Discover.
-        if components == ["api", "likes"] {
+        if components.first == "api" {
             request.cachePolicy = .reloadIgnoringLocalCacheData
             request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         }
@@ -95,9 +121,11 @@ struct WaveAPI {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await session.data(for: request)
+        if (response as? HTTPURLResponse)?.statusCode == 401 { throw Self.unauthorized }
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               http.value(forHTTPHeaderField: "Content-Type")?.contains("application/json") == true else {
-            throw Failure(message: "El servidor no ha devuelto datos de Wave. Revisa su dirección.")
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            throw Failure(message: "No se pudo conectar con Wave en \(base.host ?? "servidor") (HTTP \(code)). Revisa la dirección HTTPS y vuelve a intentarlo.")
         }
         return try JSONDecoder().decode(T.self, from: data)
     }

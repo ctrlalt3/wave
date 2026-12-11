@@ -3,17 +3,24 @@ const fs=require('node:fs/promises');const sync=require('node:fs');const os=requ
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let fixture,temp;
 async function waitFor(win,expression,label){for(let i=0;i<100;i++){if(await win.webContents.executeJavaScript(expression))return;await delay(60);}throw Error('Timeout: '+label);}
+// Aísla la prueba del "Now Playing" de macOS: sin esto el sistema manda pausas reales a MediaSession a mitad de la prueba.
+app.commandLine.appendSwitch('disable-features','HardwareMediaKeyHandling');
 (async()=>{
-  temp=sync.mkdtempSync(path.join(os.tmpdir(),'wave-smoke-'));const user=path.join(temp,'settings');sync.mkdirSync(user);app.setPath('userData',user);
+  temp=sync.mkdtempSync(path.join(require('node:fs').realpathSync(os.tmpdir()),'wave-smoke-'));const user=path.join(temp,'settings');sync.mkdirSync(user);app.setPath('userData',user);
   const folder=path.join(temp,'Music');sync.mkdirSync(folder);sync.mkdirSync(path.join(folder,'Album A'));sync.mkdirSync(path.join(folder,'Album B'));const outside=path.join(temp,'Other');sync.mkdirSync(outside);
   const wav=Buffer.alloc(44+44100*2*12);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(44100,24);wav.writeUInt32LE(88200,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
   for(let i=0;i<44100*12;i++)wav.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*220/44100)*(6000+4000*Math.sin(i/44100))),44+i*2);
   sync.writeFileSync(path.join(folder,'Root.wav'),wav);sync.writeFileSync(path.join(folder,'Album A','Same.wav'),wav);sync.writeFileSync(path.join(folder,'Album A','Extra.wav'),wav);sync.writeFileSync(path.join(folder,'Album B','Same.wav'),'old audio');sync.writeFileSync(path.join(folder,'notes.txt'),'not music');
   sync.writeFileSync(path.join(folder,'Album B','cover.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1sAAAAASUVORK5CYII=','base64'));
+  const linked={folder:'Server Album',url:'https://soundcloud.com/wave/sets/server-album',last_sync:Date.now()/1000-7200,last_new:0,last_status:'done',last_error:null,failures:0,interval_minutes:360,paused:false,next_sync:Date.now()/1000+14400,removed:['Vieja.mp3']};
   const calls=[];let state={hidden:[],orders:{}};const port=35000+process.pid%20000;
   fixture=http.createServer(async(req,res)=>{
     calls.push(req.url);res.setHeader('Content-Type','application/json');const answer=value=>res.end(JSON.stringify(value));
     if(req.url==='/wave/api/likes')return answer({});
+    if(req.url==='/wave/api/sources')return answer([linked]);
+    if(req.url.startsWith('/wave/api/sources/changes')){const since=Number(new URL(req.url,'http://x').searchParams.get('since'));return answer({now:Date.now()/1000,changes:linked.last_sync>since&&linked.last_new?[{folder:linked.folder,ts:linked.last_sync,new_count:linked.last_new,files:[]}]:[],failing:[]});}
+    if(req.url==='/wave/api/sources/Server%20Album'&&req.method==='PATCH'){let body='';for await(const part of req)body+=part;Object.assign(linked,JSON.parse(body));return answer(linked);}
+    if(req.url==='/wave/api/playlist/sync'){Object.assign(linked,{last_sync:Date.now()/1000,last_new:3,last_status:'done'});return answer({job_id:'smoke'});}
     if(req.url==='/wave/api/folders')return answer([{name:'Server Album',count:2}]);
     if(req.url==='/wave/api/desktop/state'){
       if(req.method==='POST'){let body='';for await(const part of req)body+=part;const operation=JSON.parse(body);if(operation.action==='hidden'){const hidden=new Set(state.hidden);operation.paths.forEach(p=>operation.hidden?hidden.add(p):hidden.delete(p));state.hidden=[...hidden];}else state.orders[operation.scope]=operation.paths;}
@@ -40,6 +47,7 @@ async function waitFor(win,expression,label){for(let i=0;i<100;i++){if(await win
   for(let i=0;i<100;i++){win=BrowserWindow.getAllWindows()[0];if(win&&win.webContents.getURL().endsWith('ui/index.html')&&!win.webContents.isLoading())break;await delay(60);}
   const js=code=>win.webContents.executeJavaScript(code);
   await waitFor(win,"document.querySelectorAll('.folder-card').length===1",'server folders');
+  await waitFor(win,"document.querySelectorAll('#sync-folders input').length===1",'sync folder choices');assert.equal(await js("document.getElementById('sync-preview').hidden"),true);
   assert.equal(await js("view"),'advanced');assert.equal(await js("browserLayout"),'columns');assert.equal(await js("document.getElementById('table-wrap').hidden"),true);
   await js("setView('normal');document.getElementById('list-layout').click()");
   assert.equal(win.contentView.children.length,0,'No embedded server web view');
@@ -74,13 +82,13 @@ async function waitFor(win,expression,label){for(let i=0;i<100;i++){if(await win
   await js("document.querySelector('.song-title').click()");await waitFor(win,"!document.getElementById('audio').paused",'local playback');
   const localAudio=await js("document.getElementById('audio').src");const range=await net.fetch(localAudio,{headers:{Range:'bytes=44-100'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,57);
   await js("document.getElementById('audio').currentTime=5");await delay(100);assert.ok(await js("document.getElementById('audio').currentTime>=5"));
-  await js("document.getElementById('column-layout').click()");assert.equal(await js("document.getElementById('column-browser').hidden"),false);assert.equal(await js("document.querySelectorAll('.finder-column').length"),2);
+  await js("if(document.body.classList.contains('folders-collapsed'))document.getElementById('folders-toggle').click();document.getElementById('column-layout').click()");assert.equal(await js("document.getElementById('column-browser').hidden"),false);assert.equal(await js("document.querySelectorAll('.finder-column').length"),2);
   assert.equal(await js("getComputedStyle(document.querySelector('.advanced-only')).display"),'table-cell');
   assert.equal(await js("document.getElementById('table-wrap').hidden"),true);
   await js("document.getElementById('search').value='';renderLibrary()");
   const dragBefore=await js("visibleTracks().map(track=>track.id)");
   await js("(()=>{const rows=[...document.querySelectorAll('.finder-column:last-child .column-track')];const data=new DataTransfer();rows[0].dispatchEvent(new DragEvent('dragstart',{dataTransfer:data,bubbles:true}));rows[1].dispatchEvent(new DragEvent('dragover',{dataTransfer:data,bubbles:true,cancelable:true}));rows[1].dispatchEvent(new DragEvent('drop',{dataTransfer:data,bubbles:true,cancelable:true}));})()");
-  await waitFor(win,"!working",'column drag saves order');assert.deepEqual(await js("visibleTracks().map(track=>track.id)"),dragBefore.reverse());
+  await waitFor(win,"!busy('edit')",'column drag saves order');assert.deepEqual(await js("visibleTracks().map(track=>track.id)"),dragBefore.reverse());
   assert.ok(await js("document.querySelector('.finder-column:last-child .track-cover')!==null"));
   assert.match(await js("window.wave.artwork('local',visibleTracks()[0].id)"),/^data:image\/png;base64,/);
   assert.equal(await js("document.getElementById('navigate-back').querySelector('use').getAttribute('href')"),'#i-arrow-left');
@@ -90,7 +98,7 @@ async function waitFor(win,expression,label){for(let i=0;i<100;i++){if(await win
   await js("document.getElementById('compact-player').click()");assert.equal(await js("document.getElementById('player').classList.contains('compact')"),true);
   await js("document.getElementById('volume').value='0.4';document.getElementById('volume').dispatchEvent(new Event('input'))");assert.equal(await js("document.getElementById('audio').volume"),0.4);
   await js("document.getElementById('open-song').click()");await waitFor(win,"!document.getElementById('song-view').hidden",'dedicated song view');
-  await waitFor(win,"document.getElementById('waveform-status').textContent.includes('Haz clic')",'decoded real waveform');
+  await waitFor(win,"document.getElementById('waveform-status').textContent.toLowerCase().includes('haz clic')",'decoded real waveform');
   await js("document.getElementById('song-seek').value='500';document.getElementById('song-seek').dispatchEvent(new Event('input'))");assert.ok(await js("document.getElementById('audio').currentTime>=6"));
   assert.equal(await js("document.getElementById('song-title').textContent"),await js("document.getElementById('now-title').textContent"));
   await delay(120);const songShot=await win.webContents.capturePage();await fs.writeFile('/tmp/wave-song.png',songShot.toPNG());
@@ -141,12 +149,19 @@ async function waitFor(win,expression,label){for(let i=0;i<100;i++){if(await win
   assert.equal(await js("document.getElementById('audio').paused"),false);assert.equal(await js("document.getElementById('audio').src"),continuousAudio);
   await js("document.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'mouse',bubbles:true}));navigate('Album B')");
   assert.equal(await js("document.querySelector('main>section:not([hidden])').getAnimations().length"),0,'Navigation is immediate');
-  await js("toggleTray(true);toggleTray(false);toggleTray(true)");await delay(250);assert.equal(await js("document.getElementById('tray').hidden"),false,'Rapid tray toggles stay open');
+  await js("toggleTray(true);toggleTray(false);toggleTray(true)");await delay(250);assert.equal(await js("document.getElementById('organizer').hidden"),false,'Rapid tray toggles stay open');
   win.webContents.debugger.attach('1.3');await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await js("navigate('Album A');toggleTray(false)");assert.equal(await js("document.getElementById('tray').hidden"),true);assert.equal(await js("getComputedStyle(document.getElementById('play')).transitionDuration"),'0s');assert.equal(await js("document.getAnimations().length"),0);
   await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});win.webContents.debugger.detach();
   await js("document.getElementById('audio').loop=false");await delay(250);
   const navigationShot=await win.webContents.capturePage();await fs.writeFile('/tmp/wave-1.3-navigation.png',navigationShot.toPNG());
-  console.log('PASS: historial atrás/adelante, trackpad sin saltos múltiples, gestos nativos y táctiles, atajos, desplazamiento horizontal, restauración de filtros/vistas/canción, ramificación de historial, navegación inmediata, movimiento reducido, Spotify conservado, reproducción continua entre pestañas y minimizada, cola independiente, onda real servidor/local, búsqueda temporal, volumen, modo compacto, listas y columnas, interfaz nativa/API, carpetas, reproducción servidor/local, orden persistente, ocultar/recuperar, bandeja, sobrescritura real, destino elegido, cancelación, aislamiento y búsqueda Spotify simulada.');
+  await js("window.wave.switchSource('downloads')");await waitFor(win,"!document.getElementById('downloads').hidden",'downloads section');
+  await js("document.getElementById('dl-mode-linked').click()");await waitFor(win,"document.querySelectorAll('.ln-row').length===1",'linked playlists');
+  assert.match(await js("document.querySelector('.ln-row').textContent"),/Server Album.*soundcloud\.com\/wave.*Revisada hace 2 h.*Próxima revisión en 4 h.*Ya no está en la fuente \(1\)/);
+  await js("const s=document.querySelector('.ln-row select');s.value='60';s.dispatchEvent(new Event('change'))");await waitFor(win,"document.querySelector('.ln-row select').value==='60'&&!document.querySelector('.ln-row select').disabled",'interval saved');assert.equal(linked.interval_minutes,60);
+  await js("document.querySelector('.ln-pause').click()");await waitFor(win,"document.querySelector('.ln-pause').textContent==='Reanudar'",'paused');assert.equal(linked.paused,true);
+  await delay(120);await fs.writeFile('/tmp/wave-linked.png',(await win.webContents.capturePage()).toPNG());
+  await js("document.querySelector('.ln-now').click()");await waitFor(win,"document.getElementById('toasts').textContent.includes('3 canciones nuevas en Server Album')",'new songs notice');
+  console.log('PASS: historial atrás/adelante, trackpad sin saltos múltiples, gestos nativos y táctiles, atajos, desplazamiento horizontal, restauración de filtros/vistas/canción, ramificación de historial, navegación inmediata, movimiento reducido, Spotify conservado, reproducción continua entre pestañas y minimizada, cola independiente, onda real servidor/local, búsqueda temporal, volumen, modo compacto, listas y columnas, interfaz nativa/API, carpetas, reproducción servidor/local, orden persistente, ocultar/recuperar, bandeja, sobrescritura real, destino elegido, cancelación, aislamiento y búsqueda Spotify simulada, playlists ligadas y aviso de canciones nuevas.');
   fixture.close();await fs.rm(temp,{recursive:true,force:true});app.exit(0);
 })().catch(error=>{console.error(error);fixture?.close();app.exit(1);});
