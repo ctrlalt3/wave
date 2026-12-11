@@ -60,12 +60,13 @@ test('conexión cerrada sin datos: error inmediato', async () => {
   assert.ok(Date.now() - started < 2000);
 });
 
-test('servidor mudo: error en ≤5 s', async () => {
+test('servidor mudo: error en ≤5 s', async t => {
+  process.env.WAVE_IOS_TIME_SCALE = '0.1'; t.after(() => delete process.env.WAVE_IOS_TIME_SCALE);
   const server = await fake(() => {});
   const started = Date.now();
   await assert.rejects(request('state'),/iproxy/);
   server.close();
-  assert.ok(Date.now() - started < 6000);
+  assert.ok(Date.now() - started < 2000);
 });
 
 test('ios_act server: rechaza URLs no locales sin abrir el socket', async () => {
@@ -129,14 +130,21 @@ test('tools/list por stdio incluye ios_state e ios_act', async () => {
   assert.ok(names.includes('ios_act'));
 });
 
-test('play espera hasta 15 s; el resto de ops, 5 s', {timeout:20000}, async () => {
-  const server = await fake(socket => setTimeout(() => socket.write('{"ok":true}\n'),6000));
+test('play espera hasta 15 s; el resto de ops, 5 s', {timeout:20000}, async t => {
+  process.env.WAVE_IOS_TIME_SCALE = '0.1'; t.after(() => delete process.env.WAVE_IOS_TIME_SCALE);
+  const server = await fake(socket => setTimeout(() => socket.write('{"ok":true}\n'),600));
   const started = Date.now();
   const tools = {};
   require('../mcp/ios.cjs').register({registerTool:(name,_,fn) => { tools[name] = fn; }});
   const played = await tools.ios_act({op:'play',id:'1'});
   assert.match(played.content[0].text,/"ok":true/);
-  assert.ok(Date.now() - started >= 5900);
+  assert.ok(Date.now() - started >= 550);
   await assert.rejects(tools.ios_act({op:'next'}),/iproxy/);
+  server.close();
+});
+
+test('respuesta null no rompe: error legible', async () => {
+  const server = await fake(socket => socket.write('null\n'));
+  await assert.rejects(request('state'),/no válida/);
   server.close();
 });

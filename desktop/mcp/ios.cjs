@@ -23,6 +23,8 @@ const ERRORS = {
   line_too_long:'La línea supera el límite de 64 KB de WaveAgent.',
 };
 
+// WAVE_IOS_TIME_SCALE acorta los plazos en los tests.
+const scaled = ms => ms * (Number(process.env.WAVE_IOS_TIME_SCALE) || 1);
 const port = () => Number(process.env.WAVE_IOS_PORT) || 7771;
 const unreachable = p => new Error(`No responde WaveAgent en ${HOST}:${p}: ¿iproxy ${p} ${p} y la app WaveAgent abierta?`);
 
@@ -36,11 +38,12 @@ function request(cmd, args = {}, ms = RESPONSE_MS) {
       if (done) return;
       done = true; clearTimeout(timer); socket.destroy();
       if (error) return reject(error);
+      if (!value || typeof value !== 'object') return reject(new Error('Respuesta de WaveAgent no válida.'));
       if (value.ok === false) return reject(new Error(ERRORS[value.error] || `WaveAgent: ${value.error}`));
       resolve(value);
     };
     const wait = (limit, then) => { clearTimeout(timer); timer = setTimeout(() => settle(then()), limit); };
-    wait(CONNECT_MS, () => unreachable(p));
+    wait(scaled(CONNECT_MS), () => unreachable(p));
     socket.on('error', () => settle(unreachable(p)));
     // iproxy acepta y cierra sin datos si WaveAgent no está.
     socket.on('close', () => settle(unreachable(p)));
@@ -52,7 +55,7 @@ function request(cmd, args = {}, ms = RESPONSE_MS) {
     });
     socket.setEncoding('utf8');
     socket.connect(p, HOST, () => {
-      wait(ms, () => unreachable(p));
+      wait(scaled(ms), () => unreachable(p));
       socket.write(JSON.stringify({cmd, ...args}) + '\n');
     });
   });
