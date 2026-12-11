@@ -32,5 +32,6 @@
 - [x] r1 Revisión: t1, t3, t4, t5 y t7 siguen sin código en el diff; falta el merge local de astral/87035854 (la rama existe; astral-relay.cjs y AstralRelaySender.swift aún no están en esta rama) y todo lo que depende de él
 - [x] r6 Revisión: GET /api/relay/errors y POST /api/relay/errors/ack usan relay_denied(publish=True) (rutas del desktop)
 - [x] r5 Revisión: sigue sin código (solo documentación); t1 (merge local de astral/87035854), t3, t4, t5 y t7 pendientes; openspec validate sin ejecutar. No aprobar hasta implementarlas
+- [x] r7 Revisión: relay_ack (POST /api/relay/errors/ack) exige RELAY_PUBLISH_TOKEN (cloud_api.py:403)
 - [x] r8 Revisión: cycle() usa publishToken en api/relay/errors y errors/ack y solo corre si está configurado
 - [x] r9 Revisión: tests de errors GET/ack con RELAY_PUBLISH_TOKEN (401 con RELAY_TOKEN, 404 sin token, 200 con publish); adaptados post_peek_ack y enforced_auth
