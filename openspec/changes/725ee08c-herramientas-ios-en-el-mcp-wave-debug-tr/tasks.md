@@ -22,4 +22,4 @@
 - [ ] t4 Verificación final (dep: t1, t2, t3) · verify: npm test en verde; openspec validate en verde; error legible sin iproxy en ≤5 s
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
