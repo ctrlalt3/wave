@@ -26,3 +26,12 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+
+## 6. Cierre de la revisión y iPhone real (ticket 87035854)
+- [x] iOS: `setToken` reenvía la cola (cuenta los archivos antes de programar el envío)
+- [x] iOS: errores reales enganchados: NSSetUncaughtExceptionHandler + marcador que sube como crash en el siguiente arranque, y `record` en los catch de reproducción y de carpetas del servidor
+- [x] Relay Flask `relay_api.py` (RELAY_TOKEN, 256 KB, 200 ítems/8 MB, TTL 7 días), registrado en app.py, `.env.example` y tests/test_relay_api.py
+- [x] Desktop: `relay-poller.cjs` (ASTRAL_TOKEN + RELAY_TOKEN + WAVE_RELAY_URL; al arrancar y cada 5 min, backoff a 30 min, stop en before-quit), en build.files, con test
+- [x] iOS: en dispositivo envía al relay con WAVE_RELAY_TOKEN (Debug.xcconfig + Local.xcconfig sin versionar; vacío en Release); xcodegen regenerado
+- [x] Comprobado: grep sin tokens en el repo, Info.plist de Release vacío, e2e local Flask -> poller -> receptor
+- [ ] Pendiente de la persona: crear RELAY_TOKEN en el servidor, Local.xcconfig en el Mac, WaveTests en simulador (no hay runtime instalado), desplegar

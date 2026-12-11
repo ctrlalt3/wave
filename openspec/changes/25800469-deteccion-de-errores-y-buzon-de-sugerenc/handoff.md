@@ -72,3 +72,12 @@ El diff añade 765 archivos y unos 33 MB de graphify-out (30 MB de cache/*.json,
 - main.cjs: el token solo se guarda si es texto no vacío; `clearToken: true` lo borra (botón «Quitar token» en Ajustes). `astralOn()`: `config.astral` manda; `!isPackaged` solo sin valor guardado.
 - desktop `npm test`: 15 pasan, 6 fallan igual que sin los cambios (cloud-client/library/organization).
 - iOS: `xcodegen` regenerado; `xcodebuild -scheme Wave` (iOS Simulator genérico) compila.
+
+## Cierre — buzon-final (2026-12-11)
+- iOS: `schedule()` cuenta la cola si `count` es nil, así `setToken` ya reenvía. `start()` instala NSSetUncaughtExceptionHandler, que escribe `astral-crash.json` de forma síncrona; el siguiente arranque lo mete en la cola como `crash`. No cubre señales ni trampas de Swift. `record` también en los catch de WavePlayer y de carpetas del servidor.
+- Relay (`relay_api.py`): POST /api/relay/report, GET /api/relay/reports (peek), POST /api/relay/ack. Cabecera X-Relay-Token con hmac.compare_digest; sin RELAY_TOKEN todo es 404. 413 > 256 KB, 429 con 200 ítems u 8 MB, TTL 7 días. Guarda solo los campos del contrato (`log` pasa a `logs`). Tiene su propio atomic()/RLock porque los de cloud_api están dentro de su closure (D14: cloud_api no se toca).
+- Desktop (`relay-poller.cjs`): GET -> POST a Astral con ASTRAL_TOKEN -> ack solo de lo aceptado (400/413 de Astral se descartan). Ids ya reenviados en `astral-relay-seen.json` para no duplicar si se pierde el ack.
+- iOS dispositivo: envía a `<wave.server>/api/relay/report` solo si Info.plist trae WaveRelayToken (`$(WAVE_RELAY_TOKEN)`: Debug.xcconfig incluye `Local.xcconfig` sin versionar; Release vacío). Mejoras/ack siguen solo en simulador.
+- Verificación: unittest (no hay pytest instalado) tests/test_relay_api.py + test_cloud_api.py: 15 OK. `npm test`: 20 pasan, 6 fallan igual que antes. xcodebuild compila Debug, build-for-testing y Release; WaveTests no se pudo ejecutar: no hay runtime de simulador instalado. Release y Debug sin Local.xcconfig llevan WaveRelayToken vacío; con uno de prueba solo Debug lo lleva. E2E local OK.
+- Aviso: `ios/scripts/test-project.py` regenera el pbxproj con generate-project.py y pisa el de xcodegen; no lo ejecutes sin revertir.
+- Pendiente: Astral espera `logs` (string) y los reporters directos mandan `log` (lista); solo el relay lo convierte.
