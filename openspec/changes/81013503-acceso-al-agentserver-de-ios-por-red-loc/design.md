@@ -32,6 +32,10 @@ func handle(_ line: Data, context: inout ConnectionContext)
 - El chequeo `tooLong` depende del canal y de `authenticated`: en LAN sin auth es `cancel()` sin `send` (no se envía `line_too_long`, para no revelar el AgentServer). En loopback y en LAN autenticada sigue enviando `{"ok":false,"error":"line_too_long"}`.
 - Éxito: responde `{"ok":true}`, cancela el timer de 5 s y las líneas siguientes del mismo buffer se procesan ya autenticadas.
 - LAN autenticada usa el mismo `idleTimeout` (30 s) y el mismo límite de línea.
+- **Timers** (en `ConnectionState`, uno de cada por conexión):
+  - El de 5 s se crea una sola vez en `accept` (LAN), nunca por lectura. Se cancela con el auth correcto y en todas las rutas de cierre (fallo de auth, `tooLong`, error/EOF de `receive`, límite de conexiones, cierre del listener).
+  - El idle de 30 s de b462fbf8, que hoy se recrea en cada lectura, en LAN solo se arma después del auth y se re-arma (cancelando el anterior) en cada lectura posterior. Antes del auth rige solo el de 5 s. En loopback no cambia.
+  - Cerrar la conexión cancela ambos timers y es idempotente. Ningún timer queda vivo tras cerrar ni duplicado; t3 lo cubre con un test.
 - **Tope pre-auth 256 B**: en LAN sin autenticar el límite es 256 B, tanto para el buffer acumulado sin `\n` como para la primera línea; si se supera, es fallo de auth (`cancel()` sin responder). En loopback y tras auth rige el de b462fbf8 (64 KB).
 - `cmd token` en LAN responde `forbidden`, aunque esté autenticada.
 
