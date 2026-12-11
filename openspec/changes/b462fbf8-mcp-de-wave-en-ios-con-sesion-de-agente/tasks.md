@@ -27,4 +27,4 @@
 - [ ] t6 Verificación final y handoff (dep: t1, t2, t3, t7, t5) · openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/handoff.md · verify: Release de Wave sin el símbolo AgentServer; nc por iproxy responde con JSON a state y act; test-project.py en verde; el diff no toca la configuración de Wave ni la de WaveWidgets
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
