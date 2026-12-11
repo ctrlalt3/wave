@@ -28,4 +28,4 @@
 - [ ] t7 Verificación final de punta a punta (dep: t1, t2, t3, t4, t5) · openspec/changes/a3c46687-wave-ios-aviso-de-mejoras-v1-updates-y-a/handoff.md · verify: python3 -m unittest discover tests -v, cd desktop && npm test y xcodebuild test pasan; grep -r 'ASTRAL_TOKEN\|RELAY_PUBLISH_TOKEN' en el .app de Release sale vacío; GET /api/relay/updates queda vacío tras forwarded
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
