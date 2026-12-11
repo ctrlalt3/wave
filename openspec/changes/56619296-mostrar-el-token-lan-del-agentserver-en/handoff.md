@@ -43,3 +43,6 @@ Restricciones fijadas:
 (b) Al regenerar, el token anterior se invalida en el acto y se cierran las sesiones abiertas.
 (c) El QR es opcional; si se hace, usa CIQRCodeGenerator y sin dependencias.
 (d) En los tests el almacén del token se inyecta; no se usa el Llavero real.
+
+## t1 — Documentar el bloqueo por 81013503, volver a crear t2–t4 bloqueadas y cerrar las secciones de esta fase
+t1 hecho. tasks.md: Búsqueda, t1, Crítica y Revisión marcados [x]; t2, t3 y t4 recreados en [ ] con [BLOQUEADO por 81013503], sin rutas de archivo y con referencia a las restricciones (a)–(d). handoff.md: añadida una entrada consolidada («Referencia vigente») con el bloqueo por 81013503 (iOS, no fusionado), la nota de que no se sustituye nada con auth.py ni con el agent-server previsto por 858ca1b5, y las restricciones (a)–(d). Entradas anteriores intactas. Verify: git status muestra solo los dos .md; no hay otros cambios. Commit 04d9292 con solo esos dos archivos. Aviso: `git diff --name-only main...HEAD` lista 1078 archivos porque la rama diverge de main; es anterior a este cambio, no lo causó t1. AgentServer, WaveAgent, cmd token y 81013503 no existen en este repo; los crea 81013503 en iOS y aún no está fusionado. t2, t3 y t4 quedan bloqueados hasta entonces. No se usa auth.py ni desktop/mcp/agent-server.cjs (este…
