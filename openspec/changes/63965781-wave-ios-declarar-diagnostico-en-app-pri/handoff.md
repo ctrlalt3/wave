@@ -28,3 +28,8 @@ Notas:
 
 ## t1 — Checklist de App Privacy en handoff.md y cierre del cambio
 Añadida a handoff.md la «Checklist App Privacy» con tres categorías, todas sin vincular, sin rastreo y con finalidad «Funcionalidad de la app»: Diagnóstico › Datos de fallos (AstralReporter.swift:186-187, 296-300), Diagnóstico › Otros datos de diagnóstico (AstralReporter.swift:79-85, 300) y Contenido del usuario › Otro contenido del usuario (AstralReporter.swift:93). Incluye las notas de no vinculación (relay_api.py:19-20, 62, 73-81), opt-in (ReportingOptIn.swift; AstralReporter.swift:36, 55-61) y PrivacyInfo.xcprivacy diferido. Verifiqué las referencias de línea con Grep/Read. Marqué t1 [x] en tasks.md. Commit 6a213af con solo esos dos archivos del cambio. Los ítems de Búsqueda quedan sin marcar, como indica la decisión del jefe. Pendiente de la persona: confirmar las tres categorías en App Store Connect. git diff --stat main solo toca openspec/changes/63965781-*. Checklist App Privacy escrita en handoff.md con origen file:línea. Categorías: Diagnóstico › Datos de fallos; Diagnóstico › Otros datos de diagnóstico; Contenido del usuario › Otro contenido del usuario. Todas sin vincular, sin rastreo,…
+
+## t2 — Verificación final (Programador, 2026-12-11)
+- Referencias comprobadas con grep: AstralReporter.swift:85, 93, 186-187, 296 y 300; relay_api.py:19, 20, 62 y 73-81. Coinciden con la checklist.
+- `git diff --name-only main` solo lista rutas de openspec/changes/63965781-wave-ios-declarar-diagnostico-en-app-pri/.
+- Pendiente de la persona: confirmar las tres categorías en App Store Connect. Búsqueda sin marcar, como indica el jefe.
