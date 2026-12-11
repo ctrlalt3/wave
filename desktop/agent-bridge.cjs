@@ -3,6 +3,7 @@
 const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
+const { AGENT_CHANNELS } = require('./agent-channels.cjs');
 
 function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = process.env, idleMs = 5 * 60 * 1000 }) {
   if (env.WAVE_AGENT_BRIDGE !== '1') return null;
@@ -16,7 +17,12 @@ function startBridge({ userData, getAgentWindow, destroyAgentWindow, ops, env = 
   // eval solo actúa sobre el webContents del agente; el resto lo resuelve ops.
   const run = async (req) => {
     if (req.op === 'person-state') return ops.personState();
-    if (req.op === 'invoke') return ops.invoke(String(req.channel), req.args || []);
+    if (req.op === 'invoke') {
+      const channel = String(req.channel);
+      // Defensa en profundidad: solo se reenvían canales de la lista cerrada, además del filtro de handle().
+      if (!AGENT_CHANNELS.has(channel)) throw new Error('canal no permitido para el agente');
+      return ops.invoke(channel, Array.isArray(req.args) ? req.args : []);
+    }
     if (!['snapshot', 'click', 'type', 'eval', 'navigate'].includes(req.op)) throw new Error('op desconocida: ' + req.op);
     touch();
     const wc = (await getAgentWindow()).webContents;
