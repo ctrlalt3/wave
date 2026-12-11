@@ -1,5 +1,6 @@
 import shutil
 import unittest
+from unittest import mock
 
 from appenv import wave_app, LIBRARY
 
@@ -28,6 +29,14 @@ class FolderTracksSplitTests(unittest.TestCase):
         tracks = {t["filename"]: t for t in self.client.get(f"/api/folder/{FOLDER}/tracks").get_json()}
         self.assertEqual((tracks["Plain.mp3"]["artist"], tracks["Plain.mp3"]["name"]),
                          (FOLDER, "Plain"))
+
+    def test_enforce_keeps_relay_exempt_and_folder_tracks_protected(self):
+        state = wave_app.app.config["WAVE_AUTH_STATE"]
+        with mock.patch.dict(state, {"enforce": True}):
+            relay = self.client.post("/api/relay/report", json={})
+            tracks = self.client.get(f"/api/folder/{FOLDER}/tracks")
+        self.assertNotEqual(relay.status_code, 401)  # el buzón lo valida relay_api con X-Relay-Token
+        self.assertEqual(tracks.status_code, 401)
 
 
 if __name__ == "__main__":
