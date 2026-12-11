@@ -28,11 +28,11 @@ func handle(_ line: Data, context: inout ConnectionContext)
 ## Autenticación LAN
 - Primera línea obligatoria: `{"cmd":"auth","token":"<hex64>"}`. Se valida **antes** de procesar nada más del buffer.
 - Plazo de 5 s desde `accept`; si vence sin auth, se cancela la conexión.
-- Fallo (JSON inválido, otro cmd, token incorrecto o de otra longitud) o línea > 64 KB sin autenticar: `cancel()` **sin responder** y el bucle de `receive` sale enseguida, descartando el resto del buffer.
+- Fallo (JSON inválido, otro cmd, token incorrecto o de otra longitud) o línea/buffer > 256 B sin autenticar: `cancel()` **sin responder** y el bucle de `receive` sale enseguida, descartando el resto del buffer.
 - El chequeo `tooLong` depende del canal y de `authenticated`: en LAN sin auth es `cancel()` sin `send` (no se envía `line_too_long`, para no revelar el AgentServer). En loopback y en LAN autenticada sigue enviando `{"ok":false,"error":"line_too_long"}`.
 - Éxito: responde `{"ok":true}`, cancela el timer de 5 s y las líneas siguientes del mismo buffer se procesan ya autenticadas.
 - LAN autenticada usa el mismo `idleTimeout` (30 s) y el mismo límite de línea.
-- **Excepción 64 KB**: en loopback y tras auth el límite es el de b462fbf8; antes de auth en LAN la línea máxima es 64 KB y se trata como fallo de auth (corte silencioso).
+- **Tope pre-auth 256 B**: en LAN sin autenticar el límite es 256 B, tanto para el buffer acumulado sin `\n` como para la primera línea; si se supera, es fallo de auth (`cancel()` sin responder). En loopback y tras auth rige el de b462fbf8 (64 KB).
 - `cmd token` en LAN responde `forbidden`, aunque esté autenticada.
 
 ## Token y Keychain
@@ -73,7 +73,7 @@ UI que muestra el token y cliente de descubrimiento.
 3. Con `-agent.lan YES`: aparece `_waveagent._tcp` con TXT `v=1`; `agent_info` → `ready` y `port`.
 4. `cmd token` por loopback devuelve 64 hex; por LAN, `forbidden`.
 5. LAN: auth correcta → `{"ok":true}` y comandos funcionan; token malo, JSON inválido, otro cmd o silencio >5 s → conexión cerrada sin respuesta.
-6. Línea > 64 KB sin auth → cierre sin `line_too_long`; en loopback sí responde `line_too_long`.
+6. Línea/buffer > 256 B sin auth (LAN) → cierre sin `line_too_long`; en loopback sí responde `line_too_long`.
 7. 5ª conexión LAN rechazada; el loopback no se ve afectado.
 8. Conexión desde 127.0.0.1 al puerto LAN también exige auth.
 9. Denegar permiso de red local: `waiting`/`failed` con error, loopback sigue, sin reintentos; aceptar el diálogo lleva a `ready`.
