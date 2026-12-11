@@ -120,3 +120,6 @@ WaveHome conserva `.task(id: synchronizationServer)` (WaveApp.swift:86-91). Ese 
 
 ## Verificación — Integrador (2026-12-11)
 Con permiso de la persona: generate-project.py regeneró pbxproj, WaveAgent.xcscheme y WaveAgent.entitlements (Info.plist idéntico). test-project.py (10 tests) y validate-xcode.py (4 tests) en verde. Añadido testFiniteReplacesNonFiniteWithZero (nan e infinity dan 0; 12.5 da 12.5). xcodebuild: WaveAgent build-for-testing OK en generic iOS y en iOS Simulator; Wave Debug y Release OK. `nm` y `strings` del binario Release de Wave: 0 menciones de AgentServer; WAVE_AGENT solo en los settings de WaveAgent. Marcados t2, t3, t7. Pendiente: ejecutar los tests (no hay runtime de simulador iOS instalado: iOS 27 «runtime profile not found»), por eso t5 y t6 siguen abiertas; falta la prueba en iPhone con iproxy/nc. t4 diferida.
+
+## Cierre desde fuera (2026-12-11)
+- t5: `xcodebuild build-for-testing -scheme WaveAgent -destination generic/platform=iOS` compila (TEST BUILD SUCCEEDED); test-project.py OK. Los XCTest no se ejecutan: no hay runtime de simulador. t6 (iPhone con iproxy) queda manual.
