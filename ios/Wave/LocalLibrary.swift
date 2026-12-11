@@ -264,8 +264,9 @@ actor LocalLibraryStorage {
     }
 
     // Sella contentHash/size/mtime de las pistas existentes; solo relee los archivos cuyo size/mtime cambió.
-    /// Título y artista de las etiquetas del archivo (nil si no hay).
+    /// Título y artista de las etiquetas del archivo (nil si no hay). AVFoundation no lee las de FLAC: esas se leen aparte.
     static func tags(_ asset: AVURLAsset) async -> (title: String?, artist: String?) {
+        if asset.url.pathExtension.lowercased() == "flac" { return flacTags(asset.url) }
         var title: String?, artist: String?
         for item in (try? await asset.load(.commonMetadata)) ?? [] {
             guard let value = try? await item.load(.stringValue), !value.isEmpty else { continue }
@@ -275,11 +276,47 @@ actor LocalLibraryStorage {
         return (title, artist)
     }
 
+    /// Comentarios Vorbis (TITLE, ARTIST) de un FLAC; solo lee las cabeceras de metadatos.
+    static func flacTags(_ url: URL) -> (title: String?, artist: String?) {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return (nil, nil) }
+        defer { try? handle.close() }
+        guard (try? handle.read(upToCount: 4)) == Data("fLaC".utf8) else { return (nil, nil) }
+        while let header = try? handle.read(upToCount: 4), header.count == 4 {
+            let last = header[0] & 0x80 != 0, type = header[0] & 0x7F
+            let length = Int(header[1]) << 16 | Int(header[2]) << 8 | Int(header[3])
+            guard type == 4 else {
+                if last { break }
+                guard let offset = try? handle.offset(), (try? handle.seek(toOffset: offset + UInt64(length))) != nil else { break }
+                continue
+            }
+            guard let block = try? handle.read(upToCount: length), block.count == length else { break }
+            let bytes = [UInt8](block)
+            func u32(_ i: Int) -> Int? { i + 4 <= bytes.count ? Int(bytes[i]) | Int(bytes[i+1]) << 8 | Int(bytes[i+2]) << 16 | Int(bytes[i+3]) << 24 : nil }
+            guard let vendor = u32(0), var count = u32(4 + vendor) else { break }
+            var i = 8 + vendor, title: String?, artist: String?
+            while count > 0, let n = u32(i), i + 4 + n <= bytes.count {
+                let entry = String(decoding: bytes[(i + 4)..<(i + 4 + n)], as: UTF8.self)
+                let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+                if parts.count == 2, !parts[1].isEmpty {
+                    switch parts[0].uppercased() {
+                    case "TITLE": title = title ?? parts[1]
+                    case "ARTIST": artist = artist ?? parts[1]
+                    default: break
+                    }
+                }
+                i += 4 + n; count -= 1
+            }
+            return (title, artist)
+        }
+        return (nil, nil)
+    }
+
     /// Las descargas del servidor se guardaban con el nombre de archivo como título y la carpeta como artista:
     /// se rellenan una vez con las etiquetas del archivo.
     func refreshDownloadedTags() async throws -> [LocalSong] {
         var songs = try read(), changed = false
-        for i in songs.indices where songs[i].cloudPath != nil && songs[i].artist == songs[i].folder {
+        // Descargas con la carpeta como artista e importaciones sin etiquetas leídas (FLAC antes del lector propio).
+        for i in songs.indices where (songs[i].cloudPath != nil && songs[i].artist == songs[i].folder) || songs[i].artist == "Música local" {
             let tags = await Self.tags(AVURLAsset(url: root.appendingPathComponent(songs[i].file)))
             guard tags.title != nil || tags.artist != nil else { continue }
             songs[i].name = tags.title ?? songs[i].name

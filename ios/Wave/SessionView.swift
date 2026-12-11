@@ -189,8 +189,9 @@ struct SessionFolderView: View {
         let active = player.current?.id == "session:" + path
         let pending = sync.session.deleted[path] != nil
         let name = SessionIndex.name(path)
-        let track = WaveTrack(name: (name as NSString).deletingPathExtension,
-                              artist: pending ? "Borrada en otro dispositivo" : SessionIndex.name(folder),
+        let tags = sync.sessionTitleArtist(path)
+        let track = WaveTrack(name: tags.name,
+                              artist: pending ? "Borrada en otro dispositivo" : tags.artist,
                               duration: sync.session.file(at: path)?.duration ?? 0, relPath: path, filename: name)
         let state: (icon: String, label: String)? =
             pending ? ("exclamationmark.circle", "Borrada en otro dispositivo")

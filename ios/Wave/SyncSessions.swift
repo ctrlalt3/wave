@@ -18,12 +18,21 @@ extension SyncCoordinator {
         return aliases.map { self.sessionURL($0.key) }.first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// Título y artista de las etiquetas del archivo (vía la biblioteca local, por hash); si no se conocen, el nombre de archivo.
+    func sessionTitleArtist(_ path: String) -> (name: String, artist: String) {
+        let stem = (SessionIndex.name(path) as NSString).deletingPathExtension
+        let folder = SessionIndex.name((path as NSString).deletingLastPathComponent)
+        if let sha = session.file(at: path)?.sha ?? session.deleted[path]?.sha, let tags = SessionTags.lookup(sha, root: libraryRoot) {
+            return (tags.name.isEmpty ? stem : tags.name, tags.artist)
+        }
+        return WaveTrack.splitFilledArtist(name: stem, artist: folder, folder: folder)
+    }
+
     /// Del iPhone si está descargada; si no, desde el servidor cuando hay conexión.
     func sessionSong(_ path: String) -> PlaybackSong? {
         guard let file = session.file(at: path) else { return nil }
         let name = SessionIndex.name(path)
-        let folder = SessionIndex.name((path as NSString).deletingLastPathComponent)
-        let (title, by) = WaveTrack.splitFilledArtist(name: (name as NSString).deletingPathExtension, artist: folder, folder: folder)
+        let (title, by) = sessionTitleArtist(path)
         let track = WaveTrack(name: title, artist: by, duration: file.duration, relPath: path, filename: name)
         if let url = sessionCopy(path) {
             return PlaybackSong(track: track, url: url, source: "local", identity: "session:" + path, sha256: file.sha)
@@ -267,5 +276,26 @@ extension SyncCoordinator {
             session.uploads.remove(path)
             saveSession()
         }
+    }
+}
+
+/// Etiquetas (título, artista) de library.json por hash de contenido; se relee solo si cambia el archivo.
+@MainActor
+enum SessionTags {
+    private static var cache: (stamp: Date, tags: [String: (name: String, artist: String)])?
+
+    static func lookup(_ sha: String, root: URL) -> (name: String, artist: String)? {
+        let url = root.appendingPathComponent("library.json")
+        let stamp = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date) ?? .distantPast
+        if cache?.stamp != stamp {
+            let songs = (try? JSONDecoder().decode([LocalSong].self, from: Data(contentsOf: url))) ?? []
+            var tags: [String: (name: String, artist: String)] = [:]
+            for song in songs {
+                guard let hash = song.contentHash, !song.artist.isEmpty, song.artist != "Música local", song.artist != song.folder else { continue }
+                tags[hash] = tags[hash] ?? (song.name, song.artist)
+            }
+            cache = (stamp, tags)
+        }
+        return cache?.tags[sha]
     }
 }
