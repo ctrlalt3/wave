@@ -3,6 +3,25 @@ import XCTest
 @testable import Wave
 
 final class LibraryPreferencesTests: XCTestCase {
+    @MainActor func testExplicitWidgetLikeAndUnlikeAreIdempotent() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = LibraryPreferencesStorage(file: root.appendingPathComponent("preferences.json"))
+        let preferences = LibraryPreferences(storage: storage)
+        await preferences.load()
+        let track = WaveTrack(name: "Song", artist: "Artist", duration: 10, relPath: "song.wav", filename: "song.wav")
+        let song = PlaybackSong(track: track, url: nil, source: "local", identity: "local:widget-heart")
+        let first = await preferences.setLike(song, liked: true)
+        let second = await preferences.setLike(song, liked: true)
+        XCTAssertTrue(first); XCTAssertTrue(second)
+        XCTAssertTrue(preferences.liked(song.id))
+        let third = await preferences.setLike(song, liked: false)
+        let fourth = await preferences.setLike(song, liked: false)
+        XCTAssertTrue(third); XCTAssertTrue(fourth)
+        XCTAssertFalse(preferences.liked(song.id))
+        let persisted = try await storage.read()
+        XCTAssertFalse(persisted.favorites.contains(song.id))
+    }
     func testFavoritesPersistAndRemainSeparateBySource() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -32,7 +51,25 @@ final class LibraryPreferencesTests: XCTestCase {
         XCTAssertEqual(restored.playlists.count, 2)
         let removed = try await storage.remove("local-folder")
         XCTAssertEqual(removed.playlists.map(\.id), ["server-folder"])
+        XCTAssertTrue(removed.isLocalFolderHidden("Colección"))
         XCTAssertTrue(removed.favorites.contains("local:42"))
+    }
+
+    func testRemovingLocalPlaylistHidesItsFolderTreeAndCanRestoreIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = LibraryPreferencesStorage(file: root.appendingPathComponent("preferences.json"))
+        let parent = FolderPlaylist(id: "parent", title: "sesion", folder: "sesion", source: .local, server: nil)
+        _ = try await storage.add(parent)
+        _ = try await storage.add(FolderPlaylist(id: "child", title: "House", folder: "sesion/House", source: .local, server: nil))
+        let hidden = try await storage.remove(parent.id)
+        XCTAssertTrue(hidden.isLocalFolderHidden("sesion"))
+        XCTAssertTrue(hidden.isLocalFolderHidden("sesion/House"))
+        XCTAssertTrue(hidden.visiblePlaylists.isEmpty)
+
+        let restored = try await storage.add(parent)
+        XCTAssertFalse(restored.isLocalFolderHidden("sesion"))
+        XCTAssertEqual(restored.visiblePlaylists.map(\.folder), ["sesion"])
     }
 
     func testServerSynchronizationKeepsLocalAndOtherServerLikes() async throws {

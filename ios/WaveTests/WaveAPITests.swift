@@ -2,6 +2,13 @@ import XCTest
 @testable import Wave
 
 final class WaveAPITests: XCTestCase {
+    // WaveConnectivity is a process-wide, UserDefaults-backed switch that
+    // gates every real network call; tests exercise request() against a
+    // mocked session, so they need it on regardless of the simulator's
+    // leftover UserDefaults state from a previous run.
+    override func setUp() { super.setUp(); WaveConnectivity.connected = true }
+    override func tearDown() { WaveConnectivity.connected = false; super.tearDown() }
+
     func testKeepsReverseProxyPrefixAndEncodesNames() throws {
         let api = try WaveAPI(server: "https://example.com/wave")
         XCTAssertEqual(api.url(["api", "folder", "Música #1", "tracks"]).absoluteString,
@@ -74,6 +81,23 @@ final class WaveAPITests: XCTestCase {
         let order = try await api.saveOrder(scope: "folder", paths: ["folder/a.mp3", "folder/b.mp3"])
         XCTAssertEqual(order.orders["folder"], ["folder/a.mp3", "folder/b.mp3"])
     }
+
+    func testLikeCanBeSentWhileDisconnectedButLibraryReadsStayBlocked() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [WaveFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let api = try WaveAPI(server: "https://example.com/wave/", session: session)
+        WaveConnectivity.connected = false
+
+        try await api.setLike("folder/a.mp3", liked: true)
+        do {
+            _ = try await api.folders()
+            XCTFail("Library requests should remain blocked while disconnected.")
+        } catch let error as WaveAPI.Failure {
+            XCTAssertEqual(error.message, WaveConnectivity.offlineMessage)
+        }
+    }
 }
 
 private final class WaveFixtureProtocol: URLProtocol {
@@ -102,6 +126,8 @@ private final class WaveFixtureProtocol: URLProtocol {
                 responseValue = ["hidden": operation?["paths"] as? [String] ?? [], "orders": [:]] as [String: Any]
             } else if operation?["action"] as? String == "order", let scope = operation?["scope"] as? String {
                 responseValue = ["hidden": [], "orders": [scope: operation?["paths"] as? [String] ?? []]] as [String: Any]
+            } else if operation?["track"] as? String != nil {
+                responseValue = ["liked": operation?["liked"] as? Bool ?? true]
             } else { client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse)); return }
         } else if url.path == "/wave/api/folder/folder/tracks" {
             responseValue = [

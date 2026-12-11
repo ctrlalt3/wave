@@ -62,6 +62,12 @@ final class DiscoverFavoritesTests: XCTestCase {
 
 @MainActor
 final class SharedLikeSavingTests: XCTestCase {
+    // These tests exercise request()/setLike() against a mocked session, so
+    // WaveConnectivity (a process-wide, UserDefaults-backed switch gating
+    // every real network call) needs to be on for their duration.
+    override func setUp() { super.setUp(); WaveConnectivity.connected = true }
+    override func tearDown() { WaveConnectivity.connected = false; super.tearDown() }
+
     private func fixture(host: String = "likes.example") async throws -> (LibraryPreferences, WaveAPI, PlaybackSong, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let configuration = URLSessionConfiguration.ephemeral
@@ -112,15 +118,15 @@ final class SharedLikeSavingTests: XCTestCase {
         XCTAssertTrue(preferences.liked(song.id))
     }
 
-    func testFailedServerSaveDoesNotRemoveSongFromDiscoverOrSelectHeart() async throws {
+    // 0.16: el corazón se guarda siempre en local y, si el servidor falla, queda en cola hasta reconectar.
+    func testFailedServerSaveKeepsLocalHeartAndQueuesIt() async throws {
         let (preferences, _, song, root) = try await fixture(host: "failure.example")
         defer { try? FileManager.default.removeItem(at: root) }
         let saved = await preferences.saveLike(song)
-        XCTAssertFalse(saved)
-        XCTAssertFalse(preferences.liked(song.id))
-        XCTAssertNotNil(preferences.error)
-        let feed = DiscoverSession(folder: "House", songs: [song])
-        XCTAssertEqual(feed.remainingSongs(favorites: preferences.state.favorites).map(\.id), [song.id])
+        XCTAssertTrue(saved)
+        XCTAssertTrue(preferences.liked(song.id))
+        XCTAssertNil(preferences.error)
+        XCTAssertEqual(preferences.state.pendingRemoteLikesMap[song.id], true)
     }
 
     func testOldCachedHeartsAreRecoveredOnceWithoutResurrectingLaterUnlikes() async throws {
@@ -205,15 +211,15 @@ private final class LikeSavingProtocol: URLProtocol {
 
 final class GestureNavigationTests: XCTestCase {
     func testDeliberateHorizontalSwipeChangesOneSection() {
-        XCTAssertEqual(WaveGestureNavigation.section(after: .server, horizontal: -90, vertical: 10), .local)
-        XCTAssertEqual(WaveGestureNavigation.section(after: .playlists, horizontal: 90, vertical: 10), .local)
+        XCTAssertEqual(WaveGestureNavigation.section(after: .local, horizontal: -90, vertical: 10), .server)
+        XCTAssertEqual(WaveGestureNavigation.section(after: .playlists, horizontal: 90, vertical: 10), .server)
     }
     func testVerticalOrSmallGesturesDoNotSwitchTabs() {
         XCTAssertNil(WaveGestureNavigation.section(after: .local, horizontal: 50, vertical: 0))
         XCTAssertNil(WaveGestureNavigation.section(after: .local, horizontal: 90, vertical: 100))
     }
     func testSectionEdgesDoNotWrap() {
-        XCTAssertNil(WaveGestureNavigation.section(after: .server, horizontal: 90, vertical: 0))
-        XCTAssertNil(WaveGestureNavigation.section(after: .settings, horizontal: -90, vertical: 0))
+        XCTAssertNil(WaveGestureNavigation.section(after: .local, horizontal: 90, vertical: 0))
+        XCTAssertNil(WaveGestureNavigation.section(after: .downloads, horizontal: -90, vertical: 0))
     }
 }

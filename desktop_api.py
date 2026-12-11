@@ -61,6 +61,7 @@ def register_desktop_api(app, base_dir):
         with lock:
             try:
                 state = read_state()
+                compat = app.extensions.get('wave_compat')
                 if request.method == 'POST':
                     data = request.get_json(silent=True) or {}
                     paths = data.get('paths')
@@ -74,6 +75,8 @@ def register_desktop_api(app, base_dir):
                             else:
                                 hidden.discard(item)
                         state['hidden'] = sorted(hidden)
+                        if compat:
+                            compat.mirror_hidden(paths, data['hidden'])
                     elif data.get('action') == 'order':
                         scope = data.get('scope')
                         if not isinstance(scope, str) or len(scope) > 2000 or scope.startswith('/') or '\\' in scope or '..' in Path(scope).parts:
@@ -87,6 +90,8 @@ def register_desktop_api(app, base_dir):
                             if not target.is_dir():
                                 return jsonify(error='Carpeta no válida.'), 400
                         state['orders'][scope] = paths
+                        if compat:
+                            compat.mirror_order(scope, paths)
                     else:
                         return jsonify(error='Operación no válida.'), 400
                     temp = state_file.with_name('.wave-state-' + uuid.uuid4().hex + '.tmp')
@@ -95,6 +100,8 @@ def register_desktop_api(app, base_dir):
                         temp.replace(state_file)
                     finally:
                         temp.unlink(missing_ok=True)
+                if compat:
+                    state = compat.overlay_state(state)
                 return jsonify(state)
             except (OSError, ValueError, TypeError):
                 return jsonify(error='No se pudo leer o guardar la organización de la biblioteca.'), 500

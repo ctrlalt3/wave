@@ -53,7 +53,66 @@ Estos paquetes se generan en Linux con firma local ad hoc para la app, sus ejecu
 
 - **Servidor Wave** (`⌘1`): carpetas, canciones y reproducción desde la API, con la misma interfaz y controles que la música local.
 - **Música de este Mac** (`⌘2`): elige tu biblioteca; navega por carpetas y subcarpetas desde el explorador, las tarjetas o la ruta. «Todas las canciones» reúne toda la biblioteca.
-- **Spotify** (`⌘3`): busca canciones, cambia de mercado, pagina resultados y abre canciones en Spotify para escucharlas. La búsqueda se ejecuta desde la conexión del Mac. Las credenciales permanecen en el servidor, que entrega un token temporal al proceso principal. El token y el secreto no se muestran en la interfaz. La reproducción completa de Spotify no está integrada.
+- **Spotify** (`⌘3`): busca canciones en el catálogo, escúchalas con tu cuenta Premium y mira cuáles de tus playlists ya tienes (ver [Spotify](#spotify)). La búsqueda se ejecuta desde la conexión del Mac con un token temporal que entrega el servidor.
+- **SoundCloud** (`⌘7`): busca y escucha en streaming a través del servidor (ver [SoundCloud](#soundcloud)).
+
+### Elegir carpeta y lectura
+
+«Elegir carpeta» abre siempre el selector de macOS, aunque haya una subida o descarga de la nube, un pegado o un análisis en curso. Si eliges otra carpeta mientras se lee la anterior, la lectura anterior se cancela y solo se muestra la nueva. Mientras se lee aparece el número de canciones encontradas y la reproducción continúa.
+
+Si la carpeta no se puede abrir, Wave explica el motivo y mantiene la biblioteca anterior:
+
+- **Permiso de macOS**: Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas (o Acceso total al disco) → activar Wave.
+- **Disco desconectado o carpeta inexistente**: conecta el disco o elige otra carpeta.
+- **Carpeta sin audio**: se muestra vacía con los formatos admitidos.
+
+## SoundCloud
+
+Necesita un servidor Wave con `yt-dlp` y `ffmpeg` instalados. Si el servidor exige token, [da de alta el Mac](#acceso-y-sincronización-con-el-servidor) primero.
+
+1. Abre **SoundCloud** (`⌘7`), escribe una canción, un set o un artista y pulsa «Buscar».
+2. Pulsa una canción para escucharla. La primera vez tarda unos segundos en empezar. Pulsar un artista abre su perfil en el navegador.
+3. Pulsa un set para ver sus canciones, y «Escuchar el set» para reproducirlo entero.
+
+Escuchar no añade nada a tu biblioteca. Las canciones que SoundCloud no deja reproducir completas aparecen como «No disponible»; si una falla mientras suena la cola, Wave pasa a la siguiente.
+
+Para quedarte con un set, ábrelo y pulsa **Seguir en el servidor**. El servidor lo baja a una carpeta con su nombre y después añade las canciones nuevas.
+
+Esas playlists se gestionan en **Descargas → Playlists ligadas**. En cada una puedes elegir cada cuánto se revisa (de 15 minutos a una semana), «Pausar», «Reanudar» o «Actualizar ahora». Wave avisa cuando llegan canciones nuevas o cuando una playlist lleva tres intentos fallidos. Si una canción desaparece de SoundCloud, tu archivo se queda y aparece en «Ya no está en la fuente».
+
+## Spotify
+
+Escuchar desde Wave necesita Spotify Premium y un dispositivo de Spotify abierto (la app del Mac o un altavoz), que es el que suena.
+
+**Conectar el Mac** (una sola vez):
+
+1. En developer.spotify.com → tu app → Settings, añade la Redirect URI `http://127.0.0.1:43821/callback`.
+2. En Wave, abre **Spotify** (`⌘3`), pega el **Client ID** y pulsa «Guardar».
+3. Pulsa «Conectar Spotify» y autoriza en el navegador.
+
+Después elige el dispositivo en «Sonar en». «Mis playlists» muestra tus playlists; al pulsar una, suena.
+
+**Ver qué canciones tienes.** «Ver canciones» (en una playlist o en «Canciones guardadas») marca cada canción como «En el servidor», «En este Mac», «Quizá en el servidor» o «Te falta». Las que no tienes llevan un botón «Buscar en Beatport».
+
+Esto exige **conectar la cuenta también en el servidor**, aunque ya la tengas conectada en el Mac:
+
+1. El servidor tiene que estar [configurado para Spotify](../README.md#spotify) y el Mac [dado de alta](#acceso-y-sincronización-con-el-servidor).
+2. Pulsa «Ver canciones». La primera vez Wave te lo pide: pulsa **Conectar el servidor** y autoriza en el navegador.
+3. Cuando la página diga «Spotify conectado», vuelve a Wave y pulsa «Reintentar».
+
+## Descargas
+
+**Descargas** (`⌘5`) tiene cuatro modos: **Buscar en Beatport**, **Pegar enlaces**, **Pasar a Beatport** y **Playlists ligadas** (ver [SoundCloud](#soundcloud)).
+
+**Buscar.** Escribe un artista, canción, sello o chart, elige el tipo (canciones, lanzamientos, charts, artistas o sellos) y pulsa Enter. «Mis playlists» muestra las de tu cuenta. Si pegas un enlace en el buscador, se abre como enlace.
+
+**Vista previa.** Al abrir un resultado, o al pegar enlaces y pulsar «Ver contenido», ves las canciones antes de descargar nada, con BPM, tono, género, duración y muestra de audio (SoundCloud y otras webs solo dan título, autor y duración). Puedes filtrar por texto, BPM y tono. Las que ya existen aparecen como «Ya la tienes» y no vienen marcadas. Si un enlace no se puede previsualizar, usa «Descargar sin ver».
+
+**Cola.** «Descargar» baja solo las marcadas, una a una. Cada canción muestra En cola, Descargando, Hecha, Error (con el motivo) o Cancelada. Un fallo no detiene las demás. «Detener» para la canción en curso y las pendientes; las terminadas se conservan. Con «Analizar al terminar» marcado, los archivos nuevos pasan al Análisis armónico (necesita el motor DJ Harmonic).
+
+**Sesión de Beatport.** Wave no pide tu contraseña: usa `beatportdl-credentials.json` de la carpeta de beatportdl (se cambia en «Herramientas, carpetas y registro»). Cuando el token caduca, Wave lo renueva y guarda el archivo con los mismos campos, así beatportdl sigue funcionando. Si no puede renovarlo, abre beatportdl, inicia sesión otra vez y pulsa «Reintentar».
+
+Los cortes de red, los límites de Beatport y sus errores temporales se reintentan solos. Si aun así falla, el aviso dice el motivo y tiene un botón «Reintentar».
 
 ## Orden, vistas y canciones ocultas
 
@@ -64,6 +123,20 @@ Selecciona «Personalizado», arrastra filas o usa las flechas para reordenar. E
 Pulsa el icono de ocultar o selecciona varias canciones y usa «Ocultar selección». Los archivos permanecen en disco. Para restaurarlos, cambia a Avanzada y usa el icono de mostrar o «Mostrar selección».
 
 El orden y las canciones ocultas se guardan en `.wave-library.json`, dentro de la carpeta raíz de la biblioteca local o de `downloads/` en el servidor. No se renombra ni elimina el audio al ordenar u ocultar.
+
+## Acceso y sincronización con el servidor
+
+**Alta del Mac.** En el servidor ejecuta `python3 auth.py new-code`. En Ajustes → «Acceso a este servidor» escribe el código y pulsa «Dar de alta este Mac». El token se guarda cifrado con `safeStorage` y solo se envía a ese servidor. «Quitar acceso» lo olvida. La app exige `https://`, salvo en localhost y en la red local.
+
+**Carpetas.** En Ajustes, marca las carpetas de primer nivel que quieres mantener al día y pulsa «Guardar carpetas». Sin ninguna marcada, no se sincroniza nada. La sincronización corre al abrir, al volver a la app, tras cada cambio y cada 60 segundos. «Sincronizar ahora» fuerza una pasada. El estado aparece en Ajustes y en la barra lateral.
+
+**Qué se sincroniza.** Subidas (reanudables, sin repetir lo que el servidor ya tiene) y descargas verificadas con SHA-256 de las carpetas marcadas.
+
+**Borrados con vista previa.** «Revisar borrados» muestra cuántos archivos y MB se borrarían en el Mac y en el servidor. Nada se borra hasta pulsar «Confirmar y borrar». En el Mac los archivos van a la papelera del sistema. Si el plan cambió desde la vista previa, se rechaza. Una copia local modificada nunca se borra.
+
+**Papelera del servidor.** Lo borrado en el servidor queda 30 días en `.wave-trash/` y se puede restaurar. Ajustes del servidor: `WAVE_TRASH_DAYS` (ver el [README raíz](../README.md#variables-de-entorno)).
+
+**Migración y reversión.** La migración del servidor (`python3 migrate_library.py --dry-run`) y cómo revertir están en el [README raíz](../README.md#migración-desde-la-versión-anterior). Para dejar de sincronizar en este Mac, desmarca todas las carpetas.
 
 ## Bandeja de copias y edición real de archivos
 

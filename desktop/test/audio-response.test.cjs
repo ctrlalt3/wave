@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {audioResponse} = require('../audio-response.cjs');
 test('audio devuelve rangos parciales para saltar de posición sin reiniciar la canción', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wave-range-'));
+  const root = await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()), 'wave-range-'));
   t.after(() => fs.rm(root, {recursive:true,force:true}));
   const file = path.join(root, 'track.wav'); await fs.writeFile(file, '0123456789');
   const request = range => new Request('https://local/track', {headers: range ? {Range: range} : {}});

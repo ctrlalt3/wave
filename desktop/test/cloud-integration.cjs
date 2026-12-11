@@ -1,6 +1,6 @@
 const {app,net}=require('electron');const fs=require('node:fs/promises');const path=require('node:path');const os=require('node:os');const assert=require('node:assert/strict');const {CloudClient}=require('../cloud-client.cjs');const {ServerLibrary}=require('../server-client.cjs');const {scanLibrary}=require('../library.cjs');
 app.whenReady().then(async()=>{
- const root=await fs.mkdtemp(path.join(os.tmpdir(),'wave-electron-cloud-'));
+ const root=await fs.mkdtemp(path.join(require('node:fs').realpathSync(os.tmpdir()),'wave-electron-cloud-'));
  try {
   const music=path.join(root,'Music');await fs.mkdir(music);await fs.writeFile(path.join(music,'song.wav'),'first revision');
   const server=new ServerLibrary('http://127.0.0.1:5099/',(...args)=>net.fetch(...args));
