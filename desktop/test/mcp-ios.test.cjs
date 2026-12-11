@@ -123,6 +123,12 @@ test('ios_state por stdio sin wave_start: el error nombra iproxy y WaveAgent', a
   assert.doesNotMatch(result.text,/wave_start/);
 });
 
+test('tools/list por stdio incluye ios_state e ios_act', async () => {
+  const names = await withClient(1,async client => (await client.listTools()).tools.map(tool => tool.name));
+  assert.ok(names.includes('ios_state'));
+  assert.ok(names.includes('ios_act'));
+});
+
 test('play espera hasta 15 s; el resto de ops, 5 s', {timeout:20000}, async () => {
   const server = await fake(socket => setTimeout(() => socket.write('{"ok":true}\n'),6000));
   const started = Date.now();
