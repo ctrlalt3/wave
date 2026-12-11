@@ -57,6 +57,14 @@ function request(cmd, args = {}, ms = RESPONSE_MS) {
   });
 }
 
+// server cambia a qué backend apunta la app del iPhone: solo http(s) hacia localhost.
+function checkServerUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { u = null; }
+  if (!u || !['http:','https:'].includes(u.protocol) || !['localhost','127.0.0.1'].includes(u.hostname))
+    throw new Error('solo URLs locales: server exige http(s) hacia localhost o 127.0.0.1.');
+}
+
 const text = value => ({content:[{type:'text',text:JSON.stringify(value)}]});
 
 function register(mcp) {
@@ -76,6 +84,7 @@ function register(mcp) {
       url:z.string().optional().describe('server: URL'),
     },
   },async({op,at,value,id,url}) => {
+    if (op === 'server') checkServerUrl(url);
     const args = Object.fromEntries(Object.entries({at,value,id,url}).filter(([,v]) => v !== undefined));
     return text(await request('act',{op,...args},op === 'play' ? PLAY_MS : RESPONSE_MS));
   });

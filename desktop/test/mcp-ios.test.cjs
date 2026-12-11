@@ -67,3 +67,11 @@ test('servidor mudo: error en ≤5 s', async () => {
   server.close();
   assert.ok(Date.now() - started < 6000);
 });
+
+test('ios_act server: rechaza URLs no locales sin abrir el socket', async () => {
+  process.env.WAVE_IOS_PORT = '1';
+  const tools = {};
+  require('../mcp/ios.cjs').register({registerTool: (name, _, fn) => { tools[name] = fn; }});
+  for (const url of ['http://evil.example/', 'ftp://localhost/', 'nope', undefined])
+    await assert.rejects(tools.ios_act({op: 'server', url}), /solo URLs locales/);
+});
