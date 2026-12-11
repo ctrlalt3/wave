@@ -1,6 +1,6 @@
 // Recoge del relay de Wave los errores del iPhone y los reenvía a Astral por el reporter local.
 // Ciclo: GET (peek) → POST /v1/errors → ack de los ids con 2xx, 400 o 413. Solo arranca con
-// ASTRAL_TOKEN, RELAY_TOKEN y WAVE_RELAY_URL; ante 404 o errores espera más, hasta 30 min, sin logs.
+// ASTRAL_TOKEN, RELAY_READ_TOKEN y WAVE_RELAY_URL; ante 404 o errores espera más, hasta 30 min, sin logs.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 

@@ -347,8 +347,8 @@ def register_cloud_api(app, base, stats_lock):
 
     relay_file = cloud / 'relay.json'
 
-    def relay_denied(publish=False):
-        name = 'RELAY_PUBLISH_TOKEN' if publish else 'RELAY_TOKEN'
+    def relay_denied(publish=False, read=False):
+        name = 'RELAY_PUBLISH_TOKEN' if publish else 'RELAY_READ_TOKEN' if read else 'RELAY_TOKEN'
         token = os.environ.get(name, '').strip()
         env = base / '.env'
         if not token and env.exists():
@@ -393,14 +393,14 @@ def register_cloud_api(app, base, stats_lock):
 
     @api.get('/api/relay/errors')
     def relay_peek():
-        if denied := relay_denied():
+        if denied := relay_denied(read=True):
             return denied
         with lock:
             return jsonify(items=relay_items(time.time())), 200, {'Cache-Control': 'no-store'}
 
     @api.post('/api/relay/errors/ack')
     def relay_ack():
-        if denied := relay_denied():
+        if denied := relay_denied(read=True):
             return denied
         ids = (request.get_json(silent=True) or {}).get('ids')
         if not isinstance(ids, list):

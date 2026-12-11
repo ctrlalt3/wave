@@ -42,7 +42,7 @@ async function setup(t, {relayStatus = 200, ackStatus = 200, astral = () => 201,
   return {state, relay, target, poller, add, forwarded: () => poller.forwarded()};
 }
 
-test('sin RELAY_TOKEN, URL o token de Astral no arranca', async t => {
+test('sin RELAY_READ_TOKEN, URL o token de Astral no arranca', async t => {
   for (const options of [{relayToken: ''}, {astralToken: ''}]) {
     const {poller, relay} = await setup(t, options);
     assert.equal(poller.start(), false);
