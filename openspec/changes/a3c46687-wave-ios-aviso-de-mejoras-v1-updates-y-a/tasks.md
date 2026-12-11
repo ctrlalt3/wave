@@ -29,3 +29,4 @@
 
 ## 5. Revisión
 - [x] Revisar los cambios
+- [x] r1 Revisión: t1, t3, t4, t5 y t7 siguen sin código en el diff; falta el merge local de astral/87035854 (la rama existe; astral-relay.cjs y AstralRelaySender.swift aún no están en esta rama) y todo lo que depende de él
