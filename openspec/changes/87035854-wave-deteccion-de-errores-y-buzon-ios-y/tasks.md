@@ -31,4 +31,4 @@
 - [ ] t8 Verificación final, grep de secretos y prueba de punta a punta en local (dep: t1, t2, t3, t4, t5, t6, t7) · verify: Todo verde, el grep sin hallazgos y el ciclo completo comprobado en local. El resultado se deja en handoff.md.
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
