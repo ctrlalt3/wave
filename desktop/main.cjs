@@ -442,7 +442,7 @@ async function createWindow() {
   win.on('closed',()=>{win=null;});await win.loadFile(path.join(__dirname,'ui/index.html'));
 }
 app.whenReady().then(async()=>{
-  if (process.platform === 'darwin' && !(await unlock({systemPreferences, safeStorage, ask:async()=>(await dialog.showMessageBox({type:'info',message:'Wave está bloqueado',buttons:['Desbloquear','Salir'],defaultId:0,cancelId:1})).response === 0}))) return app.quit();
+  if (process.platform === 'darwin' && app.isPackaged && !(await unlock({systemPreferences, safeStorage, ask:async()=>(await dialog.showMessageBox({type:'info',message:'Wave está bloqueado',buttons:['Desbloquear','Salir'],defaultId:0,cancelId:1})).response === 0}))) return app.quit();
   try { config = JSON.parse(await fs.readFile(configPath(),'utf8')); } catch { config = {}; }
   configLoaded = true;
   try { config.server = serverURL(config.server || DEFAULT_SERVER); } catch { config.server = DEFAULT_SERVER; }
