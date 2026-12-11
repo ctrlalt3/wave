@@ -393,14 +393,14 @@ def register_cloud_api(app, base, stats_lock):
 
     @api.get('/api/relay/errors')
     def relay_peek():
-        if denied := relay_denied():
+        if denied := relay_denied(publish=True):
             return denied
         with lock:
             return jsonify(items=relay_items(time.time())), 200, {'Cache-Control': 'no-store'}
 
     @api.post('/api/relay/errors/ack')
     def relay_ack():
-        if denied := relay_denied():
+        if denied := relay_denied(publish=True):
             return denied
         ids = (request.get_json(silent=True) or {}).get('ids')
         if not isinstance(ids, list):
