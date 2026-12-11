@@ -28,4 +28,4 @@
 - [ ] t5 Verificación final y handoff (BLOQUEADA) (dep: t1, t2, t3, t4) · openspec/changes/81013503-acceso-al-agentserver-de-ios-por-red-loc/handoff.md + openspec/changes/81013503-acceso-al-agentserver-de-ios-por-red-loc/tasks.md · verify: test-project.py en verde, los dos xcodebuild compilan y la checklist de design.md se cumple en el dispositivo
 
 ## 5. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
