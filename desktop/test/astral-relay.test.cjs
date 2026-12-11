@@ -36,7 +36,7 @@ async function setup(t, {relayStatus = 200, ackStatus = 200, astral = () => 201,
   });
   const target = await serve(t, call => [astral(call.body)]);
   const reporter = new AstralReporter({dir, base: target.url, token: () => astralToken});
-  const poller = new AstralRelay({dir, reporter, base: relay.url, relayToken, bearer: () => 'device-tok', gap: 0});
+  const poller = new AstralRelay({dir, reporter, base: relay.url, relayToken, publishToken: relayToken, bearer: () => 'device-tok', gap: 0});
   t.after(() => poller.stop());
   const add = (...titles) => state.items.push(...titles.map(title => ({id: `id-${title}`, received: 0, payload: {title, message: title}})));
   return {state, relay, target, poller, add, forwarded: () => poller.forwarded()};

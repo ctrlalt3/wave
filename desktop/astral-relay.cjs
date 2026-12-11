@@ -1,6 +1,6 @@
 // Recoge del relay de Wave los errores del iPhone y los reenvía a Astral por el reporter local.
 // Ciclo: GET (peek) → POST /v1/errors → ack de los ids con 2xx, 400 o 413. Solo arranca con
-// ASTRAL_TOKEN, RELAY_TOKEN y WAVE_RELAY_URL; ante 404 o errores espera más, hasta 30 min, sin logs.
+// ASTRAL_TOKEN, RELAY_PUBLISH_TOKEN y WAVE_RELAY_URL; ante 404 o errores espera más, hasta 30 min, sin logs.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -13,7 +13,7 @@ class AstralRelay {
     this.file = path.join(dir, 'astral-relay-forwarded.json');
     this.timer = null; this.failures = 0; this.stopped = false;
   }
-  get enabled() { return Boolean(this.reporter?.enabled && this.relayToken && this.base); }
+  get enabled() { return Boolean(this.reporter?.enabled && this.publishToken && this.base); }
   start() {
     if (!this.enabled) return false;
     this.stopped = false; this.poll();
@@ -21,7 +21,7 @@ class AstralRelay {
   }
   async poll() {
     let ok = false;
-    try { ok = await this.cycle(); } catch {}
+    if (this.publishToken) { try { ok = await this.cycle(); } catch {} }
     if (this.publishToken) { try { ok = (await this.updatesCycle()) && ok; } catch { ok = false; } }
     this.failures = ok ? 0 : this.failures + 1;
     if (this.stopped) return;
@@ -51,7 +51,7 @@ class AstralRelay {
   }
   // Devuelve false si algo falló (relay caído, 401/429 de Astral o ack perdido) para aplicar backoff.
   async cycle() {
-    const response = await this.relay('api/relay/errors');
+    const response = await this.relay('api/relay/errors', {}, this.publishToken);
     if (!response.ok) return false;
     const {items = []} = await response.json();
     // Los ids ya reenviados cuyo ack se perdió no se vuelven a enviar a Astral.
@@ -68,7 +68,7 @@ class AstralRelay {
     }
     await this.save(ids);
     if (!acks.length) return complete;
-    const ack = await this.relay('api/relay/errors/ack', {method: 'POST', body: JSON.stringify({ids: acks})});
+    const ack = await this.relay('api/relay/errors/ack', {method: 'POST', body: JSON.stringify({ids: acks})}, this.publishToken);
     if (!ack.ok) return false;
     for (const id of acks) delete ids[id];
     await this.save(ids);
