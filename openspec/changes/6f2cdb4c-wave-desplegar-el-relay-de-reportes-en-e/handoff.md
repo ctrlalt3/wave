@@ -25,3 +25,6 @@ Runbook deploy/relay/README.md creado y RELAY_TOKEN añadido a la tabla de varia
 - NO ejecutado: bash -n deploy/relay/deploy.sh y openspec validate (Bash pidió aprobación y se denegó). t6 sin marcar [x] hasta ejecutarlos.
 - 87035854 no está en el worktree (cloud_api.py sin endpoints de relay): prueba con app.py y check_relay.py --skip-rate no hecha.
 - Pendiente: los dos comandos, marcar t6, y tras fusionar 87035854 la prueba local. El despliegue lo hace Claude desde fuera.
+
+## t6 — Verificación final
+Verificación parcial: unittest OK y grep de secretos sin hallazgos; bash -n y openspec validate no ejecutados (permiso denegado); t6 sin marcar.
