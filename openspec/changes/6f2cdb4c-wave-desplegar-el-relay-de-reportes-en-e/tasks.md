@@ -23,4 +23,4 @@
 - [ ] t6 Verificación final (dep: t1, t2, t3, t4, t5) · verify: python3 -m unittest tests.test_check_relay -v y bash -n deploy/relay/deploy.sh en verde; openspec validate pasa; grep de secretos vacío; resultado anotado en handoff.md
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios

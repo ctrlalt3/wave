@@ -28,3 +28,6 @@ Runbook deploy/relay/README.md creado y RELAY_TOKEN añadido a la tabla de varia
 
 ## t6 — Verificación final
 Verificación parcial: unittest OK y grep de secretos sin hallazgos; bash -n y openspec validate no ejecutados (permiso denegado); t6 sin marcar.
+
+## Revisión — Revisor Backend (2026-12-11)
+Aprueba. Aprobado. Revisé el diff y ejecuté las comprobaciones de solo lectura: `bash -n deploy/relay/deploy.sh` da OK, `python3 -m unittest tests.test_check_relay` pasa 4 tests, `openspec validate` da válido y el grep de secretos sale vacío. El token vive en /etc/wave/relay.env (0600) y se lee por stdin, nunca está en el repo. deploy.sh hace copia previa, tiene --dry-run y rollback no destructivo. nginx pone el límite de 256k, la frecuencia (429) y el proxy; check_relay.py comprueba 401, 413, 429 y peek→ack→vacío. No he podido marcar [x] la sección Revisión de tasks.md, porque el modo plan impide editar. El contrato del relay (201/{id}, peek, ack) es una suposición hasta fusionar 87035854. Esa dependencia ya está decidida y documentada, así que no la rechazo. deploy/relay/nginx/relay-zone.conf:2: No bloquea. La zona de 30r/m con burst 20 está por IP y cuenta también los GET (peek) y los ack del desktop. Al comprobar tras el despliegue,…
