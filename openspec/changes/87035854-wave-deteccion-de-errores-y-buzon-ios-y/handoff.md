@@ -1,0 +1,4 @@
+# Handoff — 87035854-wave-deteccion-de-errores-y-buzon-ios-y
+
+## Análisis — Orquestador Desktop (2026-12-11)
+Plan para el reporter de Astral en Wave, en un worktree de Wave creado desde main. Tiene tres partes: 1) Relay en cloud_api.py según D7–D9: rutas POST, GET (peek) y ack, todas con la cabecera X-Relay-Token. Si RELAY_TOKEN no está definido, devuelven 404. Límites: 413 por ítem de más de 256 KB, 429 al pasar de 200 ítems u 8 MB, y TTL de 7 días. Se guarda en .wave-cloud con atomic() y el lock que ya existen. 2) En desktop, astral-reporter.cjs: captura los errores del proceso main y del renderer, los encola en userData y los envía a 127.0.0.1:47821 con ASTRAL_TOKEN tomado del entorno o de la config local. También consulta /v1/updates, hace ack y muestra el aviso en la UI. Aparte va astral-relay.cjs, que hace el sondeo según D9 y D10. 3) En iOS, AstralReporter con cola en disco. Envío directo y aviso de mejoras solo en #if…
