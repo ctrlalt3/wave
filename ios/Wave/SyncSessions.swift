@@ -199,7 +199,12 @@ extension SyncCoordinator {
         if alreadyThere { return }
         let destination = sessionURL(path)
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.moveItem(at: staged.url, to: destination)
+        // Mismo contenido ya en el iPhone (otra carpeta): la carpeta nueva lo enlaza, no guarda otro archivo.
+        let twin = [session.files, session.deleted].joined().lazy.filter { $0.value.sha == staged.sha }
+            .map { self.sessionURL($0.key) }.first { FileManager.default.fileExists(atPath: $0.path) }
+        if let twin, (try? FileManager.default.linkItem(at: twin, to: destination)) != nil {} else {
+            try FileManager.default.moveItem(at: staged.url, to: destination)
+        }
         let seconds = (try? await AVURLAsset(url: destination).load(.duration).seconds) ?? 0
         session.files[path] = SessionFile(sha: staged.sha, size: staged.size, duration: seconds.isFinite ? max(0, seconds) : 0)
         session.uploads.insert(path)
