@@ -2,7 +2,7 @@
 // Servidor MCP 'wave' por stdio. Todo pasa por el puente (agent-bridge.cjs): actúa sobre la ventana
 // del agente, nunca sobre la de la persona. Inventario: vistas = fuentes de la barra (servidor, local,
 // spotify, ajustes); menús Biblioteca/Ajustes/Atrás/Adelante = wave_navigate; Copiar, Pegar,
-// Seleccionar todo y Actualizar quedan fuera (portapapeles y escaneo bloqueados para el agente).
+// Seleccionar todo quedan fuera (portapapeles bloqueado); Actualizar es wave_refresh, con confirmación.
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -127,6 +127,9 @@ const CHANNELS = {
   'spotify-status': 'Estado de Spotify en el servidor.',
   'spotify-search': 'Búsqueda en Spotify. args: [consulta, offset, mercado].',
   'move': 'Mueve canciones dentro de la biblioteca (rechazado si hay un escaneo en curso).',
+  'set-folder': 'Cambia la carpeta de música de la biblioteca local. Pide confirmación a la persona en su ventana. args: [ruta absoluta].',
+  'set-server': 'Cambia el servidor de Wave. Pide confirmación a la persona en su ventana. args: [url].',
+  'refresh': 'Vuelve a escanear la carpeta abierta. Pide confirmación a la persona en su ventana.',
   'like': 'Marca o quita un favorito. args: [track, liked:boolean].',
   'played': 'Registra una reproducción. args: [id].',
   'relocate': 'Reubica una canción en la nube. args: [track, carpeta].',
