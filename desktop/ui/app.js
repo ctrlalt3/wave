@@ -425,5 +425,17 @@ function toggleLayout(key){try{localStorage.setItem(key,layoutOn(key)?'0':'1');}
 $('toggle-header').addEventListener('click',()=>toggleLayout('wave_compact_header'));
 $('toggle-sidebar').addEventListener('click',()=>toggleLayout('wave_sidebar_collapsed'));
 $('folders-toggle').addEventListener('click',()=>toggleLayout('wave_folders_collapsed'));
+const reportRendererError=(message,stack)=>window.wave.reportError({message:String(message||'Error'),stack:String(stack||'')}).catch(()=>{});
+window.addEventListener('error',event=>reportRendererError(event.message,event.error?.stack));
+window.addEventListener('unhandledrejection',event=>reportRendererError(event.reason?.message||event.reason,event.reason?.stack));
+// Mejoras que llegan de Astral: un aviso por mejora; al cerrarlo se da por vista.
+window.wave.getUpdates().then(updates=>{
+  for(const update of Array.isArray(updates)?updates.slice(0,3):[]){
+    if(!update?.id)continue;
+    const key=`astral-${update.id}`;
+    toast(String(update.title||update.message||'Wave tiene una mejora nueva'),'success',key);
+    toasts.get(key)?.querySelector('.icon-button')?.addEventListener('click',()=>window.wave.ackUpdate(update.id).catch(()=>{}));
+  }
+}).catch(()=>{});
 document.addEventListener('keydown',event=>{if(event.metaKey&&event.ctrlKey&&event.key.toLowerCase()==='s'){event.preventDefault();toggleLayout('wave_sidebar_collapsed');}if(event.metaKey&&event.altKey&&(event.key.toLowerCase()==='h'||event.code==='KeyH')){event.preventDefault();toggleLayout('wave_compact_header');}});
 applyLayout();

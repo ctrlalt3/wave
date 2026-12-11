@@ -1,0 +1,5 @@
+// Copia a Local.xcconfig (ignorado por git). Solo se aplica en Debug; en Release ambos quedan vacíos.
+// RELAY_TOKEN es el del relay del servidor de Wave, nunca el token de Astral.
+// En xcconfig "//" abre un comentario: escribe la URL como https:/$()/host.
+RELAY_TOKEN =
+WAVE_RELAY_URL =
