@@ -1,0 +1,18 @@
+# Tareas — 63983f08-poner-el-modo-oscuro-negro-en-las-pantal
+
+## 1. Análisis
+- [x] Analizar el ticket y dejar el plan
+
+## 2. Búsqueda
+- [ ] WaveTheme.background
+- [ ] waveColor(0x131312
+- [ ] listRowBackground(WaveTheme.surface)
+- [ ] systemGroupedBackground
+
+## 3. Código
+- [ ] t1 Fondo oscuro negro puro en WaveTheme y DESIGN.md · ios/Wave/WaveTheme.swift + DESIGN.md · verify: cd ios && xcodegen generate && xcodebuild -project Wave.xcodeproj -scheme Wave -destination 'generic/platform=iOS Simulator' build compila; grep confirma 0x000000 en WaveTheme.swift y #000000 en DESIGN.md.
+- [ ] t2 Revisar pantallas con fondo propio que no usan el token · ios/Wave/LocalStorageView.swift + ios/Wave/WaveDockView.swift + ios/Wave/PlayerViews.swift · verify: Build del esquema Wave sin errores; en simulador en modo Oscuro, Biblioteca, Descubrir, Sesión, Ajustes y la hoja de mover/copiar tienen fondo #000000 (captura).
+- [ ] t3 Verificación final y tests (dep: t1, t2) · openspec/changes/63983f08-poner-el-modo-oscuro-negro-en-las-pantal/tasks.md + openspec/changes/63983f08-poner-el-modo-oscuro-negro-en-las-pantal/handoff.md · verify: xcodebuild test -project ios/Wave.xcodeproj -scheme Wave -destination 'platform=iOS Simulator,name=iPhone 16' pasa; capturas en oscuro con fondo negro.
+
+## 4. Revisión
+- [ ] Revisar los cambios
