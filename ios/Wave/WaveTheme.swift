@@ -39,7 +39,8 @@ enum WaveAccent: String, CaseIterable {
 
 enum WaveTheme {
     // Hormigón en claro, hierro en oscuro. Neutros sin tinte azul.
-    static let background = waveColor(0xE9E9E5, 0x131312)
+    // Negro puro en oscuro: en pantallas OLED los píxeles apagados ahorran batería.
+    static let background = waveColor(0xE9E9E5, 0x000000)
     static let panel = waveColor(0xF7F7F4, 0x20201E)
     static let sidebar = background
     static let surface = background

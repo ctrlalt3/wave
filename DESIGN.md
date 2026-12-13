@@ -3,7 +3,7 @@ name: Wave para iOS
 description: Hierro y señal. Neutros de hormigón, un naranja para actuar y titulares condensados.
 colors:
   background: "#E9E9E5"
-  background-dark: "#131312"
+  background-dark: "#000000"
   panel: "#F7F7F4"
   panel-dark: "#20201E"
   ink: "#161614"
