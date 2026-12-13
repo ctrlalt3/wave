@@ -15,4 +15,4 @@
 - [ ] t3 Verificación final y tests (dep: t1, t2) · openspec/changes/63983f08-poner-el-modo-oscuro-negro-en-las-pantal/tasks.md + openspec/changes/63983f08-poner-el-modo-oscuro-negro-en-las-pantal/handoff.md · verify: xcodebuild test -project ios/Wave.xcodeproj -scheme Wave -destination 'platform=iOS Simulator,name=iPhone 16' pasa; capturas en oscuro con fondo negro.
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
