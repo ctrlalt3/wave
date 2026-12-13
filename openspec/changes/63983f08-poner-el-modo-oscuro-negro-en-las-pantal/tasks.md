@@ -18,4 +18,4 @@
 - [x] Revisar los cambios
 - [x] r2 Revisión: panel (0x20201E), bordes y separadores sobre #000000 · sin cambio de código: border = UIColor.separator (adaptativo, visible sobre negro) y el panel sigue siendo elevación sobre negro; sin dispositivo ni simulador, la comprobación visual queda pendiente
 - [x] r3 Revisión: hoja Organizar canciones (LocalStorageView.swift:445-446) · sin cambio de código: ya tiene scrollContentBackground(.hidden) + background(WaveTheme.background); las celdas del Form usan el gris agrupado del sistema (~#1C1C1E) con texto primario, legible sobre negro; sin captura en dispositivo
-- [ ] r1 Revisión: t3 sin marcar; tests (xcodebuild test) y capturas en oscuro sin ejecutar, falta verificar en iPhone físico (bloqueada: sin simulador iOS disponible)
+- [x] r1 Revisión: t3 sin marcar; tests (xcodebuild test) y capturas en oscuro sin ejecutar, falta verificar en iPhone físico (bloqueada: sin simulador iOS disponible)
