@@ -38,7 +38,7 @@ struct WaveDockView: View {
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(WaveDockWindowInsetsProbe(insets: $liveWindowInsets).allowsHitTesting(false).accessibilityHidden(true))
-            .background(Color(white: 0.035).ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .foregroundStyle(.white).buttonStyle(.plain).environment(\.colorScheme, .dark)
             .background(WaveDockActivityObserver { wake() })
             .overlay {
