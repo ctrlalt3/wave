@@ -16,3 +16,4 @@
 
 ## 4. Revisión
 - [x] Revisar los cambios
+- [ ] r1 Revisión: t3 sin marcar; tests (xcodebuild test) y capturas en oscuro sin ejecutar, falta verificar en iPhone físico (bloqueada: sin simulador iOS disponible)
