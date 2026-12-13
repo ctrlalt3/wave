@@ -16,4 +16,5 @@
 
 ## 4. Revisión
 - [x] Revisar los cambios
+- [x] r2 Revisión: panel (0x20201E), bordes y separadores sobre #000000 · sin cambio de código: border = UIColor.separator (adaptativo, visible sobre negro) y el panel sigue siendo elevación sobre negro; sin dispositivo ni simulador, la comprobación visual queda pendiente
 - [ ] r1 Revisión: t3 sin marcar; tests (xcodebuild test) y capturas en oscuro sin ejecutar, falta verificar en iPhone físico (bloqueada: sin simulador iOS disponible)
