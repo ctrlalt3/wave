@@ -24,3 +24,4 @@
 - [x] r7 Ocultar .tabBar con expanded && section == item: revisado en código (se oculta y reaparece con la misma condición, animación atada al mismo valor); falta confirmar en iPhone
 - [x] r8 Cabecera del reproductor: padding superior con safeAreaInsets.top en el overlay de portraitPlayer (ignoresSafeArea ampliaba el marco); compila para iPhone 17 Pro, sin capturas
 - [x] r10 Cabecera «Cola de reproducción» con fondo Color.black propio (header de Section) · ios/Wave/PlayerViews.swift; compila para iPhone 17 Pro, sin captura
+- [x] r12 Sidebar oculta (ancho 0, opacidad 0, accesibilidad off) con el reproductor grande abierto en horizontal; vuelve al cerrar · ios/Wave/WaveApp.swift; compila, sin capturas
