@@ -20,4 +20,5 @@
 - [x] r2 Fila activa de la cola con Color.white.opacity(0.16): WaveTheme.selected (acento 12 %) no contrasta sobre negro puro
 - [x] r4 Cabecera: overlay solo en vertical; en horizontal safeAreaInset(.top) reserva espacio · ios/Wave/PlayerViews.swift
 - [x] r5 ignoresSafeArea(edges: .top) en la List y detector atTop: revisado en código (coordinateSpace queda dentro, minY=0 en reposo y negativo al desplazar); falta confirmar en iPhone · ios/Wave/PlayerViews.swift
+- [x] r6 Contraste fila activa (white 0.16 sobre negro, PlayerViews.swift:104 y 202): revisado en código, texto blanco sobre ~#292929 legible y coherente con el negro puro; sin cambios; falta confirmar en iPhone
 - [x] r7 Ocultar .tabBar con expanded && section == item: revisado en código (se oculta y reaparece con la misma condición, animación atada al mismo valor); falta confirmar en iPhone
