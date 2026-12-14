@@ -64,7 +64,7 @@ struct ExpandedPlayer: View {
                     landscapePlayer(song, size: geometry.size)
                 } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom) }
             }.navigationTitle("").toolbar(.hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
+                .overlay(alignment: .top) {
                     HStack {
                         Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
                         Spacer()
@@ -106,7 +106,7 @@ struct ExpandedPlayer: View {
                 }
             }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
             .scrollContentBackground(.hidden).background(Color.black)
-            .coordinateSpace(name: "player")
+            .coordinateSpace(name: "player").ignoresSafeArea(edges: .top)
     }
     /// Carátula a sangre con los controles dentro. Solo la imagen se mueve al deslizar.
     private func artworkCard(_ song: PlaybackSong, width: CGFloat, height: CGFloat, bottomInset: CGFloat) -> some View {
