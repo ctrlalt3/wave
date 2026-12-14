@@ -1,0 +1,16 @@
+import XCTest
+final class Shot: XCTestCase {
+    let out = "/private/tmp/claude-501/-Users-tulopetas-Downloads/5e461b64-3b9a-4c20-9e50-146319015fb3/scratchpad/m/"
+    func shot(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out + n + ".png")) }
+    func dump(_ app: XCUIApplication, _ n: String) { try? app.debugDescription.write(toFile: out + n + ".txt", atomically: true, encoding: .utf8) }
+    func testOpen() {
+        let app = XCUIApplication(bundleIdentifier: "app.wave.music.ios")
+        app.launch(); sleep(2)
+        app.staticTexts["Pruebas"].firstMatch.tap(); sleep(2)
+        app.buttons["Luz de Verano, Artista Claro, 4:00"].tap(); sleep(3)
+        app.buttons["Abrir reproductor: Luz de Verano"].tap(); sleep(2)
+        app.buttons["Volver"].firstMatch.tap(); sleep(2)
+        shot("p4-cerrado")
+        try? "done".write(toFile: out + "done2", atomically: true, encoding: .utf8)
+    }
+}
