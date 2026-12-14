@@ -442,6 +442,8 @@ private struct LocalSongTransferSheet: View {
                 Button(busy ? "Aplicando…" : "Aplicar a \(songIDs.count) canciones") { Task { await transfer() } }
                     .disabled(busy || destination.isEmpty || songIDs.isEmpty)
             }
+            .scrollContentBackground(.hidden)
+            .background(WaveTheme.background)
             .navigationTitle("Organizar canciones")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
         }
