@@ -207,8 +207,10 @@ struct WaveHome: View {
     }
     private func sidebar(_ layout: WaveAdaptiveLayout) -> some View {
         WaveSidebar(section: $section, expanded: $expanded, layout: layout, openSettings: { showsSettings = true }, openDock: { manualDock = true }, openSuggestion: { suggestionSection = section })
-            .frame(width: layout.sidebarWidth).clipped()
-            .accessibilityHidden(!layout.usesSidebar)
+            .frame(width: expanded ? 0 : layout.sidebarWidth).clipped()
+            .opacity(expanded ? 0 : 1)
+            .accessibilityHidden(!layout.usesSidebar || expanded)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: expanded)
     }
     private func handleWidgetURL(_ url: URL) {
         guard let destination = WaveWidgetDestination(url: url) else { return }
