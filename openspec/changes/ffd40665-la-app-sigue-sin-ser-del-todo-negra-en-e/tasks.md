@@ -17,3 +17,4 @@
 ## 4. Revisión
 - [x] Revisar los cambios
 - [x] r1 Cabecera del reproductor como overlay(alignment: .top) sobre la carátula
+- [x] r2 Fila activa de la cola con Color.white.opacity(0.16): WaveTheme.selected (acento 12 %) no contrasta sobre negro puro

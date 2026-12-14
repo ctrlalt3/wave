@@ -100,7 +100,7 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : Color.black)
+                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? Color.white.opacity(0.16) : Color.black)
                         }
                     }
                 }
@@ -198,7 +198,7 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued, compact: true)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .background(player.current?.id == queued.id ? WaveTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 12))
+                                .background(player.current?.id == queued.id ? Color.white.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
                 }.padding(.vertical, 12)
