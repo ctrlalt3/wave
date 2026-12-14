@@ -1,24 +1,24 @@
 # Graph Report - ffd40665  (2026-12-14)
 
 ## Corpus Check
-- 456 files · ~416,364 words
+- 456 files · ~416,514 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 27 file(s) not represented in the graph (top: (none) 7, .conf 4, .plist 3)
 
 ## Summary
-- 7129 nodes · 14451 edges · 361 communities (294 shown, 67 thin omitted)
+- 7130 nodes · 14452 edges · 364 communities (290 shown, 74 thin omitted)
 - Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 1595 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a8e5606e`
+- Built from commit: `1a1c6ef2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - app.js
 - WavePlayer
-- hashlib
+- test_spotify_account.py
 - Compat
 - app-staging.py
 - String
@@ -42,7 +42,7 @@
 - register_cloud_api
 - String
 - ADDED Requirements
-- harness.cjs
+- WaveHome
 - playlist-convert.cjs
 - ADDED Requirements
 - ADDED Requirements
@@ -99,7 +99,7 @@
 - ADDED Requirements
 - player.js
 - PlaybackHistoryEntry
-- sync-engine.test.cjs
+- sync-status.test.cjs
 - session.js
 - Coordinator
 - Design System: Wave para iOS
@@ -132,7 +132,7 @@
 - DLMock
 - .upload
 - Wave
-- backend.cjs
+- agent-session.cjs
 - Tasks
 - keepalive.sh
 - agent-session.cjs
@@ -149,13 +149,13 @@
 - ADDED Requirements
 - WaveDockLibraryView
 - SUPERSEDED.md
-- AstralReporter
+- RelayTests
 - Requirements
 - renderLibrary
 - WaveWidgetBrowserService
 - Wave
 - build
-- playlist-convert.cjs
+- beatport.test.cjs
 - library.cjs
 - SyncCoordinator
 - reconcile
@@ -165,21 +165,21 @@
 - Requirements
 - library_files.py
 - .address
-- auth.test.cjs
+- DeviceToken
 - _song
 - MigrationTests
-- WaveWidgetBrowserPage
+- .snapshot
 - DownloadsTests
 - .playerPane
 - SpotifyConnect
-- AstralRelay
-- SpotifySourceTests
+- EQProfile
+- Sources
 - Handoff — 725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr
 - trusted
 - Proposal
 - ADDED Requirements
 - String
-- mcp.test.cjs
+- ref_node_path
 - Design
 - Instalación — Backend / Web
 - Handoff
@@ -194,10 +194,10 @@
 - ADDED Requirements
 - sha
 - ADDED Requirements
-- Decisions
+- UIKit
 - .call
-- register_desktop_api
-- server.cjs
+- Estado actual de sync de biblioteca Wave (iOS / Mac / servidor)
+- SyncEngineTests
 - sonido-personalizado/proposal.md
 - ADDED Requirements
 - Handoff — b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente
@@ -223,18 +223,18 @@
 - linked.js
 - Tasks
 - harmonic-export Specification
-- SharedRLock
+- commit
 - String
 - Requirements
 - .makeTone
-- ref_node_assert
+- ui-polling.test.cjs
 - LikeEndpointTests
 - Configura mi Claude
 - PathTests
 - read_spotify
 - ref_node_os
 - PlaylistCompat
-- .fallback
+- SyncScheduler
 - localState
 - LikeSavingProtocol
 - Incidente de seguridad en el servidor (9 de diciembre de 2026)
@@ -244,7 +244,7 @@
 - EnrollTests
 - Tasks
 - Proposal
-- parse_link
+- EQAudition
 - Tasks
 - .action
 - Handoff
@@ -264,14 +264,13 @@
 - Handoff: la búsqueda de Beatport no debe fallar
 - Handoff — a3c46687-wave-ios-aviso-de-mejoras-v1-updates-y-a
 - Requirement: Relay endpoint
-- dataChanged
+- Fase 4: iOS (2026-12-09)
 - Proposal
 - AstralReporter
 - Requirement: Audio Fidelity label
 - Equatable
 - WaveAccent
 - audio-response.test.cjs
-- Sources
 - astral-relay.test.cjs
 - RelayTests
 - SyncDownloadsTests
@@ -285,36 +284,39 @@
 - Design
 - Handoff — 56619296-mostrar-el-token-lan-del-agentserver-en
 - Tasks
-- SourceApiTests
+- CloudTests
 - Matcher
 - Proposal
 - ADDED Requirements
-- disallowedTools
+- mac
 - WaveAPI
 - MatchTests
 - on
-- relay-poller.test.cjs
+- .testConcurrentViewsShareOneAnalysisAndLaterReuseMemory
 - .application
 - _worker
-- Tareas — 858ca1b5-mcp-completo-de-wave-con-sesion-de-agent
-- streaming-playlist-sync/handoff.md
+- .section
+- WaveFixtureProtocol
 - Diseño — Reporter de errores hacia Astral y buzón de mejoras
 - String
-- Scheduler
+- WidgetBrowserFixture
 - Handoff
-- ExpandedPlayer
+- Tasks
 - fake_scdl
 - interact.cjs
 - ADDED Requirements
 - String
 - 3. UI — pestaña SoundDrop (`index.html:2291`)
 - Handoff — 6ea75335-reconciliar-el-trabajo-sin-commitear-del
-- enrolled_headers
+- FakeBeatportdl
 - Requirement: Control de la app iOS
 - sync-transfer.cjs
 - Diseño — Acceso LAN al AgentServer (Bonjour + token)
 - Handoff — 88aaf626-wave-ios-anadir-privacyinfo-xcprivacy-us
+- Design
+- devDependencies
 - Handoff — ffd40665-la-app-sigue-sin-ser-del-todo-negra-en-e
+- FakeSpotify
 - Handoff — 6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e
 - Requirement: Opt-in reporting on iOS Release
 - Relay de reportes: runbook de despliegue
@@ -327,7 +329,7 @@
 - AgentNavigation
 - Tareas — 25800469-deteccion-de-errores-y-buzon-de-sugerenc
 - CheckRelayTest
-- wave_security.py
+- make_app
 - FakeRelay
 - Tareas — 0f41af68-cliente-que-descubra-waveagent-tcp-por-b
 - Tareas — 56619296-mostrar-el-token-lan-del-agentserver-en
@@ -338,7 +340,7 @@
 - Tareas — a3c46687-wave-ios-aviso-de-mejoras-v1-updates-y-a
 - Tareas — b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente
 - Tareas — b6e99010-comando-logs-en-el-agentserver-de-ios
-- Tasks
+- _SharedLock
 - SyncStatus
 - Handoff — 0f41af68-cliente-que-descubra-waveagent-tcp-por-b
 - Tareas — 63965781-wave-ios-declarar-diagnostico-en-app-pri
@@ -384,8 +386,6 @@
 10. `AstralReporter` - 53 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3.1–3.2 iOS, 2026-12-09` --references--> `LocalTracksView`  [INFERRED]
-  openspec/changes/archive/2026-12-09-sesion-completa/handoff.md → ios/Wave/WaveApp.swift
 - `Checklist en iPhone 15 Pro` --references--> `AgentServer`  [INFERRED]
   openspec/changes/81013503-acceso-al-agentserver-de-ios-por-red-loc/design.md → ios/WaveAgent/AgentServer.swift
 - `Opt-in` --references--> `AgentServer`  [INFERRED]
@@ -394,23 +394,25 @@
   openspec/changes/b462fbf8-mcp-de-wave-en-ios-con-sesion-de-agente/design.md → ios/WaveAgent/AgentServer.swift
 - `Alcance y dependencias` --references--> `AgentServer`  [INFERRED]
   openspec/changes/b6e99010-comando-logs-en-el-agentserver-de-ios/design.md → ios/WaveAgent/AgentServer.swift
+- `Qué falta para sync bidireccional completo` --references--> `FolderPlaylist`  [INFERRED]
+  specs/research/analisis-mejoras-2026-12.md → ios/Wave/LibraryPreferences.swift
 
 ## Import Cycles
 - None detected.
 
-## Communities (361 total, 67 thin omitted)
+## Communities (364 total, 74 thin omitted)
 
 ### Community 0 - "app.js"
 Cohesion: 0.06
 Nodes (30): adoptLocal(), applyLayout(), artworkCache, audio, cloudToast(), collator, columnRow(), currentDiscover() (+22 more)
 
 ### Community 1 - "WavePlayer"
-Cohesion: 0.04
-Nodes (44): .body, LiquidAccessoryModifier, LiquidPlayerAccessory, .body, PlayerBar, .body, PlayerProgressBar, .body (+36 more)
+Cohesion: 0.06
+Nodes (23): .playButton, .body, .body, WavePlayer, .current, .duration, .elapsed, .error (+15 more)
 
-### Community 2 - "hashlib"
-Cohesion: 0.12
-Nodes (10): code_directories(), verify(), add(), configurations(), ident(), reference(), serialize(), ArtworkTests (+2 more)
+### Community 2 - "test_spotify_account.py"
+Cohesion: 0.16
+Nodes (3): ArtworkTests, make_flac(), make_wav()
 
 ### Community 3 - "Compat"
 Cohesion: 0.14
@@ -421,36 +423,36 @@ Cohesion: 0.06
 Nodes (43): _sc_playlist_info(), add_to_playlist(), create_playlist(), delete_playlist(), _dir_entries(), _extract_metadata(), folder_tracks(), get_artwork() (+35 more)
 
 ### Community 5 - "String"
-Cohesion: 0.17
-Nodes (10): CacheEntry, CachePlanner, DownloadJob, EvictionPlan, OnDemandCache, SpacePreview, .fits, .shortfall (+2 more)
+Cohesion: 0.18
+Nodes (9): CacheEntry, CachePlanner, DownloadJob, OnDemandCache, SpacePreview, .fits, .shortfall, StoragePlanner (+1 more)
 
 ### Community 6 - "SessionIndex"
 Cohesion: 0.15
 Nodes (5): SessionFile, SessionIndex, Replaced, .visible, SessionIndexTests
 
 ### Community 7 - "time"
-Cohesion: 0.07
-Nodes (27): add_change(), BackgroundWorker, connect(), _detach(), _file_gone(), hash_file(), hash_pending(), init_db() (+19 more)
+Cohesion: 0.09
+Nodes (19): add_change(), BackgroundWorker, connect(), _detach(), _file_gone(), hash_file(), hash_pending(), init_db() (+11 more)
 
 ### Community 8 - "LocalStorageView"
-Cohesion: 0.09
-Nodes (20): formatBytes(), LocalSongTransferSheet, .body, .destinations, LocalStorageFolderView, .allSelectedBackedUp, .body, .currentSongs (+12 more)
+Cohesion: 0.10
+Nodes (18): formatBytes(), LocalSongTransferSheet, .body, LocalStorageFolderView, .allSelectedBackedUp, .body, .selectedSongs, LocalStorageView (+10 more)
 
 ### Community 9 - "package.json"
-Cohesion: 0.12
-Nodes (19): register(), author, dependencies, music-metadata@^12.0.0, description, devDependencies, electron@43.7.7, electron-builder@26.15.3 (+11 more)
+Cohesion: 0.22
+Nodes (9): author, dependencies, music-metadata@^12.0.0, description, main, name, private, version (+1 more)
 
 ### Community 10 - "harmonic.cjs"
 Cohesion: 0.09
 Nodes (20): AUDIO_EXTS, bridgeScript(), CAMELOT_MAJOR, CAMELOT_MINOR, collectAudio(), {createHash}, DEFAULTS, executable() (+12 more)
 
 ### Community 11 - "re"
-Cohesion: 0.05
-Nodes (46): _artist_similarity(), one(), _candidate(), Client, _compact(), find_on_beatport(), normalize_name(), _overlap() (+38 more)
+Cohesion: 0.04
+Nodes (47): _artist_similarity(), one(), _candidate(), Client, _compact(), find_on_beatport(), normalize_name(), _overlap() (+39 more)
 
 ### Community 13 - "WaveAdaptiveLayout"
-Cohesion: 0.08
-Nodes (16): EnvironmentValues, .waveLayout, SidebarLabelStyle, WaveAdaptiveLayout, .compactHeader, .compactSidebar, .isLandscape, .sidebarOnTrailingEdge (+8 more)
+Cohesion: 0.09
+Nodes (15): EnvironmentValues, .waveLayout, SidebarLabelStyle, WaveAdaptiveLayout, .compactHeader, .compactSidebar, .isLandscape, .sidebarOnTrailingEdge (+7 more)
 
 ### Community 14 - "harmonic.js"
 Cohesion: 0.15
@@ -461,8 +463,8 @@ Cohesion: 0.16
 Nodes (4): change(), removal(), SessionCoordinatorTests, upsert()
 
 ### Community 16 - "ServerLibrary"
-Cohesion: 0.05
-Nodes (30): cancelled(), CloudClient, crypto, fs, idleWatch(), {openAsBlob}, path, {pipeline} (+22 more)
+Cohesion: 0.03
+Nodes (53): cancelled(), CloudClient, crypto, fs, idleWatch(), {openAsBlob}, path, {pipeline} (+45 more)
 
 ### Community 17 - "Decisions"
 Cohesion: 0.08
@@ -474,39 +476,39 @@ Nodes (27): debug-mcp Specification, Purpose, Requirement: Backend local, Requir
 
 ### Community 19 - "time"
 Cohesion: 0.04
-Nodes (11): start_download(), bearer_token(), register_auth(), require_device_token(), _download_beatport(), staging_dir(), WriteConcurrency, _writer() (+3 more)
+Nodes (20): start_download(), bearer_token(), register_auth(), require_device_token(), SharedRLock, register_desktop_api(), credentials(), library_state() (+12 more)
 
 ### Community 20 - "soundcloud_stream.py"
-Cohesion: 0.08
-Nodes (22): _sc_set_name(), Context, Design, Goals / Non-Goals, Migration Plan, Risks / Trade-offs, _api(), _cached() (+14 more)
+Cohesion: 0.09
+Nodes (21): Context, Design, Goals / Non-Goals, Migration Plan, Risks / Trade-offs, _api(), _cached(), _download() (+13 more)
 
 ### Community 21 - "Device"
 Cohesion: 0.12
 Nodes (6): Convergence, Device, Rollout, health(), old(), Server
 
 ### Community 22 - "WaveWidgetPlaybackCommand"
-Cohesion: 0.08
-Nodes (17): AppIntents, WaveBrowseLibraryIntent, .authenticationPolicy, WaveChooseSongIntent, .authenticationPolicy, WaveFavoriteIntent, .authenticationPolicy, WavePlaybackIntent (+9 more)
+Cohesion: 0.07
+Nodes (21): AppIntents, WaveBrowseLibraryIntent, .authenticationPolicy, WaveChooseSongIntent, .authenticationPolicy, WaveFavoriteIntent, .authenticationPolicy, WavePlaybackIntent (+13 more)
 
 ### Community 23 - "register_cloud_api"
-Cohesion: 0.05
-Nodes (48): register_cloud_api(), atomic(), begin(), blob(), canonical(), commit(), compat(), current() (+40 more)
+Cohesion: 0.27
+Nodes (18): register_cloud_api(), atomic(), begin(), read_limited(), relay_ack(), relay_denied(), relay_items(), relay_peek() (+10 more)
 
 ### Community 24 - "String"
-Cohesion: 0.06
-Nodes (27): DiscoverFolderButton, .body, DiscoverSection, .body, DiscoverSession, FolderPlaylist, FolderPlaylistSource, local (+19 more)
+Cohesion: 0.08
+Nodes (16): FolderPlaylist, FolderPlaylistSource, local, server, LibraryPreferences, LibraryPreferencesState, .hiddenLocalFolderPaths, .pendingRemoteLikesMap (+8 more)
 
 ### Community 25 - "ADDED Requirements"
 Cohesion: 0.08
 Nodes (25): ADDED Requirements, Requirement: Backend local, Requirement: Datos propios, Requirement: Diagnóstico, Requirement: Efectos externos neutralizados, Requirement: Interacción con la interfaz, Requirement: Llamadas directas al backend, Requirement: Modo de servicios reales (+17 more)
 
-### Community 26 - "harness.cjs"
+### Community 26 - "WaveHome"
 Cohesion: 0.09
-Nodes (26): copyMusic(), folder(), fs, loginUrl(), path, realHost(), realServices(), size() (+18 more)
+Nodes (15): WaveChargingMonitor, WaveHome, .automaticDockActive, .compactTabs, .showsDock, WaveSection, downloads, .icon (+7 more)
 
 ### Community 27 - "playlist-convert.cjs"
-Cohesion: 0.15
-Nodes (25): normalizeName(), artistSimilarity(), compact(), confidence(), {execFile}, findOnBeatport(), matchAll(), worker() (+17 more)
+Cohesion: 0.07
+Nodes (36): BeatportClient, {execFile}, fresh(), fs, normalizeName(), ownedMatcher(), walk(), parseBeatportUrl() (+28 more)
 
 ### Community 28 - "ADDED Requirements"
 Cohesion: 0.09
@@ -521,28 +523,28 @@ Cohesion: 0.23
 Nodes (5): WaveKeychain, WaveServer, Diseño — envío de informes opt-in en Release (iOS), Cambio de base iOS 0.12 → 0.16.6 (2026-12-09), Security
 
 ### Community 31 - "sync-sessions.cjs"
-Cohesion: 0.07
-Nodes (63): addFromLibrary(), addSessionFolders(), folderName(), removeSessionFolder(), sessionAddSongs(), sessionCreateFolder(), sessionDownload(), sessionFile() (+55 more)
+Cohesion: 0.08
+Nodes (58): addFromLibrary(), addSessionFolders(), folderName(), removeSessionFolder(), sessionAddSongs(), sessionCreateFolder(), sessionDownload(), sessionFile() (+50 more)
 
 ### Community 32 - "WaveformCache"
-Cohesion: 0.11
-Nodes (8): AudioToolbox, CoreMedia, WaveformAnalyzer, WaveformCache, Work, WaveformCacheTests, WaveformLoadCounter, WaveformTests
+Cohesion: 0.20
+Nodes (3): WaveformCache, Work, WaveformTests
 
 ### Community 33 - "ios-build.yml"
 Cohesion: 0.15
 Nodes (13): runs-on, steps, timeout-minutes, jobs, ios, if, name, run (+5 more)
 
 ### Community 35 - "SwiftUI"
-Cohesion: 0.06
-Nodes (19): CoreImage, EQWizardView, .body, LocalFolderBrowser, .body, .children, .count, ReportingSettingsSection (+11 more)
+Cohesion: 0.07
+Nodes (17): CoreImage, LocalFolderBrowser, .body, .children, .count, ReportingSettingsSection, SoundSettingsSection, .body (+9 more)
 
 ### Community 36 - "Wave para iPhone e iPad · 0.12.0 (build 27)"
 Cohesion: 0.07
 Nodes (29): Acceso y sincronización con el servidor, Ajuste de navegación en 0.6.4, Ajuste exclusivo de ancho · 0.11.1, Ajustes de En reposo y controles del widget · 0.11.3, Bibliotecas y reproductor, Cambios en 0.4, Cambios en 0.5, Cambios en 0.6 (+21 more)
 
 ### Community 37 - "Foundation"
-Cohesion: 0.11
-Nodes (11): AVFoundation, Combine, CryptoKit, Foundation, ImageIO, MediaPlayer, Network, UIKit (+3 more)
+Cohesion: 0.16
+Nodes (6): Combine, Foundation, Network, Wave, WaveAgent, XCTest
 
 ### Community 38 - "ADDED Requirements"
 Cohesion: 0.10
@@ -561,15 +563,15 @@ Cohesion: 0.09
 Nodes (23): .body, .rootRows, bytesText(), DeletionPreviewView, .body, .confirmTitle, songsText(), SyncSettingsSection (+15 more)
 
 ### Community 42 - "View"
-Cohesion: 0.05
-Nodes (57): SessionAddMenu, DeviceCollection, DeviceMusicLibrary, .albums, .artists, DeviceMusicLibraryView, .body, DeviceSong (+49 more)
+Cohesion: 0.04
+Nodes (75): SessionAddMenu, DeviceCollection, DeviceMusicLibrary, .albums, .artists, DeviceMusicLibraryView, .body, DeviceSong (+67 more)
 
 ### Community 43 - ".cycle"
 Cohesion: 0.11
 Nodes (7): Base, ChangesEndpoint, ExternalScanner, Hashing, Identity, CompatTests, LegacyEndpointsOverIndex
 
 ### Community 44 - ".op"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (7): likes(), Likes, Lww, Playlists, TrashTests, PushBase, PushTests
 
 ### Community 45 - "downloads.js"
@@ -581,12 +583,12 @@ Cohesion: 0.05
 Nodes (37): CodingKeys, doneCount, error, newCount, partial, skipped, status, total (+29 more)
 
 ### Community 47 - "ArtworkCache"
-Cohesion: 0.21
-Nodes (5): ArtworkCache, 1. Carátulas FLAC y WAV, 2. Motor de ecualización en desktop, 3. Asistente guiado en desktop, 4. iOS
+Cohesion: 0.13
+Nodes (12): ArtworkCache, WaveArtwork, .body, .image, .key, .mediaKey, .pixels, .requestKey (+4 more)
 
 ### Community 48 - "SyncEngine"
-Cohesion: 0.12
-Nodes (8): SyncEngine, .cursor, .dead, .deviceId, .pending, SyncQueueState, SyncStore, SyncEngineTests
+Cohesion: 0.10
+Nodes (16): Missing, SyncChange, SyncChangesPage, SyncEngine, .cursor, .dead, .deviceId, .pending (+8 more)
 
 ### Community 49 - "register_spotify"
 Cohesion: 0.12
@@ -601,8 +603,8 @@ Cohesion: 0.15
 Nodes (12): ADDED Requirements, Purpose, Requirement: Discovery on the local network, Requirement: One-time pairing code, Requirement: Only paired Macs access the library, Scenario: Correct code, Scenario: iPhone leaves, Scenario: iPhone opens sync mode (+4 more)
 
 ### Community 52 - "PlaybackSong"
-Cohesion: 0.08
-Nodes (19): DiscoverFeed, .body, .close, .song, .swipe, .body, .duration, WaveformSeekBar (+11 more)
+Cohesion: 0.11
+Nodes (14): DiscoverFeed, .body, .close, .song, .swipe, DiscoverFolderButton, .body, DiscoverSection (+6 more)
 
 ### Community 53 - "SessionEvent"
 Cohesion: 0.13
@@ -613,8 +615,8 @@ Cohesion: 0.13
 Nodes (14): ADDED Requirements, Purpose, Requirement: Añadir desde Mac e iOS, Requirement: Borrados solo con confirmación, Requirement: Disco no disponible, Requirement: Misma estructura en los tres sitios, Requirement: Sin conexión por subcarpeta, Scenario: Borrado en el Mac (+6 more)
 
 ### Community 55 - "LocalSong"
-Cohesion: 0.07
-Nodes (25): .folders, DeletionPlan, .bytes, .isEmpty, Item, .itemIds, ImportReport, LocalFolderSummary (+17 more)
+Cohesion: 0.06
+Nodes (32): .summary, DeletionPlan, .bytes, .isEmpty, Item, .itemIds, ImportReport, LocalFolderSummary (+24 more)
 
 ### Community 56 - "convert.js"
 Cohesion: 0.30
@@ -638,7 +640,7 @@ Nodes (88): Análisis — Analista (2026-12-11), Análisis — Analista (2026-12
 
 ### Community 62 - "app.py"
 Cohesion: 0.03
-Nodes (100): add_to_playlist(), _claim_sync(), configure_source(), create_playlist(), delete_playlist(), delete_source(), _dir_entries(), download_folder_zip() (+92 more)
+Nodes (103): add_to_playlist(), _claim_sync(), configure_source(), create_playlist(), delete_playlist(), delete_source(), _dir_entries(), download_folder_zip() (+95 more)
 
 ### Community 63 - "ADDED Requirements"
 Cohesion: 0.14
@@ -649,8 +651,8 @@ Cohesion: 0.14
 Nodes (13): ADDED Requirements, Purpose, Requirement: Already owned songs, Requirement: Choosing songs, Requirement: Per-song download queue, Requirement: Preview before download, Scenario: Downloading part of a playlist, Scenario: Link without preview support (+5 more)
 
 ### Community 65 - "validate-xcode.py"
-Cohesion: 0.13
-Nodes (7): name, permissions, contents, GateTests, runtime_version(), require_verified_build(), source_digest()
+Cohesion: 0.09
+Nodes (14): code_directories(), verify(), name, permissions, contents, add(), configurations(), ident() (+6 more)
 
 ### Community 66 - "ADDED Requirements"
 Cohesion: 0.14
@@ -665,8 +667,8 @@ Cohesion: 0.18
 Nodes (10): Accessibility & Inclusion, Brand Commitments, Capabilities and Constraints, Operating Context, Platform, Positioning, Product, Product Principles (+2 more)
 
 ### Community 69 - "sync-engine.test.cjs"
-Cohesion: 0.08
-Nodes (29): AUDIO, clean(), entries(), inFolders(), nodeCrypto, nodeFs, path, planId() (+21 more)
+Cohesion: 0.06
+Nodes (35): AUDIO, clean(), entries(), inFolders(), nodeCrypto, nodeFs, path, planId() (+27 more)
 
 ### Community 70 - "ADDED Requirements"
 Cohesion: 0.10
@@ -693,8 +695,8 @@ Cohesion: 0.09
 Nodes (40): apply_op(), _audio_rel(), _current(), _disk(), _emit_item(), key_between(), _last_seq(), _move_track() (+32 more)
 
 ### Community 77 - "Coordinator"
-Cohesion: 0.08
-Nodes (8): WaveDockActivityObserver, ActivityGesture, Coordinator, ProbeView, WaveDockIdlePolicy, WaveDockWindowInsetsProbe, WaveDockWindowInsetView, UIKit.UIGestureRecognizerSubclass
+Cohesion: 0.07
+Nodes (10): WaveDockActivityObserver, ActivityGesture, Coordinator, ProbeView, WaveDockIdlePolicy, WaveDockView, .body, WaveDockWindowInsetsProbe (+2 more)
 
 ### Community 78 - "🎵 Wave"
 Cohesion: 0.15
@@ -713,12 +715,12 @@ Cohesion: 0.21
 Nodes (12): buildEqGraph(), computePeaks(), drawWaveform(), eqProfile, loadWaveform(), preview(), renderEq(), renderSong() (+4 more)
 
 ### Community 82 - "PlaybackHistoryEntry"
-Cohesion: 0.20
-Nodes (6): PlaybackHistory, PlaybackHistoryEntry, .track, PlaybackHistoryStorage, PlaybackHistoryView, .body
+Cohesion: 0.10
+Nodes (11): EQWizardView, .body, .body, .duration, PlaybackHistory, PlaybackHistoryEntry, .track, PlaybackHistoryStorage (+3 more)
 
-### Community 83 - "sync-engine.test.cjs"
-Cohesion: 0.07
-Nodes (17): nodeCrypto, nodeFs, path, SyncEngine, SyncError, SyncScheduler, assert, engineFor() (+9 more)
+### Community 83 - "sync-status.test.cjs"
+Cohesion: 0.12
+Nodes (12): nodeCrypto, nodeFs, path, SyncEngine, SyncError, describe(), engineFor(), assert (+4 more)
 
 ### Community 84 - "session.js"
 Cohesion: 0.11
@@ -745,8 +747,8 @@ Cohesion: 0.40
 Nodes (8): beginNavigation(), moveNavigation(), navigationHistory, navigationSnapshot(), recordNavigation(), routeKey(), showGestureFeedback(), updateNavigationButtons()
 
 ### Community 91 - "spotify-remote.js"
-Cohesion: 0.21
-Nodes (14): control(), play(), poll(), progressNow(), refreshDevices(), refreshStatus(), render(), searchBeatport() (+6 more)
+Cohesion: 0.13
+Nodes (19): control(), play(), poll(), progressNow(), refreshDevices(), refreshStatus(), render(), searchBeatport() (+11 more)
 
 ### Community 93 - "base"
 Cohesion: 0.17
@@ -762,15 +764,15 @@ Nodes (9): ADDED Requirements, Purpose, Requirement: Browsing the Wave library o
 
 ### Community 97 - "main.cjs"
 Cohesion: 0.05
-Nodes (54): copyInto(), addToTray(), agentOps, {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage: rawSafeStorage, systemPreferences}, astral, astralOn(), attachSyncWindow(), changed (+46 more)
+Nodes (56): addToTray(), agentOps, {app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, net, clipboard, safeStorage: rawSafeStorage, systemPreferences}, astral, astralOn(), attachSyncWindow(), changed, config (+48 more)
 
 ### Community 98 - "project.yml"
 Cohesion: 0.25
 Nodes (7): iOS, name, options, bundleIdPrefix, deploymentTarget, settings, targets
 
 ### Community 99 - "migrate_library.py"
-Cohesion: 0.07
-Nodes (28): AuthStore, _h(), call(), items_of(), main(), run(), count_state(), main() (+20 more)
+Cohesion: 0.06
+Nodes (36): AuthStore, _h(), call(), items_of(), main(), run(), apply_plan(), backup() (+28 more)
 
 ### Community 100 - "ADDED Requirements"
 Cohesion: 0.09
@@ -789,8 +791,8 @@ Cohesion: 0.25
 Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Proposal, What Changes, Why
 
 ### Community 104 - "Account"
-Cohesion: 0.20
-Nodes (5): Account, _json(), _send(), _unreachable(), PlaylistTests
+Cohesion: 0.23
+Nodes (5): Account, _json(), _send(), _unreachable(), playlist_name()
 
 ### Community 105 - "ADDED Requirements"
 Cohesion: 0.14
@@ -809,7 +811,7 @@ Cohesion: 0.15
 Nodes (13): target, WaveAgentTests, WaveTests, dependencies, platform, settings, sources, type (+5 more)
 
 ### Community 109 - "Data"
-Cohesion: 0.09
+Cohesion: 0.12
 Nodes (3): Data, RangeServer, SyncMock
 
 ### Community 111 - "Requirements"
@@ -825,16 +827,16 @@ Cohesion: 0.13
 Nodes (7): DLMock, DLReply, fail, ok, partialThenFail, status, SyncNetMock
 
 ### Community 114 - ".upload"
-Cohesion: 0.19
+Cohesion: 0.22
 Nodes (4): ConflictAndBlobTests, FilesBase, UploadTests, read()
 
 ### Community 115 - "Wave"
 Cohesion: 0.28
 Nodes (9): targets, schemes, Wave, WaveAgent, targets, build, test, build (+1 more)
 
-### Community 116 - "backend.cjs"
-Cohesion: 0.18
-Nodes (11): connected(), environment(), fs, hide(), path, python(), readline, register() (+3 more)
+### Community 116 - "agent-session.cjs"
+Cohesion: 0.10
+Nodes (15): fs, net, path, pub(), startBridge(), assert, effects, electron (+7 more)
 
 ### Community 117 - "Tasks"
 Cohesion: 0.33
@@ -845,8 +847,8 @@ Cohesion: 0.70
 Nodes (3): check_running(), keepalive.sh script, start_server()
 
 ### Community 120 - "agent-session.cjs"
-Cohesion: 0.05
-Nodes (37): fs, net, path, pub(), startBridge(), AGENT_CHANNELS, AGENT_MUTATION_CHANNELS, AGENT_MUTATIONS (+29 more)
+Cohesion: 0.08
+Nodes (28): AGENT_CHANNELS, AGENT_MUTATION_CHANNELS, AGENT_MUTATIONS, AGENT_READ, CONFIRM, confirmAgent(), {AsyncLocalStorage}, createJobSlots() (+20 more)
 
 ### Community 121 - "wave-draw.js"
 Cohesion: 0.83
@@ -869,12 +871,12 @@ Cohesion: 0.67
 Nodes (3): Comprobaciones y pruebas en dispositivo, Horizontal, widgets y En reposo · 0.9.0, Instalar y conectar los widgets
 
 ### Community 126 - "EQWizard"
-Cohesion: 0.07
-Nodes (16): EQAudition, EQBand, bass, .frequency, lowMid, presence, treble, EQWizard (+8 more)
+Cohesion: 0.14
+Nodes (8): EQWizard, Choice, a, b, same, Option, Step, EQWizardTests
 
 ### Community 130 - "createReporter"
-Cohesion: 0.26
-Nodes (15): at(), createReporter(), ack(), enqueue(), flush(), getToken(), purge(), record() (+7 more)
+Cohesion: 0.09
+Nodes (31): at(), createReporter(), ack(), enqueue(), flush(), getToken(), purge(), record() (+23 more)
 
 ### Community 136 - "ADDED Requirements"
 Cohesion: 0.14
@@ -892,36 +894,32 @@ Nodes (13): Purpose, Requirement: Background work does not block the interface, 
 Cohesion: 0.26
 Nodes (19): action(), columnName(), coverNode(), durationText(), element(), fidelityBadge(), folderCount(), icon() (+11 more)
 
-### Community 142 - "WaveWidgetBrowserService"
-Cohesion: 0.17
-Nodes (6): WaveWidgetBrowserService, ServerFolder, WaveWidgetBrowserStorage, Failure, .errorDescription, WidgetBrowserTests
-
 ### Community 143 - "Wave"
 Cohesion: 0.33
 Nodes (5): Comandos, Depurar desktop (MCP `wave-debug`), Estructura, Reglas, Wave
 
 ### Community 144 - "build"
-Cohesion: 0.10
-Nodes (20): build, appId, artifactName, asar, asarUnpack, directories, dmg, files (+12 more)
+Cohesion: 0.17
+Nodes (12): build, appId, artifactName, asar, asarUnpack, directories, dmg, files (+4 more)
 
-### Community 145 - "playlist-convert.cjs"
-Cohesion: 0.05
-Nodes (35): BeatportClient, {execFile}, fresh(), fs, ownedMatcher(), walk(), parseBeatportUrl(), path (+27 more)
+### Community 145 - "beatport.test.cjs"
+Cohesion: 0.18
+Nodes (11): assert, fs, json(), now(), os, path, renewed(), setup() (+3 more)
 
 ### Community 146 - "library.cjs"
 Cohesion: 0.06
-Nodes (50): aborted(), AUDIO, crypto, editState(), embeddedCover(), emptyState(), fs, inside() (+42 more)
+Nodes (56): aborted(), AUDIO, copyInto(), crypto, editState(), embeddedCover(), emptyState(), fs (+48 more)
 
 ### Community 147 - "SyncCoordinator"
 Cohesion: 0.08
 Nodes (13): SyncBackoff, SyncCoordinator, .api, FolderInfo, .bytes, .id, .folders, .libraryRoot (+5 more)
 
 ### Community 148 - "reconcile"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (17): _count(), _diff(), _folders(), reconcile(), register_session(), library_index(), record_session_changes(), session_create_folder() (+9 more)
 
 ### Community 149 - "WaveEQ"
-Cohesion: 0.11
+Cohesion: 0.20
 Nodes (7): WaveEQ, .current, Live, .processedFrames, Setting, MediaToolbox, os
 
 ### Community 150 - "eq-ui.js"
@@ -937,40 +935,44 @@ Cohesion: 0.17
 Nodes (11): Purpose, Requirement: Historial, Requirement: Restore, Requirement: Sin duplicados, Requirement: Índice por tipo de archivo, Requirements, Scenario: Borrado, Scenario: Canción que ya está (+3 more)
 
 ### Community 153 - "library_files.py"
-Cohesion: 0.09
-Nodes (22): _import_downloads(), authed(), _clean_rel(), conflict_path(), _device_label(), finish_existing(), max_upload(), _occupied() (+14 more)
+Cohesion: 0.05
+Nodes (40): _import_downloads(), run_scdl_into_folder(), authed(), _clean_rel(), conflict_path(), _device_label(), finish_existing(), max_upload() (+32 more)
 
-### Community 155 - "auth.test.cjs"
-Cohesion: 0.15
-Nodes (6): DeviceToken, assert, fs, os, path, {test}
+### Community 155 - "DeviceToken"
+Cohesion: 0.22
+Nodes (3): DeviceToken, fs, path
 
 ### Community 156 - "_song"
 Cohesion: 0.32
 Nodes (4): find(), _song(), MatchTests, sc()
 
-### Community 158 - "WaveWidgetBrowserPage"
-Cohesion: 0.18
-Nodes (11): WaveWidgetBrowserPage, .canGoBack, .title, WaveWidgetBrowserState, WaveWidgetFolderRecord, .name, .parent, WaveWidgetLibrarySource (+3 more)
+### Community 158 - ".snapshot"
+Cohesion: 0.17
+Nodes (11): WaveWidgetBrowserPage, .canGoBack, .title, WaveWidgetBrowserState, WaveWidgetBrowserStorage, Failure, .errorDescription, WaveWidgetFolderRecord (+3 more)
 
 ### Community 159 - "DownloadsTests"
 Cohesion: 0.08
-Nodes (17): .url, DownloadsTests, Contrato, iOS (3.1–3.4), Pendiente, Revisión, Servidor (tareas 1, 2 y 4) — hecho, 3. iOS (+9 more)
+Nodes (13): .url, DownloadsTests, 1. Servidor: Beatport, 3. iOS, 4. Enganche (la última), Tasks, 4.2: tests en el iPhone 15 Pro, 2026-12-10, 1. Limpieza de navegación (iOS) (+5 more)
 
 ### Community 160 - ".playerPane"
-Cohesion: 0.18
-Nodes (8): WavePlaybackSeekBar, .body, .duration, .position, WaveSeekPosition, WaveDockView, .body, PlaybackSeekBarTests
+Cohesion: 0.26
+Nodes (6): WavePlaybackSeekBar, .body, .duration, .position, WaveSeekPosition, PlaybackSeekBarTests
 
-### Community 163 - "SpotifySourceTests"
-Cohesion: 0.23
-Nodes (5): fake_tools(), run(), SpotifySourceTests, run(), run()
+### Community 162 - "EQProfile"
+Cohesion: 0.17
+Nodes (10): EQBand, bass, .frequency, lowMid, presence, treble, EQProfile, .json (+2 more)
+
+### Community 163 - "Sources"
+Cohesion: 0.06
+Nodes (15): 1.1–1.3 Planificador (backend), 1.4 Panel en el Mac, 2.1 SoundCloud (backend), 2.2 y UI de 3.5 en el Mac, 2.3 y 3.6 Documentación (2026-12-10), 3.1–3.3, 3.5 Spotify (backend), next_sync(), Scheduler (+7 more)
 
 ### Community 164 - "Handoff — 725ee08c-herramientas-ios-en-el-mcp-wave-debug-tr"
 Cohesion: 0.05
 Nodes (42): checkServerUrl(), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Cierre del agente de Wave (2026-12-11) (+34 more)
 
 ### Community 165 - "trusted"
-Cohesion: 0.18
-Nodes (9): trusted(), {contextBridge,ipcRenderer,webUtils}, on(), Crítica — Crítico de lógica (2026-12-11), Análisis de mejoras — Wave (2026-12-09), Auditoría desktop/ (solo lectura), Cosas del openspec en curso que parecen faltar, Hallazgos (+1 more)
+Cohesion: 0.25
+Nodes (6): {contextBridge,ipcRenderer,webUtils}, on(), Auditoría desktop/ (solo lectura), Cosas del openspec en curso que parecen faltar, Hallazgos, Lo que ya está bien (no tocar)
 
 ### Community 166 - "Proposal"
 Cohesion: 0.25
@@ -981,12 +983,12 @@ Cohesion: 0.18
 Nodes (10): ADDED Requirements, Purpose, Requirement: Drop panel while dragging, Requirement: Moving files on disk, Requirement: Temporary categories, Scenario: Collecting before moving, Scenario: Dragging a song, Scenario: Moving to another folder (+2 more)
 
 ### Community 168 - "String"
-Cohesion: 0.13
-Nodes (18): SyncChange, SyncChangesPage, SyncClient, UploadSession, SyncError, auth, badResponse, .errorDescription (+10 more)
+Cohesion: 0.21
+Nodes (10): SyncClient, UploadSession, SyncError, auth, badResponse, .errorDescription, gone, http (+2 more)
 
-### Community 169 - "mcp.test.cjs"
-Cohesion: 0.07
-Nodes (26): effect(), brief(), buffer, createBuffer(), LEVELS, SOURCES, {z}, redact() (+18 more)
+### Community 169 - "ref_node_path"
+Cohesion: 0.03
+Nodes (86): connected(), environment(), fs, hide(), path, python(), readline, register() (+78 more)
 
 ### Community 170 - "Design"
 Cohesion: 0.29
@@ -997,8 +999,8 @@ Cohesion: 0.25
 Nodes (8): Acceso por dispositivo, Despliegue con varios workers, Instalación — Backend / Web, Migración desde la versión anterior, Producción (opcional), Revertir, Sincronización de la biblioteca, Variables de entorno
 
 ### Community 172 - "Handoff"
-Cohesion: 0.07
-Nodes (23): FlacArtworkTests, 2.1: PRODUCT.md y DESIGN.md actualizados, 2026-12-10, 3.3–3.6: tests en el iPhone 15 Pro, 2026-12-10, 3.6: carátulas y «Añadir a Sesión», 2026-12-09, Despliegue del servidor, 2026-12-09, Fase 1: limpieza de navegación (iOS), 2026-12-09, Fase 2: nuevo aspecto (iOS), 2026-12-09, Fase 3.1–3.2: sesión en Mac y contrato para iOS (+15 more)
+Cohesion: 0.14
+Nodes (13): 2.1: PRODUCT.md y DESIGN.md actualizados, 2026-12-10, 3.3–3.6: tests en el iPhone 15 Pro, 2026-12-10, 3.6: carátulas y «Añadir a Sesión», 2026-12-09, Despliegue del servidor, 2026-12-09, Fase 2: nuevo aspecto (iOS), 2026-12-09, Fase 3.1–3.2: sesión en Mac y contrato para iOS, Fase 4.1: descargas a carpeta (servidor), 2026-12-09, Fase 4.2: Descargas en iOS, 2026-12-09 (+5 more)
 
 ### Community 173 - "Proposal"
 Cohesion: 0.25
@@ -1040,21 +1042,17 @@ Nodes (8): ADDED Requirements, Requirement: Integrated selection bar, Requiremen
 Cohesion: 0.22
 Nodes (8): ADDED Requirements, Requirement: Control del perfil, Requirement: Perfil de sonido guiado, Requirement: Sin distorsión, Scenario: Abandonar, Scenario: Completar el asistente, Scenario: Desactivar, Scenario: Realce de graves
 
-### Community 184 - "Decisions"
-Cohesion: 0.18
-Nodes (10): 2. Validación de host, 3. Ejecutar beatportdl, 5. Informar lo que falta, 6. iOS, Decisions, Design, Goals / Non-Goals, Migration Plan (+2 more)
+### Community 184 - "UIKit"
+Cohesion: 0.19
+Nodes (9): AudioToolbox, AVFoundation, CoreMedia, CryptoKit, ImageIO, WaveformAnalyzer, WavePlaybackProgress, MediaPlayer (+1 more)
 
 ### Community 185 - ".call"
-Cohesion: 0.19
-Nodes (5): AccountTests, ConnectTests, FakeSpotify, Reply, SpotifyCase
+Cohesion: 0.23
+Nodes (5): AccountTests, ConnectTests, PlaylistTests, Reply, SpotifyCase
 
-### Community 186 - "register_desktop_api"
-Cohesion: 0.29
-Nodes (8): register_desktop_api(), credentials(), library_state(), read_state(), spotify_status(), spotify_token(), valid_track(), ProxyRateLimitTests
-
-### Community 187 - "server.cjs"
-Cohesion: 0.14
-Nodes (15): stop(), fs, kill(), mcp, {McpServer}, os, path, readline (+7 more)
+### Community 186 - "Estado actual de sync de biblioteca Wave (iOS / Mac / servidor)"
+Cohesion: 0.13
+Nodes (14): canonical(), 1. Backend (Flask, puerto 5002 tras nginx), 3. iOS, 4. Diferencias de modelo, 5. OpenSpec, 6. Tests, Almacenamiento (todo disco/JSON, sin SQLite), Análisis de mejoras — Wave (2026-12-09) (+6 more)
 
 ### Community 188 - "sonido-personalizado/proposal.md"
 Cohesion: 0.29
@@ -1085,8 +1083,8 @@ Cohesion: 0.25
 Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Proposal, What Changes, Why
 
 ### Community 197 - "Handoff — server-library-sync"
-Cohesion: 0.11
-Nodes (18): 4.4 Revisión de docs (2026-12-10), Audios tras auth (2026-12-09), Auth obligatoria activada (2026-12-09), Despliegue real (2026-12-09), Fase 0 — Docs (2026-12-09), Fase 0 — iOS (2026-12-09), Fase 0 — Mac (2026-12-09), Fase 1.10–1.12 — Servidor papelera, subidas y blob (2026-12-09) (+10 more)
+Cohesion: 0.10
+Nodes (19): 4.4 Revisión de docs (2026-12-10), Audios tras auth (2026-12-09), Auth obligatoria activada (2026-12-09), Despliegue real (2026-12-09), Fase 0 — Backend (2026-12-09), Fase 0 — Docs (2026-12-09), Fase 0 — iOS (2026-12-09), Fase 0 — Mac (2026-12-09) (+11 more)
 
 ### Community 198 - "Requirement: Descargar pegando una URL"
 Cohesion: 0.25
@@ -1121,8 +1119,8 @@ Cohesion: 0.16
 Nodes (14): ago(), renderSyncStatus(), setFavorite(), syncLikes(), updatePlayerHeart(), Crítica — Crítico de eficiencia (2026-12-11), Revisión — Crítico de eficiencia (2026-12-11), Revisión — Crítico de lógica (2026-12-11) (+6 more)
 
 ### Community 207 - "EQProfile"
-Cohesion: 0.11
-Nodes (7): Biquad, EQFilter, EQProfile, .json, Stored, Gains, EQFilterTests
+Cohesion: 0.18
+Nodes (3): Biquad, EQFilter, EQFilterTests
 
 ### Community 208 - "Proposal"
 Cohesion: 0.25
@@ -1144,9 +1142,9 @@ Nodes (7): 1. Base: arrancar y ver, 2. Interacción, 3. Diagnóstico, 4. Backend
 Cohesion: 0.25
 Nodes (7): harmonic-export Specification, Purpose, Requirement: Analysis does not export, Requirement: Explicit export, Requirements, Scenario: Analysing after a download, Scenario: Export only Rekordbox XML
 
-### Community 213 - "SharedRLock"
-Cohesion: 0.22
-Nodes (4): SharedRLock, Fase 1.13 cierre — playlists y cloud entre workers (2026-12-09), _hold(), SharedLockTests
+### Community 213 - "commit"
+Cohesion: 0.31
+Nodes (14): blob(), commit(), compat(), current(), digest(), finish(), install(), manifest() (+6 more)
 
 ### Community 214 - "String"
 Cohesion: 0.50
@@ -1156,9 +1154,9 @@ Nodes (4): FolderMode, offline, onDemand, FolderPolicyStore
 Cohesion: 0.25
 Nodes (7): Purpose, Requirement: Empty folder in place, Requirement: Toast notifications, Requirements, Scenario: Error while reading a folder, Scenario: Opening an empty folder, ui-feedback Specification
 
-### Community 217 - "ref_node_assert"
-Cohesion: 0.05
-Nodes (30): SpotifySearch, assert, fs, http, os, path, test, assert (+22 more)
+### Community 217 - "ui-polling.test.cjs"
+Cohesion: 0.17
+Nodes (6): assert, fs, linked, path, test, vm
 
 ### Community 219 - "Configura mi Claude"
 Cohesion: 0.18
@@ -1170,15 +1168,11 @@ Nodes (5): connect(), SpotifyError, read_spotify(), embed(), ReadSpotifyTests
 
 ### Community 222 - "ref_node_os"
 Cohesion: 0.02
-Nodes (87): fs, path, crypto, FIELDS, fs, os, path, fs (+79 more)
+Nodes (98): harness(), at(), createRelayPoller(), schedule(), start(), tick(), nodeFs, path (+90 more)
 
 ### Community 225 - "localState"
-Cohesion: 0.40
-Nodes (6): cloudClient(), loadLocalFolder(), localState(), r16 — Revisión: wave:data-changed solo se emite. Ni preload.cjs ni ui/*.js t, Revisión — Crítico de eficiencia (2026-12-11), Revisión — Crítico de eficiencia (2026-12-11)
-
-### Community 226 - "LikeSavingProtocol"
-Cohesion: 0.11
-Nodes (3): LikeSavingProtocol, WaveFixtureProtocol, WidgetBrowserFixture
+Cohesion: 0.22
+Nodes (11): broadcast(), cloudClient(), dataChanged(), loadLocalFolder(), localState(), r16 — Revisión: wave:data-changed solo se emite. Ni preload.cjs ni ui/*.js t, r28 — Revisión: [Flujo de datos] main emite `wave:data-changed` (main.cjs:36, r47 — Revisión: `name==='wave:edit-state' && args[0]==='local'` es código mu (+3 more)
 
 ### Community 227 - "Incidente de seguridad en el servidor (9 de diciembre de 2026)"
 Cohesion: 0.29
@@ -1199,10 +1193,6 @@ Nodes (5): 1. Servidor, 2. Mac, 3. iOS, 4. Cierre, Tasks
 ### Community 233 - "Proposal"
 Cohesion: 0.40
 Nodes (4): Impact, Proposal, What Changes, Why
-
-### Community 234 - "parse_link"
-Cohesion: 0.40
-Nodes (3): parse_link(), 1. Servidor: Beatport, ParseLinkTests
 
 ### Community 235 - "Tasks"
 Cohesion: 0.33
@@ -1233,8 +1223,8 @@ Cohesion: 0.25
 Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Proposal, What Changes, Why
 
 ### Community 244 - "BlobDownloader"
-Cohesion: 0.12
-Nodes (4): BlobDownloader, .manifest, .pending, .staging
+Cohesion: 0.13
+Nodes (5): BlobDownloader, .manifest, .pending, .staging, EvictionPlan
 
 ### Community 245 - "WaveWidgetEntry"
 Cohesion: 0.13
@@ -1245,11 +1235,11 @@ Cohesion: 0.07
 Nodes (27): Análisis — Orquestador Desktop (2026-12-11), Búsqueda — Buscador Electron (2026-12-11), Búsqueda — Buscador Electron (2026-12-11), Cierre del agente de Wave (2026-12-11), Crítica — Crítico de seguridad (2026-12-11), Decisión — Orquestador Desktop (2026-12-11), Handoff — 87035854-wave-deteccion-de-errores-y-buzon-ios-y, r1 — Revisión: Falta el requisito de t4/t3 aprobado. launch() sigue pasando (+19 more)
 
 ### Community 247 - "XCTestCase"
-Cohesion: 0.10
-Nodes (6): WaveGestureNavigation, GestureNavigationTests, FolderSummaryTests, PlaybackResponsivenessTests, SyncCoordinatorTests, SyncStatusTests
+Cohesion: 0.13
+Nodes (5): FlacArtworkTests, FolderSummaryTests, PlaybackResponsivenessTests, SyncCoordinatorTests, SyncStatusTests
 
 ### Community 248 - "WaveWidgetBrowseCommand"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (16): WaveWidgetBrowseCommand, folder, local, location, nextPage, previousPage, refresh, server (+8 more)
 
 ### Community 249 - "_normalize_track_name"
@@ -1265,16 +1255,16 @@ Cohesion: 0.25
 Nodes (7): 3.3 con datos de prueba (2026-12-10), Cambios, Diagnóstico, Handoff: la búsqueda de Beatport no debe fallar, Prueba real (2026-12-09), Sin verificar, Verificado
 
 ### Community 252 - "Handoff — a3c46687-wave-ios-aviso-de-mejoras-v1-updates-y-a"
-Cohesion: 0.07
-Nodes (26): Análisis — Orquestador Desktop (2026-12-11), Análisis — Orquestador Desktop (2026-12-11), Análisis — Orquestador Desktop (2026-12-11), Crítica — Crítico de seguridad (2026-12-11), Crítica — Crítico de seguridad (2026-12-11), Decisión — Orquestador Desktop (2026-12-11), Decisión — Orquestador Desktop (2026-12-11), Decisión — Orquestador Desktop (2026-12-11) (+18 more)
+Cohesion: 0.05
+Nodes (33): AstralRelay, AstralReporter, serve(), setup(), setupUpdates(), setup(), Análisis — Orquestador Desktop (2026-12-11), Análisis — Orquestador Desktop (2026-12-11) (+25 more)
 
 ### Community 253 - "Requirement: Relay endpoint"
 Cohesion: 0.07
 Nodes (26): ADDED Requirements, Purpose, Requirement: Desktop error reporter, Requirement: Desktop poller schedule, Requirement: iOS error reporter, Requirement: Peek and ack cycle, Requirement: Relay endpoint, Requirement: Secrets only in Debug or local (+18 more)
 
-### Community 254 - "dataChanged"
-Cohesion: 0.29
-Nodes (8): broadcast(), dataChanged(), handle(), runAgent(), r28 — Revisión: [Flujo de datos] main emite `wave:data-changed` (main.cjs:36, r47 — Revisión: `name==='wave:edit-state' && args[0]==='local'` es código mu, Revisión — Crítico de eficiencia (2026-12-11), Revisión — Crítico de eficiencia (2026-12-11)
+### Community 254 - "Fase 4: iOS (2026-12-09)"
+Cohesion: 0.18
+Nodes (9): Fase 1: limpieza de navegación (iOS), 2026-12-09, Fase 1: carátulas FLAC y WAV (2026-12-09), Fase 2: motor EQ desktop (2026-12-09), Fase 3: asistente desktop (2026-12-09), Fase 4: iOS (2026-12-09), Handoff, Para iOS: lógica, Para iOS: textos (+1 more)
 
 ### Community 255 - "Proposal"
 Cohesion: 0.25
@@ -1289,8 +1279,8 @@ Cohesion: 0.25
 Nodes (7): ADDED Requirements, Purpose, Requirement: Audio Fidelity label, Scenario: FLAC in the library, Scenario: Large text on iPhone, Scenario: MP3, Spec Delta
 
 ### Community 258 - "Equatable"
-Cohesion: 0.07
-Nodes (29): DownloadDestination, DownloadLink, DownloadQueue, Item, State, done, downloading, failed (+21 more)
+Cohesion: 0.06
+Nodes (33): DownloadDestination, DownloadLink, DownloadQueue, Item, State, done, downloading, failed (+25 more)
 
 ### Community 259 - "WaveAccent"
 Cohesion: 0.09
@@ -1301,8 +1291,8 @@ Cohesion: 0.15
 Nodes (11): audioResponse(), fs, path, {Readable}, {stat}, TYPES, assert, fs (+3 more)
 
 ### Community 262 - "astral-relay.test.cjs"
-Cohesion: 0.21
-Nodes (9): assert, fs, http, os, path, serve(), setup(), setupUpdates() (+1 more)
+Cohesion: 0.07
+Nodes (21): fs, path, crypto, FIELDS, fs, os, path, redact() (+13 more)
 
 ### Community 263 - "RelayTests"
 Cohesion: 0.16
@@ -1349,8 +1339,8 @@ Cohesion: 0.10
 Nodes (19): Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Análisis — Analista (2026-12-11), Crítica — Crítico de eficiencia (2026-12-11), Crítica — Crítico de eficiencia (2026-12-11), Crítica — Crítico de lógica (2026-12-11), Crítica — Crítico de lógica (2026-12-11) (+11 more)
 
 ### Community 274 - "Tasks"
-Cohesion: 0.25
-Nodes (7): 3. Alta automática desde el flujo de descarga, 4. Playlists ligadas en el Mac, 5. Etiqueta Audio Fidelity, 6. Verificación integrada, 7. «Actualizar ahora» en todos los clientes, 8. Último respaldo en YouTube, Tasks
+Cohesion: 0.22
+Nodes (8): 1. Respaldo en SoundCloud, 3. Alta automática desde el flujo de descarga, 4. Playlists ligadas en el Mac, 5. Etiqueta Audio Fidelity, 6. Verificación integrada, 7. «Actualizar ahora» en todos los clientes, 8. Último respaldo en YouTube, Tasks
 
 ### Community 277 - "Proposal"
 Cohesion: 0.25
@@ -1360,29 +1350,17 @@ Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Propos
 Cohesion: 0.10
 Nodes (19): ADDED Requirements, Purpose, Requirement: Body size limit, Requirement: Delete on pickup, Requirement: Phone outside the LAN reaches Equipos, Requirement: Relay authentication, Requirement: Request rate limit, Requirement: Safe rollout (+11 more)
 
-### Community 279 - "disallowedTools"
-Cohesion: 0.33
-Nodes (6): confirmAgent(), disallowedTools(), Revisión — Crítico de lógica (2026-12-11), Revisión — Crítico de lógica (2026-12-11), Revisión — Crítico de lógica (2026-12-11), Revisión — Crítico de lógica (2026-12-11)
+### Community 279 - "mac"
+Cohesion: 0.25
+Nodes (8): mac, category, entitlements, entitlementsInherit, hardenedRuntime, icon, identity, target
 
 ### Community 280 - "WaveAPI"
 Cohesion: 0.05
-Nodes (18): url, .track, LibraryState, ServerContents, WaveAPI, Failure, .errorDescription, WaveConnectivity (+10 more)
+Nodes (17): url, .track, LibraryState, ServerContents, WaveAPI, Failure, .errorDescription, WaveConnectivity (+9 more)
 
 ### Community 282 - "on"
 Cohesion: 0.33
 Nodes (6): on, pull_request, push, workflow_dispatch, paths, paths
-
-### Community 283 - "relay-poller.test.cjs"
-Cohesion: 0.15
-Nodes (15): at(), createRelayPoller(), schedule(), start(), tick(), nodeFs, path, assert (+7 more)
-
-### Community 286 - "Tareas — 858ca1b5-mcp-completo-de-wave-con-sesion-de-agent"
-Cohesion: 0.33
-Nodes (5): 1. Análisis, 2. Búsqueda, 3. Crítica del plan, 4. Código, Tareas — 858ca1b5-mcp-completo-de-wave-con-sesion-de-agent
-
-### Community 287 - "streaming-playlist-sync/handoff.md"
-Cohesion: 0.22
-Nodes (7): 1.1–1.3 Planificador (backend), 1.4 Panel en el Mac, 2.1 SoundCloud (backend), 2.2 y UI de 3.5 en el Mac, 2.3 y 3.6 Documentación (2026-12-10), 3.1–3.3, 3.5 Spotify (backend), next_sync()
 
 ### Community 288 - "Diseño — Reporter de errores hacia Astral y buzón de mejoras"
 Cohesion: 0.33
@@ -1396,17 +1374,17 @@ Nodes (9): Probe, AgentToken, .currentToken, AgentTokenStore, UserDefaultsAgentT
 Cohesion: 0.33
 Nodes (5): 2026-12-09 · Subida desde Mi iPhone, descargas manuales y rendimiento (iOS), 3.1–3.2 iOS, 2026-12-09, 4.1 Revisión, 2026-12-09, Despliegue, 2026-12-09, Handoff
 
-### Community 292 - "ExpandedPlayer"
-Cohesion: 0.16
-Nodes (10): ExpandedPlayer, .artworkGesture, .backGesture, .headerDismissGesture, .nextButton, .playButton, .playerHeader, .previousButton (+2 more)
+### Community 292 - "Tasks"
+Cohesion: 0.29
+Nodes (6): 1. Planificador de playlists en el servidor, 2. SoundCloud en streaming, 3. Cuenta y reproducción de Spotify, 4. Verificación integrada, Notas, Tasks
 
 ### Community 293 - "fake_scdl"
 Cohesion: 0.40
 Nodes (3): fake_scdl(), run(), InlineThread
 
 ### Community 294 - "interact.cjs"
-Cohesion: 0.83
-Nodes (3): harness(), pageAct(), pageSnapshot()
+Cohesion: 0.38
+Nodes (6): harness(), pageAct(), pageSnapshot(), register(), zod@^4.6.7, zod
 
 ### Community 295 - "ADDED Requirements"
 Cohesion: 0.12
@@ -1429,8 +1407,8 @@ Cohesion: 0.14
 Nodes (13): ADDED Requirements, MODIFIED Requirements, Requirement: Control de la app iOS, Requirement: Interacción con la interfaz, Requirement: Sesión aislada, Scenario: App no arrancada, Scenario: Arranque por defecto, Scenario: Cierre (+5 more)
 
 ### Community 301 - "sync-transfer.cjs"
-Cohesion: 0.07
-Nodes (29): crypto, fingerprint(), nodeFs, path, convertForUpload(), CONVERTIBLE, {execFile}, fail() (+21 more)
+Cohesion: 0.12
+Nodes (19): convertForUpload(), CONVERTIBLE, {execFile}, fail(), json(), nodeCrypto, nodeFs, path (+11 more)
 
 ### Community 302 - "Diseño — Acceso LAN al AgentServer (Bonjour + token)"
 Cohesion: 0.15
@@ -1440,9 +1418,17 @@ Nodes (12): agent_info, Autenticación LAN, Bonjour, Channel(kind:), Checklist e
 Cohesion: 0.15
 Nodes (12): Análisis — Orquestador Backend (2026-12-11), Gestor (cierre), Handoff — 88aaf626-wave-ios-anadir-privacyinfo-xcprivacy-us, r1 — Revisión: Sin 'PrivacyInfo.xcprivacy in Resources' (0 coincidencias, d, r2 — Revisión: Las fuentes son [Wave, Shared] y [WaveWidgets, Shared], así, r3 — Revisión: t2 y t3 sin completar: no hay build (BUILD SUCCEEDED) ni com, Revisión — Revisor Backend (2026-12-11), Revisión — Revisor Backend (2026-12-11) (+4 more)
 
+### Community 304 - "Design"
+Cohesion: 0.33
+Nodes (5): Contrato HTTP (autenticación igual que `/api/uploads`), Decisiones, Design, Fuera de alcance, Lo que ya existe (no reescribir)
+
+### Community 305 - "devDependencies"
+Cohesion: 0.40
+Nodes (5): devDependencies, electron@43.7.7, electron-builder@26.15.3, @modelcontextprotocol/sdk@^1.32.2, electron-builder
+
 ### Community 306 - "Handoff — ffd40665-la-app-sigue-sin-ser-del-todo-negra-en-e"
-Cohesion: 0.17
-Nodes (11): Análisis — Analista iOS (2026-12-14), Handoff — ffd40665-la-app-sigue-sin-ser-del-todo-negra-en-e, r1 — Revisión: La cabecera sigue en safeAreaInset(edge: .top). Eso empuja e, r2 — Revisión: Con .environment(\.colorScheme, .dark) y Color.black fijos,, r3 — Revisión: Ocultar .tabBar con `expanded && section == item` y la anima, Revisión — Revisor iOS (2026-12-14), Revisión — Revisor iOS (2026-12-14), Revisión — Revisor iOS (2026-12-14) (+3 more)
+Cohesion: 0.15
+Nodes (12): Análisis — Analista iOS (2026-12-14), Handoff — ffd40665-la-app-sigue-sin-ser-del-todo-negra-en-e, r1 — Revisión: La cabecera sigue en safeAreaInset(edge: .top). Eso empuja e, r2 — Revisión: Con .environment(\.colorScheme, .dark) y Color.black fijos,, r3 — Revisión: Ocultar .tabBar con `expanded && section == item` y la anima, r7 — Revisión: Ocultar .tabBar con expanded && section == item no está comp, Revisión — Revisor iOS (2026-12-14), Revisión — Revisor iOS (2026-12-14) (+4 more)
 
 ### Community 308 - "Handoff — 6f2cdb4c-wave-desplegar-el-relay-de-reportes-en-e"
 Cohesion: 0.18
@@ -1457,8 +1443,8 @@ Cohesion: 0.20
 Nodes (10): 1. Alta temporal del dispositivo `relay-check`, 2. Despliegue: `deploy.sh`, 3. Comprobación: `check_relay.py`, 4. Prueba de extremo a extremo, 5. Revocar `relay-check`, 6. Rollback, Includes en los vhosts, Límites que se comprueban (+2 more)
 
 ### Community 311 - "smoke.cjs"
-Cohesion: 0.12
-Nodes (15): b64url(), crypto, fs, http, path, SCOPES, {app,BrowserWindow,dialog,net,Menu}, assert (+7 more)
+Cohesion: 0.22
+Nodes (9): {app,BrowserWindow,dialog,net,Menu}, assert, delay(), fs, http, os, path, sync (+1 more)
 
 ### Community 312 - "Handoff — 63965781-wave-ios-declarar-diagnostico-en-app-pri"
 Cohesion: 0.20
@@ -1488,9 +1474,9 @@ Nodes (7): AgentNavigation, `act`, Arranque del agente, Límites, Protocolo, `st
 Cohesion: 0.25
 Nodes (7): 1. Análisis, 2. Búsqueda, 3. Crítica del plan, 4. Código, 5. Revisión, 6. Cierre de la revisión y iPhone real (ticket 87035854), Tareas — 25800469-deteccion-de-errores-y-buzon-de-sugerenc
 
-### Community 321 - "wave_security.py"
-Cohesion: 0.08
-Nodes (11): run_scdl(), run_scdl_into_folder(), _soundcloud_set(), 1. Lógica en módulos nuevos, enganche mínimo al final, Fase 0 — Backend (2026-12-09), LimitTests, make_app(), SoundcloudTests (+3 more)
+### Community 321 - "make_app"
+Cohesion: 0.24
+Nodes (3): LimitTests, make_app(), register_limits()
 
 ### Community 324 - "Tareas — 0f41af68-cliente-que-descubra-waveagent-tcp-por-b"
 Cohesion: 0.29
@@ -1528,9 +1514,9 @@ Nodes (6): 1. Análisis, 2. Búsqueda, 3. Crítica del plan, 4. Código, 5. Revi
 Cohesion: 0.29
 Nodes (6): 1. Análisis, 2. Búsqueda, 3. Crítica del plan, 4. Código, 5. Revisión, Tareas — b6e99010-comando-logs-en-el-agentserver-de-ios
 
-### Community 333 - "Tasks"
-Cohesion: 0.07
-Nodes (17): _SharedLock, Contrato HTTP (autenticación igual que `/api/uploads`), Decisiones, Design, Fuera de alcance, Lo que ya existe (no reescribir), Context, Decisions (+9 more)
+### Community 333 - "_SharedLock"
+Cohesion: 0.16
+Nodes (6): _SharedLock, Context, Decisions, Design, Goals / Non-Goals, Risks / Trade-offs
 
 ### Community 334 - "SyncStatus"
 Cohesion: 0.33
@@ -1577,24 +1563,24 @@ Cohesion: 0.40
 Nodes (5): WaveWidgets, platform, settings, sources, type
 
 ## Knowledge Gaps
-- **269 isolated node(s):** `.body`, `.playerHeader`, `.swipeThreshold`, `.backGesture`, `.headerDismissGesture` (+264 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3022 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **269 isolated node(s):** `.body`, `.automaticDockActive`, `.showsDock`, `downloads`, `.icon` (+264 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3023 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `WaveAPI` connect `WaveAPI` to `AstralReporter`, `WavePlayer`, `Equatable`, `LocalStorageView`, `WaveDockLibraryView`, `SyncDownloadsTests`, `.body`, `SyncCoordinator`, `String`, `SwiftUI`, `Foundation`, `CloudLibrarySection`, `String`, `View`, `SyncEngine`, `PlaybackSong`, `SessionEvent`, `LocalSong`, `app.py`, `PlaybackHistoryEntry`, `WaveAuthTests`, `Data`, `BlobDownloader`, `XCTestCase`, `AddToSessionView`?**
-  _High betweenness centrality (0.118) - this node is a cross-community bridge._
+- **Why does `WaveAPI` connect `WaveAPI` to `AstralReporter`, `WavePlayer`, `Equatable`, `LocalStorageView`, `WaveDockLibraryView`, `SyncDownloadsTests`, `.body`, `SyncCoordinator`, `String`, `DownloadsTests`, `CloudLibrarySection`, `String`, `View`, `PlaybackSong`, `SessionEvent`, `LocalSong`, `UIKit`, `SyncEngineTests`, `app.py`, `PlaybackHistoryEntry`, `WaveAuthTests`, `BlobDownloader`, `XCTestCase`, `AddToSessionView`?**
+  _High betweenness centrality (0.136) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `WaveAPI` (e.g. with `.relayURL` and `.candidates()`) actually correct?**
   _`WaveAPI` has 31 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `.body`, `.playerHeader`, `.swipeThreshold` to the rest of the system?**
+- **What connects `.body`, `.automaticDockActive`, `.showsDock` to the rest of the system?**
   _269 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.059379217273954114 - nodes in this community are weakly interconnected._
-- **Why does `Fase 1: carátulas FLAC y WAV (2026-12-09)` connect `Handoff` to `library.cjs`, `app.py`?**
-  _High betweenness centrality (0.108) - this node is a cross-community bridge._
+- **Why does `Fase 1: carátulas FLAC y WAV (2026-12-09)` connect `Fase 4: iOS (2026-12-09)` to `library.cjs`, `app.py`, `XCTestCase`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `SyncCoordinator` (e.g. with `.body` and `.body`) actually correct?**
   _`SyncCoordinator` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **Should `WavePlayer` be split into smaller, more focused modules?**
-  _Cohesion score 0.0382262996941896 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0639269406392694 - nodes in this community are weakly interconnected._
