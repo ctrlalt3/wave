@@ -61,18 +61,10 @@ struct ExpandedPlayer: View {
         NavigationStack {
             GeometryReader { geometry in
                 if let song = player.current, geometry.size.width > geometry.size.height, geometry.size.width >= 440 {
-                    landscapePlayer(song, size: geometry.size)
-                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom) }
+                    // En horizontal la cabecera reserva su hueco para no tapar carátula, controles ni cola.
+                    landscapePlayer(song, size: geometry.size).safeAreaInset(edge: .top, spacing: 0) { playerHeader }
+                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom).overlay(alignment: .top) { playerHeader } }
             }.navigationTitle("").toolbar(.hidden, for: .navigationBar)
-                .overlay(alignment: .top) {
-                    HStack {
-                        Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
-                        Spacer()
-                        Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
-                    }.padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
-                        .buttonStyle(.plain).fontWeight(.light)
-                        .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
-                }
         }
             .background(Color.black.ignoresSafeArea())
             .environment(\.colorScheme, .dark)
@@ -84,6 +76,15 @@ struct ExpandedPlayer: View {
             .offset(x: reduceMotion ? 0 : backDrag, y: reduceMotion ? 0 : max(artworkDrag.height, headerDrag))
             .transaction { if reduceMotion { $0.animation = nil } }
             .sheet(item: $sessionSong) { AddToSessionView(addition: .song($0)) }
+    }
+    private var playerHeader: some View {
+        HStack {
+            Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
+            Spacer()
+            Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
+        }.padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
+            .buttonStyle(.plain).fontWeight(.light)
+            .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
     }
     private func portraitPlayer(size: CGSize, bottomInset: CGFloat) -> some View {
         List {
