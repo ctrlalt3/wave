@@ -68,13 +68,14 @@ struct ExpandedPlayer: View {
                     HStack {
                         Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
                         Spacer()
-                        Text("Reproduciendo").font(.title2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Spacer()
                         Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
-                    }.padding(.horizontal, 16).background(WaveTheme.background).buttonStyle(.plain).fontWeight(.light)
+                    }.padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
+                        .buttonStyle(.plain).fontWeight(.light)
                         .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
                 }
         }
+            .background(Color.black.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
             .overlay(alignment: .leading) {
                 // Reserve only the edge; artwork swipes and waveform seeking keep their gestures.
                 Color.clear.frame(width: 24).contentShape(Rectangle())
@@ -99,11 +100,12 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : WaveTheme.surface)
+                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : Color.black)
                         }
                     }
                 }
             }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
+            .scrollContentBackground(.hidden).background(Color.black)
             .coordinateSpace(name: "player")
     }
     /// Carátula a sangre con los controles dentro. Solo la imagen se mueve al deslizar.
@@ -145,7 +147,7 @@ struct ExpandedPlayer: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 16).padding(.bottom, 8 + bottomInset).padding(.top, 64)
-            .background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.25), .init(color: .black.opacity(0.9), location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+            .background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.25), .init(color: .black.opacity(0.9), location: 0.85), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
             .environment(\.colorScheme, .dark)
         }
         .frame(width: width, height: height).clipped()
@@ -201,7 +203,7 @@ struct ExpandedPlayer: View {
                     }
                 }.padding(.vertical, 12)
             }.frame(maxWidth: .infinity)
-        }.padding(.horizontal, 16).background(WaveTheme.background).onAppear { atTop = true }
+        }.padding(.horizontal, 16).background(Color.black).onAppear { atTop = true }
     }
     private var backGesture: some Gesture {
         DragGesture(minimumDistance: 18)
