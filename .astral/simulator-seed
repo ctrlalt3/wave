@@ -1,0 +1,34 @@
+#!/bin/bash
+# Siembra la biblioteca local de Wave iOS con 3 canciones de prueba (carpeta «Pruebas»).
+# Astral lo ejecuta tras instalar la app y antes de abrirla. Idempotente, sin red.
+# Variables: ASTRAL_APP_DATA (contenedor de datos de la app). Código ≠ 0 si falla.
+set -euo pipefail
+: "${ASTRAL_APP_DATA:?falta ASTRAL_APP_DATA}"
+SEED="$(cd "$(dirname "$0")" && pwd)/seed"
+ROOT="$ASTRAL_APP_DATA/Library/Application Support/WaveMusic"
+DEST="$ROOT/Music/Pruebas"
+mkdir -p "$DEST"
+for n in 1 2 3; do
+  [ -f "$SEED/$n.m4a" ] || { echo "falta $SEED/$n.m4a" >&2; exit 1; }
+  cp -f "$SEED/$n.m4a" "$DEST/$n.m4a"
+done
+/usr/bin/python3 - "$ROOT" <<'PY'
+import hashlib, json, os, sys
+root = sys.argv[1]
+manifest = os.path.join(root, "library.json")
+songs = json.load(open(manifest)) if os.path.exists(manifest) else []
+meta = {1: ("seed-pruebas-1", "Luz de Verano", "Artista Claro"),
+        2: ("seed-pruebas-2", "Noche Profunda", "Artista Oscuro"),
+        3: ("seed-pruebas-3", "Sin Caratula", "Artista Tres")}
+# Reemplaza solo las entradas de la carpeta Pruebas; no toca otra música.
+songs = [s for s in songs if s.get("folder") != "Pruebas"]
+for n, (sid, name, artist) in meta.items():
+    rel = f"Music/Pruebas/{n}.m4a"
+    path = os.path.join(root, rel)
+    st = os.stat(path)
+    songs.append({"id": sid, "file": rel, "folder": "Pruebas", "name": name, "artist": artist,
+                  "duration": 8, "hidden": False, "size": st.st_size, "mtime": st.st_mtime,
+                  "contentHash": hashlib.sha256(open(path, "rb").read()).hexdigest()})
+json.dump(songs, open(manifest, "w"), separators=(",", ":"))
+print(f"Wave seed: 3 canciones en Pruebas ({len(songs)} en la biblioteca)")
+PY

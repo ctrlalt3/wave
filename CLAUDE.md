@@ -32,6 +32,7 @@ Registrado en `.mcp.json`. Abre Wave aislada: datos temporales, música de prueb
 - `backend: "flask"` y `wave_api` usan el Flask instalado en `.venv`.
 - Cuentas reales solo si el usuario define `WAVE_MCP_REAL_SERVICES=1`.
 - iPhone real: `iproxy 7771 7771` y luego `ios_state` / `ios_act` (no requieren `wave_start`).
+- Simulador iOS: `.astral/simulator-seed` (Astral lo ejecuta tras instalar; usa `ASTRAL_APP_DATA`) deja 3 canciones en la carpeta «Pruebas» desde `.astral/seed/`; idempotente, solo reemplaza esa carpeta.
 
 ## Reglas
 - Cambios no triviales pasan por `openspec` (artefactos en español; encabezados y SHALL/MUST en inglés).
