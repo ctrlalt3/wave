@@ -63,7 +63,7 @@ struct ExpandedPlayer: View {
                 if let song = player.current, geometry.size.width > geometry.size.height, geometry.size.width >= 440 {
                     // En horizontal la cabecera reserva su hueco para no tapar carátula, controles ni cola.
                     landscapePlayer(song, size: geometry.size).safeAreaInset(edge: .top, spacing: 0) { playerHeader }
-                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom).overlay(alignment: .top) { playerHeader } }
+                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom).overlay(alignment: .top) { playerHeader.padding(.top, geometry.safeAreaInsets.top) } }
             }.navigationTitle("").toolbar(.hidden, for: .navigationBar)
         }
             .background(Color.black.ignoresSafeArea())

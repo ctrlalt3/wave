@@ -22,3 +22,4 @@
 - [x] r5 ignoresSafeArea(edges: .top) en la List y detector atTop: revisado en código (coordinateSpace queda dentro, minY=0 en reposo y negativo al desplazar); falta confirmar en iPhone · ios/Wave/PlayerViews.swift
 - [x] r6 Contraste fila activa (white 0.16 sobre negro, PlayerViews.swift:104 y 202): revisado en código, texto blanco sobre ~#292929 legible y coherente con el negro puro; sin cambios; falta confirmar en iPhone
 - [x] r7 Ocultar .tabBar con expanded && section == item: revisado en código (se oculta y reaparece con la misma condición, animación atada al mismo valor); falta confirmar en iPhone
+- [x] r8 Cabecera del reproductor: padding superior con safeAreaInsets.top en el overlay de portraitPlayer (ignoresSafeArea ampliaba el marco); compila para iPhone 17 Pro, sin capturas
