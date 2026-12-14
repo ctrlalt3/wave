@@ -93,7 +93,7 @@ struct ExpandedPlayer: View {
                     artworkCard(song, width: size.width, height: max(420, size.height + bottomInset), bottomInset: bottomInset)
                         .onGeometryChange(for: Bool.self) { $0.frame(in: .named("player")).minY >= -1 } action: { atTop = $0 }
                         .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.black)
-                    Section("Cola de reproducción · \(player.queue.count)") {
+                    Section {
                         ForEach(player.queue) { queued in
                             HStack(spacing: 0) {
                                 Button { player.play(queued, queue: player.queue) } label: {
@@ -103,6 +103,11 @@ struct ExpandedPlayer: View {
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
                                 .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? Color.white.opacity(0.16) : Color.black)
                         }
+                    } header: {
+                        // La cabecera de sección pinta su propio material (~#111): se fuerza negro puro.
+                        Text("Cola de reproducción · \(player.queue.count)").textCase(nil)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(Color.black).listRowInsets(EdgeInsets())
                     }
                 }
             }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
