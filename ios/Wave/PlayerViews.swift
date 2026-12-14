@@ -61,20 +61,13 @@ struct ExpandedPlayer: View {
         NavigationStack {
             GeometryReader { geometry in
                 if let song = player.current, geometry.size.width > geometry.size.height, geometry.size.width >= 440 {
-                    landscapePlayer(song, size: geometry.size)
-                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom) }
+                    // En horizontal la cabecera reserva su hueco para no tapar carátula, controles ni cola.
+                    landscapePlayer(song, size: geometry.size).safeAreaInset(edge: .top, spacing: 0) { playerHeader }
+                } else { portraitPlayer(size: geometry.size, bottomInset: geometry.safeAreaInsets.bottom).overlay(alignment: .top) { playerHeader.padding(.top, geometry.safeAreaInsets.top) } }
             }.navigationTitle("").toolbar(.hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    HStack {
-                        Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
-                        Spacer()
-                        Text("Reproduciendo").font(.title2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Spacer()
-                        Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
-                    }.padding(.horizontal, 16).background(WaveTheme.background).buttonStyle(.plain).fontWeight(.light)
-                        .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
-                }
         }
+            .background(Color.black.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
             .overlay(alignment: .leading) {
                 // Reserve only the edge; artwork swipes and waveform seeking keep their gestures.
                 Color.clear.frame(width: 24).contentShape(Rectangle())
@@ -84,6 +77,17 @@ struct ExpandedPlayer: View {
             .transaction { if reduceMotion { $0.animation = nil } }
             .sheet(item: $sessionSong) { AddToSessionView(addition: .song($0)) }
     }
+    private var playerHeader: some View {
+        HStack {
+            // Material oscuro propio: sobre carátulas claras el texto blanco sigue leyéndose.
+            Button(action: onClose) { Label("Volver", systemImage: "chevron.down").padding(.horizontal, 12).frame(minHeight: 36).background(.ultraThinMaterial, in: Capsule()) }
+                .frame(minHeight: 44)
+            Spacer()
+            Button(action: onClose) { Image(systemName: "xmark").frame(width: 36, height: 36).background(.ultraThinMaterial, in: Circle()).frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
+        }.environment(\.colorScheme, .dark).padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
+            .buttonStyle(.plain).fontWeight(.light)
+            .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
+    }
     private func portraitPlayer(size: CGSize, bottomInset: CGFloat) -> some View {
         List {
                 if let song = player.current {
@@ -91,7 +95,7 @@ struct ExpandedPlayer: View {
                     artworkCard(song, width: size.width, height: max(420, size.height + bottomInset), bottomInset: bottomInset)
                         .onGeometryChange(for: Bool.self) { $0.frame(in: .named("player")).minY >= -1 } action: { atTop = $0 }
                         .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.black)
-                    Section("Cola de reproducción · \(player.queue.count)") {
+                    Section {
                         ForEach(player.queue) { queued in
                             HStack(spacing: 0) {
                                 Button { player.play(queued, queue: player.queue) } label: {
@@ -99,12 +103,18 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? WaveTheme.selected : WaveTheme.surface)
+                                .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == queued.id ? Color.white.opacity(0.16) : Color.black)
                         }
+                    } header: {
+                        // La cabecera de sección pinta su propio material (~#111): se fuerza negro puro.
+                        Text("Cola de reproducción · \(player.queue.count)").textCase(nil)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(Color.black).listRowInsets(EdgeInsets())
                     }
                 }
-            }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
-            .coordinateSpace(name: "player")
+            }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).frame(maxWidth: .infinity, maxHeight: .infinity).listStyle(.plain).listSectionSpacing(0).listRowSpacing(0).environment(\.defaultMinListRowHeight, 0)
+            .scrollContentBackground(.hidden).background(Color.black)
+            .coordinateSpace(name: "player").ignoresSafeArea(edges: .top)
     }
     /// Carátula a sangre con los controles dentro. Solo la imagen se mueve al deslizar.
     private func artworkCard(_ song: PlaybackSong, width: CGFloat, height: CGFloat, bottomInset: CGFloat) -> some View {
@@ -145,7 +155,7 @@ struct ExpandedPlayer: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 16).padding(.bottom, 8 + bottomInset).padding(.top, 64)
-            .background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.25), .init(color: .black.opacity(0.9), location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
+            .background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.7), location: 0.25), .init(color: .black.opacity(0.9), location: 0.85), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
             .environment(\.colorScheme, .dark)
         }
         .frame(width: width, height: height).clipped()
@@ -196,12 +206,12 @@ struct ExpandedPlayer: View {
                                 }.buttonStyle(.plain)
                                 LikeButton(song: queued, compact: true)
                             }.modifier(WaveSongMenu(song: queued, queue: player.queue))
-                                .background(player.current?.id == queued.id ? WaveTheme.selected : .clear, in: RoundedRectangle(cornerRadius: 12))
+                                .background(player.current?.id == queued.id ? Color.white.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
                 }.padding(.vertical, 12)
             }.frame(maxWidth: .infinity)
-        }.padding(.horizontal, 16).background(WaveTheme.background).onAppear { atTop = true }
+        }.padding(.horizontal, 16).background(Color.black).onAppear { atTop = true }
     }
     private var backGesture: some Gesture {
         DragGesture(minimumDistance: 18)

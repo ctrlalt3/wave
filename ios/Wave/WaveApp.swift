@@ -57,6 +57,7 @@ struct WaveHome: View {
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var sync: SyncCoordinator
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var section: WaveSection = .local
     @State private var expanded = false
     @State private var showsSettings = false
@@ -206,8 +207,10 @@ struct WaveHome: View {
     }
     private func sidebar(_ layout: WaveAdaptiveLayout) -> some View {
         WaveSidebar(section: $section, expanded: $expanded, layout: layout, openSettings: { showsSettings = true }, openDock: { manualDock = true }, openSuggestion: { suggestionSection = section })
-            .frame(width: layout.sidebarWidth).clipped()
-            .accessibilityHidden(!layout.usesSidebar)
+            .frame(width: expanded ? 0 : layout.sidebarWidth).clipped()
+            .opacity(expanded ? 0 : 1)
+            .accessibilityHidden(!layout.usesSidebar || expanded)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: expanded)
     }
     private func handleWidgetURL(_ url: URL) {
         guard let destination = WaveWidgetDestination(url: url) else { return }
@@ -252,8 +255,9 @@ struct WaveHome: View {
         section = item
     }
 
-    // The player belongs to the tab's content area, so the native tab bar
-    // keeps its own safe area and remains outside both player presentations.
+    // The player belongs to the tab's content area. The native tab bar stays
+    // in the layout (its safe area is kept) but is hidden while the expanded
+    // player is open on that tab, and it returns when the player closes.
     private func playerPage(_ item: WaveSection, nativeAccessory: Bool = false) -> some View {
         ZStack {
             content(item)
@@ -267,7 +271,8 @@ struct WaveHome: View {
             if !expanded && (!nativeAccessory || layout.usesSidebar) { PlayerBar(expanded: $expanded) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).background(WaveTheme.background)
-        .toolbar(layout.usesSidebar ? .hidden : .visible, for: .tabBar)
+        .toolbar(layout.usesSidebar || (expanded && section == item) ? .hidden : .visible, for: .tabBar)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: expanded && section == item)
     }
 
     @ViewBuilder private func content(_ item: WaveSection) -> some View {
