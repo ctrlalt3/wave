@@ -10,7 +10,7 @@
 - [ ] safeAreaInset(edge: .top
 
 ## 3. Código
-- [ ] t1 Ocultar la barra de pestañas con el reproductor grande abierto · ios/Wave/WaveApp.swift · verify: xcodegen generate (en ios/) y xcodebuild build del esquema Wave sin errores; con el reproductor abierto no aparece la tab bar y reaparece al cerrarlo
+- [x] t1 Ocultar la barra de pestañas con el reproductor grande abierto · ios/Wave/WaveApp.swift · verify: xcodegen generate (en ios/) y xcodebuild build del esquema Wave sin errores; con el reproductor abierto no aparece la tab bar y reaparece al cerrarlo
 - [x] t2 Reproductor grande: fondo negro, cabecera transparente sin título y difuminado bajo la carátula · ios/Wave/PlayerViews.swift · verify: xcodebuild build sin errores; en simulador el reproductor grande es negro puro, sin texto «Reproduciendo», con la cabecera transparente sobre la carátula y un degradado a negro al final de la carátula antes de la cola
 - [ ] t3 Verificación final y revisión (dep: t1, t2) · ios/project.yml · verify: cd ios && xcodegen generate && xcodebuild -scheme Wave -destination 'generic/platform=iOS Simulator' build; tests de iOS existentes pasan; revisar visualmente claro y oscuro, vertical y horizontal
 
