@@ -112,7 +112,7 @@ struct ExpandedPlayer: View {
                             .background(Color.black).listRowInsets(EdgeInsets())
                     }
                 }
-            }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).waveLibraryStyle()
+            }.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent).frame(maxWidth: .infinity, maxHeight: .infinity).listStyle(.plain).listSectionSpacing(0).listRowSpacing(0).environment(\.defaultMinListRowHeight, 0)
             .scrollContentBackground(.hidden).background(Color.black)
             .coordinateSpace(name: "player").ignoresSafeArea(edges: .top)
     }
