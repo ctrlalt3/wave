@@ -18,3 +18,4 @@
 - [x] Revisar los cambios
 - [x] r1 Cabecera del reproductor como overlay(alignment: .top) sobre la carátula
 - [x] r2 Fila activa de la cola con Color.white.opacity(0.16): WaveTheme.selected (acento 12 %) no contrasta sobre negro puro
+- [x] r7 Ocultar .tabBar con expanded && section == item: revisado en código (se oculta y reaparece con la misma condición, animación atada al mismo valor); falta confirmar en iPhone
