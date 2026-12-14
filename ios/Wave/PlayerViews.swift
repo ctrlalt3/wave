@@ -79,10 +79,12 @@ struct ExpandedPlayer: View {
     }
     private var playerHeader: some View {
         HStack {
-            Button(action: onClose) { Label("Volver", systemImage: "chevron.down").frame(minHeight: 44) }
+            // Material oscuro propio: sobre carátulas claras el texto blanco sigue leyéndose.
+            Button(action: onClose) { Label("Volver", systemImage: "chevron.down").padding(.horizontal, 12).frame(minHeight: 36).background(.ultraThinMaterial, in: Capsule()) }
+                .frame(minHeight: 44)
             Spacer()
-            Button(action: onClose) { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
-        }.padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
+            Button(action: onClose) { Image(systemName: "xmark").frame(width: 36, height: 36).background(.ultraThinMaterial, in: Circle()).frame(width: 44, height: 44) }.accessibilityLabel("Cerrar reproductor")
+        }.environment(\.colorScheme, .dark).padding(.horizontal, 16).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 4)
             .buttonStyle(.plain).fontWeight(.light)
             .contentShape(Rectangle()).simultaneousGesture(headerDismissGesture)
     }
