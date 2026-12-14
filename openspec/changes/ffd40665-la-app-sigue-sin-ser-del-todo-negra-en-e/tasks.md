@@ -15,4 +15,4 @@
 - [ ] t3 Verificación final y revisión (dep: t1, t2) · ios/project.yml · verify: cd ios && xcodegen generate && xcodebuild -scheme Wave -destination 'generic/platform=iOS Simulator' build; tests de iOS existentes pasan; revisar visualmente claro y oscuro, vertical y horizontal
 
 ## 4. Revisión
-- [ ] Revisar los cambios
+- [x] Revisar los cambios
