@@ -56,6 +56,14 @@ Para un enlace de Spotify, el servidor SHALL leer las canciones con la cuenta co
 - **WHEN** Beatport solo tiene un remix distinto del de Spotify
 - **THEN** no se descarga y la canción aparece como sin coincidencia
 
+#### Scenario: Otra palabra de versión
+- **WHEN** Beatport solo tiene la canción con otra palabra de versión (`Live`, `Instrumental`, `Bass Boosted`, `Sped Up`…)
+- **THEN** no se descarga de Beatport y se busca la grabación exacta en SoundCloud
+
+#### Scenario: Otra duración en Beatport
+- **WHEN** Beatport tiene la canción con una duración que difiere más de 5 s de la de Spotify (p. ej. la versión extendida) y la coincidencia es segura (puntuación 0,82 o superior)
+- **THEN** se descarga la de Beatport y, además, la grabación exacta de SoundCloud si existe; si la coincidencia no es segura, no se descarga de Beatport
+
 #### Scenario: Playlist pública sin cuenta conectada
 - **WHEN** no hay cuenta de Spotify conectada y la página pública devuelve 100 canciones
 - **THEN** el estado indica que la lista puede estar incompleta

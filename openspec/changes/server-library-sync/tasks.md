@@ -9,6 +9,8 @@
 - [x] 0.5 Restringir CORS, añadir `ProxyFix` y endurecer `REMOTE_TOKEN` (solo cabecera, `chmod 600`); verificar con tests de cabeceras CORS y de límite de tasa por IP real
 - [x] 0.6 Mac: HTTPS obligatorio salvo localhost/LAN, token en `safeStorage`, cabecera `Authorization` en `server-client.cjs`/`cloud-client.cjs`, pantalla de alta con código; verificar con `npm test` (casos `http` público, privado, loopback y almacenamiento cifrado)
 - [x] 0.7 iOS: HTTPS salvo localhost/LAN, token en Keychain, `Authorization` en `WaveAPI` y `CloudLibrary`, pantalla de alta, URL de servidor única sin dominio por defecto; verificar con XCTest (`URLProtocol` mock con 401, Keychain)
+- [x] 0.9 Mac: aviso visible cuando el servidor va por `http` en la red local (D4), en Ajustes y en la línea de estado; verificar con `test/server-security.test.cjs` y wave-debug
+- [x] 0.10 iOS: el widget lee el token: `keychain-access-groups` compartido en Wave y WaveWidgets (project.yml) y migración del token ya guardado desde `WaveAPI.init`; verificar que compila (la migración en un iPhone real la comprueba la persona al instalar)
 - [x] 0.8 Documentar el orden de despliegue y la activación de `WAVE_AUTH_ENFORCE=1` en el README del servidor y verificar la secuencia en un servidor de pruebas con un cliente antiguo y uno nuevo
 
 ## 1. Servidor: índice, sync y transferencia

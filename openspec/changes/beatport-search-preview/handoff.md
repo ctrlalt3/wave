@@ -28,3 +28,6 @@ Wave reconstruida e instalada (copia anterior en `desktop/dist/backup-instalada/
 
 ## 3.3 con datos de prueba (2026-12-10)
 wave-debug + beatportdl falso + motor real (`engineDir` en `/Volumes/General/Archivos-tulopetas/Mac-2026-12-09/Music/DJ-Harmonic-Clone`; la ruta por defecto en `~/Music` ya no existe): 2 canciones pasan En cola → Descargando → Hecha y «Analizar al terminar» analiza las 2; un fallo muestra el motivo y sigue; «Detener» deja el resto en Cancelada. Único cambio: la cola ya no repite la URL en «Descargar sin ver» (`ui/downloads.js`). `npm test` 112/112. Falta solo la descarga real de 2 canciones (cuenta del usuario, sesión de beatportdl caducada).
+
+## Revisión de estado (2026-12-11)
+`npm test` en desktop: 188/188 (incluye el test nuevo del aviso http). Sin cambios de código en este cambio. Pendiente solo 3.3: descarga real de 2 canciones + análisis, con la sesión de beatportdl renovada por la persona.

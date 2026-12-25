@@ -78,7 +78,7 @@ class ParseLinkTests(unittest.TestCase):
                     "https://www.beatport.com:8443/track/a/1", "https://evil.beatport.com/track/a/1",
                     "https://spotify.com/track/a", "spotify:track:abc", "https://spotify.link/abc",
                     "https://www.beatport.com/artist/a/1", "https://www.beatport.com/label/a/1",
-                    "https://www.beatport.com/release/a/1", "https://open.spotify.com/album/abc",
+                    "https://open.spotify.com/album/abc",
                     "https://www.beatport.com/track/a;rm/1", "https://www.beatport.com/track/a/1/extra",
                     "https://www.beatport.com/track/a/x", "https://soundcloud.com/u/p", "https://[bad", "", None, 5]:
             self.assertIsNone(link_downloads.parse_link(url), url)
@@ -102,6 +102,25 @@ class BeatportDownloadTests(unittest.TestCase):
 
     def leftovers(self):
         return [p for p in self.bp.downloads.rglob("*") if p.is_file()]
+
+    def test_lossless_missing_retries_once_in_aac_and_restores_config(self):
+        config = self.bp.home / "beatportdl-config.yml"
+        config.write_text(config.read_text().replace("quality: high", "quality: lossless"))
+        original = config.read_text()
+        self.bp.script("if grep -q 'quality: lossless' beatportdl-config.yml; then "
+                       "echo 'request failed with status code: 400 - Requested quality is not available'; exit 1; fi\n"
+                       'mkdir -p out/list; echo aac > out/list/song.m4a\n' + EOF_LINE)
+        job = self.download()
+        self.assertEqual(job["status"], "done", job)
+        self.assertEqual(job["new_count"], 1, job)
+        self.assertEqual(len(self.bp.calls()), 2)
+        self.assertEqual(config.read_text(), original)
+
+    def test_forbidden_says_the_subscription_is_not_active(self):
+        self.bp.script("echo 'request failed with status code: 403 - Invalid subscription status'; exit 1")
+        job = self.download()
+        self.assertEqual(job["status"], "error", job)
+        self.assertIn("suscripción", job["error"])
 
     def test_success_moves_and_indexes_only_new_files(self):
         (self.bp.downloads / "old.mp3").write_bytes(b"old")

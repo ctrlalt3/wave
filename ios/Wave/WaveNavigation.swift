@@ -58,6 +58,7 @@ struct WaveSongMenu: ViewModifier {
             if song.mediaItem == nil && song.url != nil {
                 Button { addingToSession = true } label: { Label("Añadir a Sesión", systemImage: "folder.badge.plus") }
             }
+            ShareSongButton(song: song)
             if player.current?.id == song.id {
                 Button { player.toggle() } label: { Label(player.playing ? "Pausar" : "Continuar", systemImage: player.playing ? "pause.fill" : "play.fill") }
             }

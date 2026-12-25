@@ -13,11 +13,11 @@ from link_downloads import LinkError
 from wave_security import is_soundcloud_url
 
 MIN_SCORE = 0.82  # stricter than Beatport: anyone can upload anything to SoundCloud
-TOLERANCE = 5  # seconds
+TOLERANCE = beatport_match.TOLERANCE
+OWN_REMIX_GAP = 2  # seconds: stricter than TOLERANCE, an own remix of the same length is the song itself
+ARTICLES = {"the", "a", "an"}  # «Last Airbender» is «The Last Airbender»
+DRM = "En SoundCloud solo está protegida (DRM)."
 TIMEOUT = 10 * 60
-# The score alone lets unrequested versions through (a remix by the right artist reaches 0.88).
-_VERSION = re.compile(r"\b(remix|rework|edit|dub|bootleg|flip|vip|mashup|sped[\s_-]*up|slowed|nightcore|live|"
-                      r"instrumental|karaoke|cover)\b", re.I)
 log = logging.getLogger("wave.links")
 
 
@@ -29,11 +29,8 @@ def _resolve_scdl_bin():
 
 
 SCDL_BIN = _resolve_scdl_bin()
-
-
-def _versions(text):
-    text = re.sub(r"\b(radio edit|original mix)\b", " ", text, flags=re.I)  # the plain version
-    return {re.sub(r"[\s_-]", "", word.lower()) for word in _VERSION.findall(text)}
+# scdl names single tracks "[id] uploader - title" by default.
+NAME_FORMAT = ["--name-format", "%(uploader)s - %(title)s"]
 
 
 def score(song, raw):
@@ -44,14 +41,19 @@ def score(song, raw):
     title = raw.get("title") or ""
     if not song["duration"] or not song["artists"] or raw.get("policy") in ("BLOCK", "SNIP"):
         return 0
-    if abs((raw.get("duration") or 0) / 1000 - song["duration"]) > TOLERANCE:
+    gap = abs((raw.get("duration") or 0) / 1000 - song["duration"])
+    if gap > TOLERANCE:
         return 0
+    # «(Shogun Remix)» on Shogun's own upload of the very same length is the plain song.
+    if gap <= OWN_REMIX_GAP and not beatport_match.versions(song["name"]):
+        names = "|".join(re.escape(a) for a in song["artists"])
+        title = re.sub(rf"[(\[]\s*(?:{names})\s+(?:remix|edit|vip|bootleg)\s*[)\]]", " ", title, flags=re.I)
     # Every version word of the song must be there, and no other one.
-    versions = _versions(title)
-    if _versions(song["name"]) - versions or versions - _versions(song["original"]):
+    versions = beatport_match.versions(title)
+    if beatport_match.versions(song["name"]) - versions or versions - beatport_match.versions(song["original"]):
         return 0
     # The whole song title must be there: «Hold On» is not «Hold On Tight».
-    if not (set(beatport_match._words(song["title"])) <= set(beatport_match._words(title))
+    if not (set(beatport_match._words(song["title"])) - ARTICLES <= set(beatport_match._words(title))
             or beatport_match._compact(song["title"]) in beatport_match._compact(title)):
         return 0
     uploader = (raw.get("user") or {}).get("username") or ""
@@ -69,31 +71,44 @@ def score(song, raw):
     return best
 
 
+def _drm(raw):
+    """Every stream is encrypted (cbc-/ctr- protocols): scdl cannot download it, and must not try to."""
+    protocols = [((t or {}).get("format") or {}).get("protocol") or ""
+                 for t in ((raw.get("media") or {}).get("transcodings") or [])]
+    return bool(protocols) and all(p.startswith(("cbc-", "ctr-")) for p in protocols)
+
+
 def find(song):
-    """URL of the best accepted result, or None. Without Spotify's duration nothing is accepted."""
+    """URL of the best accepted result without DRM, or None. Raises LinkError(DRM) when the only accepted
+    copies are protected. Without Spotify's duration nothing is accepted."""
     if not song["duration"] or not song["artists"]:
         return None
     artist = song["artists"][0]
     queries = dict.fromkeys(" ".join(q.split()) for q in (
         f"{artist} {song['title']} {song['mix']}", f"{artist} {song['title']}"))
+    protected = False  # an accepted copy was seen, all of them with DRM
     for query in queries:
         try:
             results = soundcloud_stream._api("search/tracks", q=query[:200], limit=20).get("collection") or []
         except Exception:
             log.exception("soundcloud search failed")
             raise LinkError("SoundCloud no responde.") from None
-        accepted = [(score(song, r), r["permalink_url"]) for r in results
-                    if is_soundcloud_url(r.get("permalink_url"))]
-        best = max(accepted, key=lambda item: item[0], default=(0, None))
-        if best[0] >= MIN_SCORE:
-            return best[1]
+        accepted = sorted(((score(song, r), r) for r in results if is_soundcloud_url(r.get("permalink_url"))),
+                          key=lambda item: -item[0])
+        accepted = [r for value, r in accepted if value >= MIN_SCORE]
+        protected |= bool(accepted)
+        for r in accepted:
+            if not _drm(r):
+                return r["permalink_url"]
+    if protected:
+        raise LinkError(DRM)
     return None
 
 
 def download(url, staging, timeout=TIMEOUT):
     """The audio files scdl leaves in `staging`."""
     try:
-        result = subprocess.run([SCDL_BIN, "-l", url, "--path", str(staging), "--no-playlist-folder", "--onlymp3"],
+        result = subprocess.run([SCDL_BIN, "-l", url, "--path", str(staging), "--no-playlist-folder", *NAME_FORMAT],
                                 capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         log.exception("scdl failed")

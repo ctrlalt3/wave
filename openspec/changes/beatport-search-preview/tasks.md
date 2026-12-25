@@ -35,3 +35,4 @@
 - 2.1: yt-dlp no devuelve canciones de páginas de perfil de SoundCloud (0 entradas); en ese caso la app ofrece «Descargar sin ver».
 - 1.2 verificado con tests y credenciales falsas (`test/beatport.test.cjs`); la renovación contra Beatport aún no se ha ejecutado.
 - Pendiente: 3.3. La cola, la cancelación y «Analizar al terminar» están implementadas (cola y cancelación probadas con un beatportdl falso); falta la descarga real de 2 canciones, que requiere confirmación del usuario porque consume su cuenta.
+- 2026-12-11: `npm test` 188/188 (la suite creció desde los 112 del handoff). Todo lo demás sigue hecho; 3.3 queda abierta solo por la descarga real de 2 canciones, que hace la persona tras iniciar sesión en beatportdl.

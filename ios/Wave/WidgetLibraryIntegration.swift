@@ -46,7 +46,7 @@ extension WavePlayer {
 enum WaveWidgetBootstrap {
     static func refresh() async {
         do {
-            let address = WaveServer.address()
+            let address = (try? WaveAPI(server: WaveServer.address()))?.base.absoluteString ?? WaveServer.address()
             try await WaveWidgetBrowserService.shared.configureServer(address)
             let songs = try await LocalLibraryStorage(root: WavePlaybackStorage.root).read()
             let items = songs.filter { !$0.hidden }.map { song in

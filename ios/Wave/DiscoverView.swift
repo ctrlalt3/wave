@@ -81,7 +81,7 @@ struct DiscoverSection: View {
             if let api {
                 let tracks = try await api.tracks(folder: folder)
                 await preferences.synchronizeServer(api)
-                songs = try tracks.map { try PlaybackSong.server($0, api: api) }
+                songs = try tracks.map { try local.song(for: $0, api: api) }
             } else {
                 songs = local.songs(in: folder, recursive: true).map { local.playable($0) }
             }
@@ -421,7 +421,7 @@ struct DiscoverFolderButton: View {
             if let api {
                 let tracks = try await api.tracks(folder: folder)
                 await preferences.synchronizeServer(api)
-                candidates = try tracks.map { try PlaybackSong.server($0, api: api) }
+                candidates = try tracks.map { try local.song(for: $0, api: api) }
             } else {
                 candidates = local.songs(in: folder, recursive: true).filter { !$0.hidden }.map { local.playable($0) }
             }

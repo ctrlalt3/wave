@@ -28,13 +28,17 @@ extension SyncCoordinator {
         return WaveTrack.splitFilledArtist(name: stem, artist: folder, folder: folder)
     }
 
-    /// Del iPhone si está descargada; si no, desde el servidor cuando hay conexión.
-    func sessionSong(_ path: String) -> PlaybackSong? {
+    /// Del iPhone si está descargada (en Music/ o en la biblioteca local, por sha); si no, desde el servidor cuando hay conexión.
+    func sessionSong(_ path: String, library: LocalLibrary? = nil) -> PlaybackSong? {
         guard let file = session.file(at: path) else { return nil }
         let name = SessionIndex.name(path)
         let (title, by) = sessionTitleArtist(path)
         let track = WaveTrack(name: title, artist: by, duration: file.duration, relPath: path, filename: name)
         if let url = sessionCopy(path) {
+            return PlaybackSong(track: track, url: url, source: "local", identity: "session:" + path, sha256: file.sha)
+        }
+        if let library, let copy = library.localCopy(of: track, base: api?.base ?? URL(fileURLWithPath: "/"), serverHash: file.sha),
+           let url = copy.url, FileManager.default.fileExists(atPath: url.path) {
             return PlaybackSong(track: track, url: url, source: "local", identity: "session:" + path, sha256: file.sha)
         }
         guard session.files[path] != nil, let api, let url = try? api.audioURL(track) else { return nil }

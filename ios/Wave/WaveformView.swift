@@ -57,8 +57,10 @@ actor WaveformCache {
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Waveforms", isDirectory: true)
         let key = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
         let file = directory.appendingPathComponent(key + ".json")
+        // La onda de un archivo no cambia: vale 30 días, o hasta que el archivo local sea más nuevo que ella.
+        let changed = url.isFileURL ? (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) : nil
         if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-           Date().timeIntervalSince(modified) < 86_400,
+           Date().timeIntervalSince(modified) < 30 * 86_400, changed.map({ $0 <= modified }) ?? true,
            let data = try? Data(contentsOf: file), let values = try? JSONDecoder().decode([Double].self, from: data), !values.isEmpty {
             return values
         }
@@ -70,6 +72,7 @@ actor WaveformCache {
 }
 
 enum WaveformAnalyzer {
+    static let remoteLimit: Int64 = 20 * 1_048_576
     static func read(_ source: URL) async -> [Double]? {
         var temporary: URL?
         defer { if let temporary { try? FileManager.default.removeItem(at: temporary) } }
@@ -77,7 +80,14 @@ enum WaveformAnalyzer {
             let url: URL
             if source.isFileURL { url = source }
             else {
-                let (download, response) = try await URLSession.shared.download(for: WaveAPI.configured(for: source)?.authorizedRequest(source) ?? URLRequest(url: source))
+                // Para dibujar la onda hay que bajar el archivo entero, aparte del que ya se está reproduciendo:
+                // solo si es pequeño. Un flac o wav grande gastaba datos y batería; queda la barra de progreso.
+                let request = WaveAPI.configured(for: source)?.authorizedRequest(source) ?? URLRequest(url: source)
+                var head = request
+                head.httpMethod = "HEAD"
+                let (_, info) = try await URLSession.shared.data(for: head)
+                guard let size = (info as? HTTPURLResponse)?.expectedContentLength, (1...remoteLimit).contains(size) else { return nil }
+                let (download, response) = try await URLSession.shared.download(for: request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     try? FileManager.default.removeItem(at: download); return nil
                 }

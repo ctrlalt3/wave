@@ -170,6 +170,7 @@ struct ExpandedPlayer: View {
                     Image(systemName: "folder.badge.plus").font(.body.weight(.light)).frame(width: 44, height: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel("Añadir a Sesión")
             }
+            ShareSongButton(song: song, iconOnly: true).buttonStyle(.plain)
             LikeButton(song: song, compact: compact)
         }
     }

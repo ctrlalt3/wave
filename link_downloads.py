@@ -44,9 +44,12 @@ def parse_link(url):
         if m := re.fullmatch(r"/track/([a-z0-9-]+)/([0-9]+)", path):
             return {"service": "beatport", "type": "track", "id": m[2],
                     "url": f"https://www.beatport.com/track/{m[1]}/{m[2]}"}
-        if m := re.fullmatch(r"/(?:playlists/share|library/playlists)/([0-9]+)", path):
+        if m := re.fullmatch(r"/(?:playlists/share|library/playlists|playlists)/([0-9]+)", path):
             return {"service": "beatport", "type": "playlist", "id": m[1],
                     "url": f"https://www.beatport.com/playlists/share/{m[1]}"}
+        if m := re.fullmatch(r"/(release|chart)/([a-z0-9-]+)/([0-9]+)", path):
+            return {"service": "beatport", "type": m[1], "id": m[3],
+                    "url": f"https://www.beatport.com/{m[1]}/{m[2]}/{m[3]}"}
     elif host == SPOTIFY_HOST:
         if m := re.fullmatch(r"/(track|playlist)/([A-Za-z0-9]+)", path):
             return {"service": "spotify", "type": m[1], "id": m[2],
@@ -98,13 +101,39 @@ def _clean(line):
     return re.sub(r"[A-Za-z0-9_.\-]{30,}", "***", line)[:200]
 
 
+NO_QUALITY = "Requested quality is not available"
+# Beatport only sells some tracks in AAC: when lossless is missing, retry once at this quality.
+FALLBACK_QUALITY = "high"  # 256 kbps AAC
+
+
 def _reason(line):
     """A beatportdl error line, in Spanish for the app."""
     if "Territory Restricted" in line:
         return "No está disponible en el país del servidor."
+    if NO_QUALITY in line:
+        return "Beatport no la tiene en la calidad pedida."
+    if re.search(r"status code\D{0,3}403", line):
+        return "Beatport no deja descargar con tu cuenta: revisa que la suscripción esté activa."
     if code := re.search(r"status code\D{0,3}([0-9]{3})", line):
         return f"Beatport rechazó la descarga (error {code[1]})."
     return "beatportdl falló: " + _clean(line)
+
+
+@contextlib.contextmanager
+def _quality(home, quality):
+    """beatportdl reads its quality only from its config: swap it for one run (we hold the Beatport lock)."""
+    config = home / "beatportdl-config.yml"
+    original = config.read_text(encoding="utf-8")
+    config.write_text(re.sub(r"(?m)^(\s*quality\s*:).*$", rf"\1 {quality}", original), encoding="utf-8")
+    try:
+        yield
+    finally:
+        config.write_text(original, encoding="utf-8")
+
+
+def _configured_quality(home):
+    match = re.search(r"(?m)^\s*quality\s*:\s*[\"']?([\w-]+)", (home / "beatportdl-config.yml").read_text(encoding="utf-8"))
+    return match[1] if match else ""
 
 
 def run_beatportdl(url, base_dir, staging, timeout=TIMEOUT, on_start=None):
@@ -122,21 +151,35 @@ def run_beatportdl(url, base_dir, staging, timeout=TIMEOUT, on_start=None):
             for path in new_files():
                 path.unlink(missing_ok=True)
 
-        try:
-            result = subprocess.run([str(home / "beatportdl"), url], cwd=home, stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                    errors="replace", timeout=timeout)
-        except subprocess.TimeoutExpired:
-            discard()
-            raise LinkError("La descarga de Beatport tardó demasiado.") from None
-        errors, prompt_eof = [], False
-        for line in re.split(r"[\r\n]+", result.stdout or ""):
-            line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", line).strip()
-            # When it finishes, beatportdl asks for another link; with stdin closed that is not a failure.
-            if "Error reading input string: EOF" in line:
-                prompt_eof = True
-            elif "status code" in line or "Territory Restricted" in line or line.startswith("ERROR"):
-                errors.append(_reason(line))
+        def run():
+            try:
+                result = subprocess.run([str(home / "beatportdl"), url], cwd=home, stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                        errors="replace", timeout=timeout)
+            except subprocess.TimeoutExpired:
+                discard()
+                raise LinkError("La descarga de Beatport tardó demasiado.") from None
+            errors, prompt_eof, no_quality = [], False, False
+            for line in re.split(r"[\r\n]+", result.stdout or ""):
+                line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", line).strip()
+                # When it finishes, beatportdl asks for another link; with stdin closed that is not a failure.
+                if "Error reading input string: EOF" in line:
+                    prompt_eof = True
+                elif "status code" in line or "Territory Restricted" in line or line.startswith("ERROR"):
+                    errors.append(_reason(line))
+                    no_quality |= NO_QUALITY in line
+            return result, errors, prompt_eof, no_quality
+
+        result, errors, prompt_eof, no_quality = run()
+        if no_quality and _configured_quality(home) == "lossless":
+            first = set(new_files())
+            with _quality(home, FALLBACK_QUALITY):
+                result, errors, prompt_eof, _ = run()
+            # The retry asks for the whole link again: drop AAC copies of tracks the first run got in lossless.
+            names = {p.stem for p in first}
+            for path in set(new_files()) - first:
+                if path.stem in names:
+                    path.unlink(missing_ok=True)
         if result.returncode and not prompt_eof:
             discard()
             raise LinkError(errors[0] if errors else f"beatportdl terminó con código {result.returncode}.")

@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import time
 import unicodedata
 
@@ -17,8 +18,10 @@ from link_downloads import LinkError, SetupError, beatport_lock
 API = "https://api.beatport.com/v4/"
 CLIENT_ID = "0GIvkCltVIuPkkwSJHp6NDb3s0potTjLBQr388Dd"  # public id from the API documentation
 DOWNLOAD_SCORE = 0.62  # what the Mac calls «alta» or «media»
+SURE_SCORE = 0.82  # needed when the length differs: «Greed of Sound» is not «Sound Of Destruction»
 DELAYS = (0.5, 1.5)
 EXPIRED = "La sesión de Beatport del servidor ha caducado. Inicia sesión otra vez con beatportdl."
+_login_failed_at = 0.0  # after a failed login, wait: a whole playlist must not start hundreds of them
 
 
 def _request(method, url, **kwargs):
@@ -67,7 +70,7 @@ class Client:
             if self._fresh(credentials, rejected):
                 return credentials["access_token"]
             if not credentials.get("refresh_token"):
-                raise SetupError(EXPIRED)
+                return self._relogin(credentials)
             response = _request("POST", API + "auth/o/token/", data={
                 "grant_type": "refresh_token", "refresh_token": credentials["refresh_token"],
                 "client_id": CLIENT_ID})
@@ -76,13 +79,32 @@ class Client:
             except ValueError:
                 data = {}
             if not response.ok or not data.get("access_token"):
-                raise SetupError(EXPIRED)
+                return self._relogin(credentials)
             credentials.update(data, issued_at=int(time.time()))
             temp = self.file.with_name(f"{self.file.name}.wave-{os.getpid()}.tmp")
             with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as handle:
                 json.dump(credentials, handle)
             os.replace(temp, self.file)
             return credentials["access_token"]
+
+    def _relogin(self, old):
+        """Beatport refused the refresh: beatportdl logs in again with the account in its own config
+        (Wave never reads it). Same as desktop/beatport-client.cjs: any search, then its saved session."""
+        global _login_failed_at
+        binary = self.file.parent / "beatportdl"
+        if time.time() - _login_failed_at < 300 or not os.access(binary, os.X_OK):
+            raise SetupError(EXPIRED)
+        self.file.write_text(json.dumps({**old, "issued_at": 0}))  # makes beatportdl renew even if it looks valid
+        try:
+            subprocess.run([str(binary)], cwd=binary.parent, input="wave\n", text=True,
+                           capture_output=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        credentials = self._read()
+        if credentials.get("access_token") != old.get("access_token") and self._fresh(credentials, None):
+            return credentials["access_token"]
+        _login_failed_at = time.time()
+        raise SetupError(EXPIRED)
 
     def search(self, query):
         rejected = None
@@ -106,7 +128,7 @@ class Client:
 
 def _candidate(raw):
     return {"id": int(raw["id"]), "slug": raw.get("slug") or "", "title": raw.get("name") or "",
-            "mix": raw.get("mix_name") or "",
+            "mix": raw.get("mix_name") or "", "duration": (raw.get("length_ms") or 0) / 1000,
             "artists": [a.get("name") or "" for a in raw.get("artists") or []],
             "remixers": [a.get("name") or "" for a in raw.get("remixers") or []]}
 
@@ -124,6 +146,20 @@ _REMIX = re.compile(r"\b(remix|rework|edit|dub|bootleg|flip|vip|mashup)\b", re.I
 _GENERIC = re.compile(r"\b(remix|rework|edit|dub|bootleg|flip|vip|mashup|extended|original|club|radio|mix|version|"
                       r"hard|techno|ht|schranz|hardstyle|rave|free|dl|download|the)\b", re.I)
 _PARENS = r"\s*[(\[][^)\]]*[)\]]"
+
+
+# Words that make another recording of the same song: both sides must carry the same ones.
+TOLERANCE = 5  # seconds: the same recording lasts the same on every service
+_VERSION = re.compile(r"\b(remix|rework|edit|dub|bootleg|flip|vip|mashup|sped[\s_-]*up|slowed|nightcore|live|"
+                      r"instrumentals?|karaoke|cover|a[\s_-]*cc?apella|bass[\s_-]*boost(?:ed)?|8d|reverb)\b", re.I)
+
+
+def versions(text):
+    """{"live", "instrumental", "remix"...} in `text`. «Original Mix» and «Radio Edit» are the plain version."""
+    text = re.sub(r"\b(radio edit|original mix)\b", " ", text or "", flags=re.I)
+    words = {re.sub(r"[\s_-]", "", word.lower()) for word in _VERSION.findall(text)}
+    aliases = {"instrumentals": "instrumental", "bassboosted": "bassboost", "acappella": "acapella"}
+    return {aliases.get(word, word) for word in words}
 
 
 def normalize_name(value):
@@ -196,6 +232,9 @@ def score(source, candidate):
     """0-1. source: {title, mix, artists}; candidate: {title, mix, artists, remixers}."""
     title_text, mix = candidate["title"], candidate["mix"]
     remixers = candidate.get("remixers") or []
+    # Another version word («Live», «Instrumental») is another recording. The length is only a doubt: see exact().
+    if versions(source.get("name") or f"{source['title']} {source['mix']}") != versions(f"{title_text} {mix}"):
+        return 0
     # Beatport sometimes leaves the version in the title: «Paro Hour (Luciid VIP)» + «Original Mix».
     inside = re.search(r"[(\[]([^)\]]*)[)\]]", title_text)
     if inside and _REMIX.search(inside[1]):
@@ -223,6 +262,26 @@ def score(source, candidate):
     return math.floor(min(cap, 0.55 * title + 0.33 * artist + 0.12 * version) * 100 + 0.5) / 100
 
 
+def exact(source, candidate):
+    """Same length as the source (±TOLERANCE), or nothing to compare. Services sometimes differ by a few seconds."""
+    return not (source.get("duration") and candidate.get("duration")) \
+        or abs(source["duration"] - candidate["duration"]) <= TOLERANCE
+
+
+def same_song(source, candidate):
+    """Same title and one same artist, whole names. «Drum Talk» by «Restricted Access UK» is not
+    «Kick Drum Talk» by «Restricted»: a different length needs this."""
+    title = _compact(re.sub(_PARENS, "", candidate["title"]))
+    names = {_compact(a) for a in candidate["artists"] + (candidate.get("remixers") or [])}
+    return bool(title) and title == _compact(source["title"]) and any(_compact(a) in names for a in source["artists"])
+
+
+def downloadable(match):
+    """Good enough to download: the usual bar when the length matches; the same song, surely, when it differs."""
+    return bool(match) and match["score"] >= DOWNLOAD_SCORE \
+        and (match["exact"] or (match["score"] >= SURE_SCORE and match.get("same", False)))
+
+
 def find_on_beatport(search, source):
     """The best candidate (with its "score") above 0.5, or None. `search(query)` returns candidates."""
     artist = source["artists"][0] if source["artists"] else ""
@@ -233,9 +292,12 @@ def find_on_beatport(search, source):
         if len(query) < 2:
             continue
         for item in search(query)[:25]:
-            value = score(source, item)
-            if not best or value > best["score"]:
-                best = {**item, "score": value}
-        if best and best["score"] >= 0.82:
+            found = {**item, "score": score(source, item), "exact": exact(source, item),
+                     "same": same_song(source, item)}
+            # Downloadable first, then the exact length, then the score.
+            key = lambda c: (downloadable(c), c["exact"], c["score"])  # noqa: E731
+            if not best or key(found) > key(best):
+                best = found
+        if best and best["score"] >= SURE_SCORE and best["exact"]:
             break
     return best if best and best["score"] > 0.5 else None

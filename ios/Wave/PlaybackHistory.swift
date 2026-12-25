@@ -83,6 +83,7 @@ struct PlaybackHistoryView: View {
     @EnvironmentObject private var history: PlaybackHistory
     @EnvironmentObject private var local: LocalLibrary
     @EnvironmentObject private var player: WavePlayer
+    @EnvironmentObject private var sync: SyncCoordinator
     @State private var error: String?
     var body: some View {
         List {
@@ -111,9 +112,14 @@ struct PlaybackHistoryView: View {
             guard let base = entry.serverBase else { error = "No se guardó el servidor de esta canción."; return }
             do {
                 let api = try WaveAPI(server: base)
-                let song = try PlaybackSong.server(entry.track, api: api)
+                let song = try local.song(for: entry.track, api: api)
                 player.play(song, queue: [song])
             } catch { self.error = error.localizedDescription }
+        case "local" where entry.id.hasPrefix("session:"):
+            guard let song = sync.sessionSong(String(entry.id.dropFirst("session:".count)), library: local) else {
+                error = "Esta canción ya no está en la sesión."; return
+            }
+            player.play(song, queue: [song])
         case "local":
             guard let match = local.songs.first(where: { local.playable($0).id == entry.id }) else {
                 error = "Esta canción ya no está en tu biblioteca local."; return

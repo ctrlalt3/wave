@@ -33,6 +33,7 @@ targets:
       path: Wave/Wave.entitlements
       properties:
         com.apple.security.application-groups: [group.app.wave.music]
+        keychain-access-groups: ["$(AppIdentifierPrefix)app.wave.music.shared"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.wave.music.ios
@@ -42,6 +43,8 @@ targets:
         CURRENT_PROJECT_VERSION: '47'
     dependencies:
       - target: WaveWidgets
+        embed: true
+      - target: WaveShare
         embed: true
     info:
       path: Info.plist
@@ -72,6 +75,7 @@ targets:
       path: WaveWidgets/WaveWidgets.entitlements
       properties:
         com.apple.security.application-groups: [group.app.wave.music]
+        keychain-access-groups: ["$(AppIdentifierPrefix)app.wave.music.shared"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.wave.music.ios.widgets
@@ -87,6 +91,44 @@ targets:
         CFBundleDisplayName: Wave Widgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  WaveShare:
+    type: app-extension
+    platform: iOS
+    # Sin WavePlaybackIntent: los intents del widget no pintan nada en la hoja de compartir.
+    sources:
+      - WaveShare
+      - Shared/DownloadLink.swift
+      - Shared/ShareInbox.swift
+      - Shared/WaveServer.swift
+      - Shared/WaveWidgetBrowser.swift
+      - Shared/WaveWidgetState.swift
+    entitlements:
+      path: WaveShare/WaveShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.wave.music]
+        keychain-access-groups: ["$(AppIdentifierPrefix)app.wave.music.shared"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.wave.music.ios.share
+        MARKETING_VERSION: '0.16.6'
+        CURRENT_PROJECT_VERSION: '47'
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: WaveShare/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Wave
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
   WaveAgent:
     type: application
     platform: iOS

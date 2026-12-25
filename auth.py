@@ -98,7 +98,10 @@ class AuthStore:
 def bearer_token():
     header = request.headers.get("Authorization", "")
     scheme, _, value = header.partition(" ")
-    return value.strip() if scheme.lower() == "bearer" else ""
+    if scheme.lower() == "bearer":
+        return value.strip()
+    # The web page: <audio> and <img> cannot send headers. SameSite=Strict keeps other sites from using it.
+    return request.cookies.get("wave_device", "").strip()
 
 
 def register_auth(app, base_dir, enforce=None, db_path=None, exempt=("/api/remote/play",)):

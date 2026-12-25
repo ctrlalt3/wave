@@ -75,7 +75,7 @@ struct WaveAPI {
         guard let url = parts.url else { throw Failure(message: "Dirección no válida.") }
         base = url
         self.session = session
-        self.token = token ?? WaveKeychain.token(host: host)
+        self.token = token ?? WaveKeychain.migratedToken(host: host)
     }
 
     static func safePath(_ path: String) -> Bool {

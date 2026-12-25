@@ -1,40 +1,7 @@
 import Foundation
+import UserNotifications
 
 /// Descargas por enlace: el servidor baja la música (SoundCloud o Beatport; Spotify vía Beatport) a la carpeta elegida.
-
-enum DownloadLink {
-    static let rejection = "Solo se admiten enlaces de SoundCloud, o de una canción o playlist de Beatport o Spotify."
-
-    private static let language = "^(/(intl-)?[a-z]{2})?"
-    private static let beatport = language + "/(track/[a-z0-9-]+|playlists/share|library/playlists)/[0-9]+/?$"
-    private static let spotify = language + "/(track|playlist)/[A-Za-z0-9]+/?$"
-
-    /// El enlace listo para enviar, o nil si no se admite. Mismas reglas que el servidor (https, host y ruta).
-    static func normalize(_ text: String) -> String? {
-        var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty, value.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else { return nil }
-        if !value.contains("://") { value = "https://" + value }
-        guard let parts = URLComponents(string: value), parts.scheme?.lowercased() == "https",
-              parts.user == nil, parts.password == nil, parts.port == nil || parts.port == 443,
-              let host = parts.host?.lowercased() else { return nil }
-        let path = parts.percentEncodedPath
-        let accepted = switch host {
-        case "beatport.com", "www.beatport.com": path.range(of: beatport, options: .regularExpression) != nil
-        case "open.spotify.com": path.range(of: spotify, options: .regularExpression) != nil
-        default: isSoundCloud(host) && path.count > 1
-        }
-        return accepted ? value : nil
-    }
-
-    /// Cuánto esperar al servidor: SoundCloud corta a los 10 minutos; Beatport y Spotify pueden tardar una hora.
-    static func timeout(_ link: String) -> TimeInterval {
-        isSoundCloud(URLComponents(string: link)?.host?.lowercased() ?? "") ? 12 * 60 : 65 * 60
-    }
-
-    private static func isSoundCloud(_ host: String) -> Bool {
-        host == "soundcloud.com" || host.hasSuffix(".soundcloud.com")
-    }
-}
 
 enum DownloadDestination {
     static let fallback = "Descargas"
@@ -54,40 +21,12 @@ enum DownloadDestination {
         return (library, session.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 
-    static func label(_ folder: String) -> String {
-        SessionIndex.contains(folder) ? folder.dropFirst(SessionIndex.root.count + 1).replacingOccurrences(of: "/", with: " › ") : folder
-    }
-}
+    static func label(_ folder: String) -> String { ShareDestinations.label(folder) }
 
-struct DownloadStatus: Decodable, Equatable {
-    let status: String
-    var error: String? = nil
-    var newCount: Int? = nil
-    var skipped: Int? = nil
-    var total: Int? = nil
-    var doneCount: Int? = nil
-    var unmatched: [Missing]? = nil
-    var partial: Bool? = nil
-    enum CodingKeys: String, CodingKey {
-        case status, error, skipped, total, unmatched, partial, newCount = "new_count", doneCount = "done_count"
-    }
-
-    /// Una canción que el servidor no pudo descargar.
-    struct Missing: Decodable, Equatable {
-        let title: String
-        var reason: String? = nil
-    }
-
-    var progress: String {
-        guard let total, total > 1, let doneCount else { return "Descargando en el servidor…" }
-        return "Descargando en el servidor: \(doneCount) de \(total)…"
-    }
-
-    var summary: String {
-        let added = newCount ?? 0, repeated = skipped ?? 0
-        if added == 0 { return repeated > 0 ? "Ya estaba en esa carpeta." : "No se añadió ninguna canción." }
-        let text = added == 1 ? "1 canción nueva" : "\(added) canciones nuevas"
-        return repeated > 0 ? text + (repeated == 1 ? ", 1 ya estaba." : ", \(repeated) ya estaban.") : text + "."
+    /// Lo que ve la extensión de compartir: las mismas opciones, con las etiquetas ya calculadas.
+    static func shared(folders: [String], sessionPaths: [String], last: String) -> ShareDestinations {
+        let options = options(folders: folders, sessionPaths: sessionPaths)
+        return ShareDestinations(library: options.library, session: options.session.map { .init(path: $0, label: label($0)) }, last: last)
     }
 }
 
@@ -102,16 +41,7 @@ extension WaveAPI {
         return try Self.downloadJob(data, code: code)
     }
 
-    static func downloadJob(_ data: Data, code: Int) throws -> String {
-        struct Response: Decodable { var job_id: String?; var folder: String?; var error: String? }
-        let response = try? JSONDecoder().decode(Response.self, from: data)
-        if code == 200, let id = response?.job_id {
-            // Un servidor sin actualizar ignora la carpeta y no devuelve `folder`: la música no llegaría ahí.
-            guard response?.folder != nil else { throw Failure(message: "El servidor es antiguo y no puede guardar en una carpeta. Actualízalo.") }
-            return id
-        }
-        throw Failure(message: response?.error ?? "El servidor no pudo iniciar la descarga (HTTP \(code)).")
-    }
+    static func downloadJob(_ data: Data, code: Int) throws -> String { try DownloadLink.job(data, code: code) }
 
     /// nil si el servidor no conoce el trabajo.
     func downloadStatus(_ job: String) async throws -> DownloadStatus? {
@@ -134,7 +64,7 @@ extension WaveAPI {
     }
 }
 
-/// Las descargas pedidas desde este iPhone mientras la app está abierta.
+/// Las descargas pedidas desde este iPhone: en la app o desde la hoja de compartir.
 @MainActor
 final class DownloadQueue: ObservableObject {
     enum State: Equatable {
@@ -148,16 +78,43 @@ final class DownloadQueue: ObservableObject {
         let url: String
         let folder: String
         var state = State.sending
+        /// Pedida desde la hoja de compartir: al acabar, aviso local.
+        var fromShare = false
         /// Lo último que dijo el servidor: progreso y canciones que faltan.
         var status: DownloadStatus? = nil
     }
 
+    /// Una sola cola para toda la app: los trabajos compartidos se siguen aunque Descargas no esté abierta.
+    static let shared = DownloadQueue()
+
     @Published private(set) var items: [Item] = []
+    private weak var sync: SyncCoordinator?
+
+    /// Recoge al instante lo que comparte la extensión, aunque la app esté en segundo plano con música.
+    func listen(sync: SyncCoordinator) {
+        guard self.sync == nil else { return }
+        self.sync = sync
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(), { _, _, _, _, _ in
+            Task { @MainActor in if let sync = DownloadQueue.shared.sync { DownloadQueue.shared.adoptShared(sync: sync) } }
+        }, ShareInbox.notification as CFString, nil, .deliverImmediately)
+    }
 
     func add(url: String, folder: String, sync: SyncCoordinator) {
         let item = Item(url: url, folder: folder)
         items.insert(item, at: 0)
         run(item, sync: sync)
+    }
+
+    /// Recoge los trabajos enviados desde la extensión de compartir y los sigue como los pedidos aquí.
+    func adoptShared(sync: SyncCoordinator, root: URL? = ShareInbox.root) {
+        for shared in ShareInbox.take(root: root) {
+            let item = Item(url: shared.url, folder: shared.folder, state: .queued, fromShare: true)
+            items.insert(item, at: 0)
+            Task {
+                do { try await follow(shared.job, item: item, sync: sync) }
+                catch { set(item.id, .failed(error.localizedDescription)) }
+            }
+        }
     }
 
     func retry(_ item: Item, sync: SyncCoordinator) {
@@ -167,7 +124,21 @@ final class DownloadQueue: ObservableObject {
     }
 
     private func set(_ id: UUID, _ state: State) {
-        if let index = items.firstIndex(where: { $0.id == id }) { items[index].state = state }
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].state = state
+        if items[index].fromShare { notify(items[index]) }
+    }
+
+    /// Aviso local cuando acaba algo pedido desde la hoja de compartir.
+    private func notify(_ item: Item) {
+        let content = UNMutableNotificationContent()
+        switch item.state {
+        case .done(let summary): content.title = "Descarga terminada"; content.body = summary + " · " + DownloadDestination.label(item.folder)
+        case .failed(let error): content.title = "La descarga falló"; content.body = error
+        default: return
+        }
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: item.id.uuidString, content: content, trigger: nil))
     }
 
     private func run(_ item: Item, sync: SyncCoordinator) {
@@ -189,16 +160,22 @@ final class DownloadQueue: ObservableObject {
     private func follow(_ job: String, item: Item, sync: SyncCoordinator) async throws {
         // Pasado este plazo el servidor ya no va a terminar.
         let deadline = Date().addingTimeInterval(DownloadLink.timeout(item.url))
+        let fromShare = item.fromShare
         let item = item.id
         while true {
             try await Task.sleep(for: .seconds(2))
-            guard let api = sync.api else { set(item, .unreachable); continue }
             let status: DownloadStatus?
-            do { status = try await api.downloadStatus(job) }
-            catch is URLError { set(item, .unreachable); continue }
+            do {
+                if let api = sync.api { status = try await api.downloadStatus(job) }
+                // Compartir no depende del interruptor «Conectado»: usa el servidor y el token de las extensiones.
+                else if fromShare { status = try await DownloadStatus.fetch(job) }
+                else { set(item, .unreachable); continue }
+            } catch is URLError { set(item, .unreachable); continue }
             guard let status else { return set(item, .failed("El servidor ya no tiene esta descarga.")) }
             if let index = items.firstIndex(where: { $0.id == item }) { items[index].status = status }
             switch status.status {
+            case "done" where status.addedNothing:
+                return set(item, .failed("No se pudo descargar."))
             case "done":
                 set(item, .done(status.summary))
                 await sync.run(.change)
@@ -210,6 +187,33 @@ final class DownloadQueue: ObservableObject {
                 set(item, status.status == "queued" ? .queued : .downloading)
             }
         }
+    }
+}
+
+/// Una fila de una carpeta del servidor: una canción, o una de su playlist que no se pudo descargar.
+enum FolderEntry: Identifiable {
+    case track(WaveTrack)
+    case missing(DownloadStatus.Missing, index: Int)
+
+    var id: String {
+        switch self {
+        case .track(let track): "track:" + track.id
+        case .missing(_, let index): "missing:\(index)"
+        }
+    }
+
+    var track: WaveTrack? { if case .track(let track) = self { track } else { nil } }
+
+    /// Con `inPlace`, cada una tras la canción que la precede en la playlist (sin ella, al principio;
+    /// si esa canción no se ve, al final). Si no, todas al final.
+    static func merge(_ tracks: [WaveTrack], missing: [DownloadStatus.Missing], inPlace: Bool) -> [FolderEntry] {
+        let numbered = missing.enumerated().map { (song: $0.element, entry: FolderEntry.missing($0.element, index: $0.offset)) }
+        guard inPlace else { return tracks.map(FolderEntry.track) + numbered.map(\.entry) }
+        let shown = Set(tracks.map(\.id))
+        let byAnchor = Dictionary(grouping: numbered.filter { $0.song.after.map(shown.contains) == true }) { $0.song.after! }
+        return numbered.filter { $0.song.after == nil }.map(\.entry)
+            + tracks.flatMap { [FolderEntry.track($0)] + (byAnchor[$0.id] ?? []).map(\.entry) }
+            + numbered.filter { $0.song.after.map { !shown.contains($0) } == true }.map(\.entry)
     }
 }
 
@@ -304,6 +308,24 @@ final class LinkedPlaylists: ObservableObject {
             } catch {
                 failures[folder] = error.localizedDescription
             }
+        }
+    }
+}
+
+/// Muestra los avisos de descarga también con Wave en primer plano.
+final class DownloadNotifications: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = DownloadNotifications()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    /// Al arrancar: el delegado y, si aún no se ha decidido, el permiso.
+    static func prepare() async {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = shared
+        if await center.notificationSettings().authorizationStatus == .notDetermined {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
         }
     }
 }

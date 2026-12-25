@@ -60,6 +60,27 @@ class MatchTests(unittest.TestCase):
                 self.assertRaises(link_downloads.LinkError):
             soundcloud_match.find(SONG)
 
+    def test_a_missing_article_or_the_artists_own_remix_tag_is_the_same_song(self):
+        airbender = _song("The Last Airbender (VIP)", ["SLVL"], 150500)
+        self.assertTrue(self.accepted(sc("SLVL - Last Airbender (VIP)", "slvlmusic", 150.5), airbender))
+        shogun = _song("CAN YOU FEEL MY HEART", ["Shogun"], 246000)
+        own = sc("CAN YOU FEEL MY HEART (SHOGUN REMIX) [FREE DL]", "SHOGUN", 246)
+        self.assertTrue(self.accepted(own, shogun))
+        self.assertFalse(self.accepted({**own, "duration": 249000}, shogun))  # own remix of another length
+        self.assertFalse(self.accepted(sc("CAN YOU FEEL MY HEART (KATO REMIX)", "SHOGUN", 246), shogun))
+
+    def test_drm_copies_are_skipped_and_named(self):
+        def drm(result):
+            return {**result, "media": {"transcodings": [{"format": {"protocol": "ctr-encrypted-hls"}},
+                                                         {"format": {"protocol": "cbc-encrypted-hls"}}]}}
+        locked, free = drm(sc("Lumen - Night Drive")), {**sc("Night Drive", "Lumen"),
+                                                        "media": {"transcodings": [{"format": {"protocol": "hls"}}]}}
+        with mock.patch.object(soundcloud_match.soundcloud_stream, "_api", return_value={"collection": [locked, free]}):
+            self.assertEqual(soundcloud_match.find(SONG), free["permalink_url"])
+        with mock.patch.object(soundcloud_match.soundcloud_stream, "_api", return_value={"collection": [locked]}), \
+                self.assertRaisesRegex(link_downloads.LinkError, "DRM"):
+            soundcloud_match.find(SONG)
+
 
 if __name__ == "__main__":
     unittest.main()

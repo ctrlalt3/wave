@@ -47,7 +47,7 @@ final class WavePlayer: ObservableObject {
             updateRemoteLike()
         }
     }
-    @Published private(set) var playing = false { didSet { if oldValue != playing { publishWidgetSnapshot(force: true) } } }
+    @Published private(set) var playing = false { didSet { if oldValue != playing { updateTicker(); publishWidgetSnapshot(force: true) } } }
     let progress = WavePlaybackProgress()
     var elapsed: Double {
         get { progress.elapsed }
@@ -69,6 +69,7 @@ final class WavePlayer: ObservableObject {
     private lazy var music = MPMusicPlayerController.applicationQueuePlayer
     private var deviceNotificationsStarted = false
     private var timer: AnyCancellable?
+    private var tickerInterval: TimeInterval?
     private var interruptedWhilePlaying = false
     private var observations = Set<AnyCancellable>()
     private var seekGeneration = 0
@@ -81,23 +82,17 @@ final class WavePlayer: ObservableObject {
 
 
     init() {
-        timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect().sink { [weak self] _ in
-            guard let self else { return }
-            if self.current?.mediaItem != nil { self.syncDevicePlayback(); return }
-            let seconds = self.player.currentTime().seconds
-            let position = seconds.isFinite ? max(0, seconds) : 0
-            if !self.seeking && position != self.elapsed { self.elapsed = position }
-            let length = self.player.currentItem?.duration.seconds ?? 0
-            if length.isFinite && length > 0 && length != self.duration { self.duration = length }
-            self.updateNowPlaying()
-            self.publishWidgetSnapshot()
+        for name in [UIApplication.didBecomeActiveNotification, UIApplication.didEnterBackgroundNotification] {
+            NotificationCenter.default.publisher(for: name).receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.updateTicker() }.store(in: &observations)
         }
         player.publisher(for: \.timeControlStatus)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
-                guard self?.current?.mediaItem == nil else { return }
-                self?.playing = status == .playing
-                self?.updateNowPlaying()
+                guard let self, self.current?.mediaItem == nil else { return }
+                self.refreshProgress()
+                self.playing = status == .playing
+                self.updateNowPlaying()
             }.store(in: &observations)
         NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
             .receive(on: DispatchQueue.main)
@@ -405,6 +400,37 @@ final class WavePlayer: ObservableObject {
             self.cacheWidgetArtwork(self.nowPlayingArtwork)
             self.updateNowPlaying()
         }
+    }
+
+    /// Solo hay tic mientras suena: cada 0,5 s con la app a la vista, cada 15 s en segundo plano
+    /// (basta para guardar la posición). En pausa, nada: el temporizador permanente gastaba batería.
+    private func updateTicker() {
+        let active = UIApplication.shared.applicationState == .active
+        let interval: TimeInterval? = playing ? (active ? 0.5 : 15) : nil
+        guard interval != tickerInterval else { return }
+        tickerInterval = interval
+        timer = interval.map {
+            Timer.publish(every: $0, tolerance: $0 / 5, on: .main, in: .common).autoconnect()
+                .sink { [weak self] _ in self?.tick() }
+        }
+    }
+
+    private func tick() {
+        if current?.mediaItem != nil { syncDevicePlayback(); return }
+        // La pantalla de bloqueo calcula la posición sola con la velocidad: solo se reescribe si cambia la duración.
+        if refreshProgress() { updateNowPlaying() }
+        publishWidgetSnapshot()
+    }
+
+    /// Lee la posición del AVPlayer; devuelve si cambió la duración.
+    @discardableResult private func refreshProgress() -> Bool {
+        let seconds = player.currentTime().seconds
+        let position = seconds.isFinite ? max(0, seconds) : 0
+        if !seeking && position != elapsed { elapsed = position }
+        let length = player.currentItem?.duration.seconds ?? 0
+        guard length.isFinite && length > 0 && length != duration else { return false }
+        duration = length
+        return true
     }
 
     private func updateNowPlaying() {

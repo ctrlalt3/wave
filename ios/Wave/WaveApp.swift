@@ -127,8 +127,14 @@ struct WaveHome: View {
             if WavePlaybackStorage.read() != nil { await player.restoreWidgetQueue() }
             player.publishWidgetLibrary(localCount: local.songs.count, favoritesCount: preferences.state.favorites.count, playlistsCount: preferences.state.visiblePlaylists.count)
             publishWidgetCatalog()
+            publishShareDestinations()
+            DownloadQueue.shared.listen(sync: sync)
+            DownloadQueue.shared.adoptShared(sync: sync)
+            await DownloadNotifications.prepare()
         }
-        .task(id: synchronizationServer) {
+        // Solo con la app a la vista: en segundo plano (música sonando) pedía al servidor cada 15 s.
+        .task(id: "\(synchronizationServer)|\(phase == .active)") {
+            guard phase == .active else { return }
             while !Task.isCancelled {
                 await synchronizeFavorites()
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
@@ -142,7 +148,8 @@ struct WaveHome: View {
             }
         }
         .onChange(of: phase) { _, value in
-            if value == .active { Task { await AstralReporter.shared.flush() }; sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
+            if value == .active { Task { await AstralReporter.shared.flush() }; DownloadQueue.shared.adoptShared(sync: sync); sync.foreground(); Task { await synchronizeFavorites() }; player.publishWidgetSnapshot(force: true); scheduleAutomaticCloudSync() }
+            if value == .background { publishShareDestinations() }
         }
         .onChange(of: automaticDockActive) { _, active in if !active { dockDismissed = false } }
         .onChange(of: layout.isLandscape) { _, landscape in if !landscape { manualDock = false } }
@@ -170,6 +177,13 @@ struct WaveHome: View {
             Button("Aceptar") { preferences.error = nil }
         } message: { Text(preferences.error ?? "") }
     }
+    /// Destinos para la extensión de compartir, aunque no se haya abierto Descargas. Sin índice aún, no pisa lo publicado.
+    private func publishShareDestinations() {
+        let folders = sync.folders.map(\.name)
+        guard !folders.isEmpty else { return }
+        let last = UserDefaults.standard.string(forKey: "wave.downloads.folder") ?? DownloadDestination.fallback
+        ShareInbox.publish(DownloadDestination.shared(folders: folders, sessionPaths: Array(sync.session.files.keys), last: last))
+    }
     private func publishWidgetCatalog() {
         #if WAVE_AGENT
         return
@@ -179,7 +193,8 @@ struct WaveHome: View {
             WaveWidgetBrowserItem(id: song.id, title: song.name, subtitle: song.artist, kind: .song, playbackID: local.playable(song).id, folderPath: song.folder)
         }
         let folders = Array(Set(LocalSong.playlistFolders(for: local.songs)).union(local.customFolders)).sorted()
-        let server = synchronizationServer
+        // Corregida como la usa la app («https://https://…» al pegar): el widget y la hoja de compartir no la arreglan.
+        let server = (try? WaveAPI(server: synchronizationServer))?.base.absoluteString ?? synchronizationServer
         widgetCatalogTask?.cancel()
         widgetCatalogTask = Task {
             do {
@@ -301,6 +316,7 @@ struct WaveHome: View {
 
 struct ServerLibraryView: View {
     @EnvironmentObject private var preferences: LibraryPreferences
+    @EnvironmentObject private var local: LocalLibrary
     @AppStorage(WaveServer.key) private var server = ""
     @AppStorage("wave.connected") private var connected = false
     @State private var folders: [WaveFolder] = []
@@ -312,8 +328,17 @@ struct ServerLibraryView: View {
     var body: some View {
         List {
             if !connected {
-                WaveMessage(title: "Estás sin conexión.", detail: "Conéctate para ver la biblioteca del servidor.").listRowBackground(Color.clear)
+                let downloaded = downloadedFolders
+                WaveMessage(title: "Estás sin conexión.", detail: downloaded.isEmpty ? "Conéctate para ver la biblioteca del servidor." : "Puedes escuchar lo que descargaste. Conéctate para ver el resto.").listRowBackground(Color.clear)
                 Button("Conectar") { connected = true }
+                if !downloaded.isEmpty {
+                    Section {
+                        ForEach(downloaded, id: \.self) { folder in
+                            NavigationLink { LocalTracksView(folder: folder, playlistTitle: folder) } label: { LocalPlaylistRow(folder: folder) }
+                                .listRowBackground(WaveTheme.surface).listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
+                        }
+                    } header: { WaveSectionHeader(title: "En este iPhone") }
+                }
             }
             if loading { ProgressView("Conectando con Wave…").listRowBackground(Color.clear) }
             if let error {
@@ -352,6 +377,13 @@ struct ServerLibraryView: View {
             .fullScreenCover(item: $discoverSession) { DiscoverFeed(session: $0) }
     }
     private var total: Int { folders.reduce(0) { $0 + $1.count } }
+    /// Carpetas del servidor con canciones descargadas en el iPhone; se escuchan sin conexión.
+    private var downloadedFolders: [String] {
+        guard let base = try? WaveAPI(server: server).base.absoluteString else { return [] }
+        let names = local.songs.filter { $0.cloudServer == base && $0.cloudPath != nil }.map(\.folder)
+        return Set(names).filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
     @MainActor private func load() async {
         guard connected else { return }
         let requestedServer = server
@@ -382,17 +414,28 @@ struct ServerFolderView: View {
     @State private var sort: TrackSort = .manual
     @State private var advanced = false
     @State private var hidden = Set<String>()
+    @State private var filter: TrackFilter = .all
     @State private var saving = false
     @State private var downloading = false
     @State private var downloadNotice: String?
+    /// Las canciones de la playlist seguida que no se pudieron descargar en la última actualización.
+    @State private var missing: [DownloadStatus.Missing] = []
     @EnvironmentObject private var player: WavePlayer
-    private var visible: [WaveTrack] { sort.sorted(tracks.filter { (advanced || !hidden.contains($0.id)) && (!favoritesOnly || preferences.liked(api.base.absoluteString + $0.id)) && (search.isEmpty || ($0.name + " " + $0.artist).localizedCaseInsensitiveContains(search)) }) }
+    /// Lo que se ve de la lista: con el orden personalizado, las que faltan en su sitio de la playlist.
+    private func entries(_ visible: [WaveTrack]) -> [FolderEntry] {
+        guard !allTracks, filter == .all else { return visible.map(FolderEntry.track) }
+        let shown = missing.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+        return FolderEntry.merge(visible, missing: shown, inPlace: sort == .manual)
+    }
+    private var visible: [WaveTrack] { sort.sorted(tracks.filter { (advanced || !hidden.contains($0.id)) && (!(favoritesOnly || filter == .liked) || preferences.liked(api.base.absoluteString + $0.id)) && (filter != .downloaded || (try? local.song(for: $0, api: api))?.source == "local") && (search.isEmpty || ($0.name + " " + $0.artist).localizedCaseInsensitiveContains(search)) }) }
     var body: some View {
         let visible = self.visible
+        let entries = self.entries(visible)
+        let missingCount = entries.count - visible.count
         return List {
-            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear)
+            TrackTools(sort: $sort, advanced: $advanced, filter: $filter, filterOptions: favoritesOnly ? [.all, .downloaded] : TrackFilter.allCases).listRowBackground(Color.clear)
             if let first = visible.first(where: { !hidden.contains($0.id) }) {
-                Button { player.play(first, queue: visible.filter { !hidden.contains($0.id) }, api: api) } label: {
+                Button { play(first, queue: visible.filter { !hidden.contains($0.id) }) } label: {
                     Label("Reproducir playlist", systemImage: "play.fill")
                 }.listRowBackground(WaveTheme.selected)
             }
@@ -405,25 +448,19 @@ struct ServerFolderView: View {
             if loading { ProgressView("Cargando canciones…").listRowBackground(Color.clear) }
             if let error { Text(error).foregroundStyle(WaveTheme.danger).listRowBackground(Color.clear) }
             if !loading && error == nil && visible.isEmpty { WaveMessage(title: "No hay canciones visibles.", detail: "Prueba otra búsqueda o carpeta.").listRowBackground(Color.clear) }
-            Section("\(visible.count) canciones") {
-                ForEach(visible) { track in
-                    HStack(spacing: 0) {
-                        Button { player.play(track, queue: visible.filter { !hidden.contains($0.id) || $0.id == track.id }, api: api) } label: {
-                            TrackRow(track: track, active: player.current?.id == api.base.absoluteString + track.id, advanced: advanced, remoteCover: api.artworkURL(for: track))
-                                .opacity(hidden.contains(track.id) ? 0.5 : 1)
-                        }.buttonStyle(.plain)
-                        if let song = try? PlaybackSong.server(track, api: api) { LikeButton(song: song) }
-                    }.modifier(WaveServerSongMenu(track: track, tracks: visible, api: api))
-                        .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == api.base.absoluteString + track.id ? WaveTheme.selected : WaveTheme.surface)
-                        .swipeActions {
-                            Button(hidden.contains(track.id) ? "Mostrar" : "Ocultar") { Task { await setHidden(track) } }.tint(WaveTheme.accent).disabled(saving)
-                        }.moveDisabled(sort != .manual || !search.isEmpty || saving || favoritesOnly)
+            Section(missingCount == 0 ? "\(visible.count) canciones" : "\(visible.count) canciones · faltan \(missingCount)") {
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .missing(let song, _): missingRow(song).listRowInsets(EdgeInsets()).listRowBackground(WaveTheme.surface).moveDisabled(true)
+                    case .track(let track): trackRow(track, visible: visible)
+                    }
                 }
                 .onMove { offsets, destination in
-                    var reordered = visible
+                    var reordered = entries
                     reordered.move(fromOffsets: offsets, toOffset: destination)
-                    let visibleIDs = Set(reordered.map(\.id))
-                    let paths = reordered.map(\.id) + tracks.filter { !visibleIDs.contains($0.id) }.map(\.id)
+                    let order = reordered.compactMap(\.track)
+                    let visibleIDs = Set(order.map(\.id))
+                    let paths = order.map(\.id) + tracks.filter { !visibleIDs.contains($0.id) }.map(\.id)
                     Task { await saveOrder(paths) }
                 }
             }
@@ -436,8 +473,35 @@ struct ServerFolderView: View {
                     Button { Task { await preferences.addFolder(folder.name, source: .server, server: api.base.absoluteString) } } label: { Image(systemName: "text.badge.plus") }
                         .accessibilityLabel("Añadir carpeta como playlist").disabled(!preferences.ready || preferences.saving)
                 }
-                EditButton().disabled(sort != .manual || !search.isEmpty || saving || favoritesOnly)
+                EditButton().disabled(sort != .manual || !search.isEmpty || saving || favoritesOnly || filter != .all)
             }
+    }
+    private func trackRow(_ track: WaveTrack, visible: [WaveTrack]) -> some View {
+        HStack(spacing: 0) {
+            Button { play(track, queue: visible.filter { !hidden.contains($0.id) || $0.id == track.id }) } label: {
+                TrackRow(track: track, active: player.current?.id == api.base.absoluteString + track.id, advanced: advanced, remoteCover: api.artworkURL(for: track))
+                    .opacity(hidden.contains(track.id) ? 0.5 : 1)
+            }.buttonStyle(.plain)
+            if let song = try? PlaybackSong.server(track, api: api) { LikeButton(song: song) }
+        }.modifier(WaveServerSongMenu(track: track, tracks: visible, api: api))
+            .listRowInsets(EdgeInsets()).listRowBackground(player.current?.id == api.base.absoluteString + track.id ? WaveTheme.selected : WaveTheme.surface)
+            .swipeActions {
+                Button(hidden.contains(track.id) ? "Mostrar" : "Ocultar") { Task { await setHidden(track) } }.tint(WaveTheme.accent).disabled(saving)
+            }.moveDisabled(sort != .manual || !search.isEmpty || saving || favoritesOnly || filter != .all)
+    }
+    /// Una canción de la playlist que no está en la carpeta: se ve, pero no se puede reproducir.
+    private func missingRow(_ song: DownloadStatus.Missing) -> some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 6).strokeBorder(WaveTheme.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .frame(width: 52, height: 52)
+                .overlay { Image(systemName: "questionmark").foregroundStyle(WaveTheme.secondary) }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(song.title).font(.subheadline.weight(.medium)).foregroundStyle(WaveTheme.secondary).lineLimit(2)
+                Text("Falta · " + (song.reason ?? "No se pudo descargar.")).font(.caption).foregroundStyle(WaveTheme.secondary).lineLimit(3)
+            }
+        }.padding(.vertical, 6).padding(.leading, 12).padding(.trailing, 8)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .accessibilityElement(children: .combine)
     }
     @MainActor private func load() async {
         loading = true; error = nil
@@ -451,6 +515,16 @@ struct ServerFolderView: View {
         }
         catch is CancellationError { }
         catch { self.error = error.localizedDescription }
+        // Solo las playlists seguidas lo saben; si no responde, la carpeta se ve igual.
+        if !allTracks, let playlists = try? await api.linkedPlaylists() {
+            missing = playlists.first { $0.folder == folder.name }?.unmatched ?? []
+        }
+    }
+    /// Si la canción está descargada en el iPhone suena la copia; si no, se reproduce desde el servidor.
+    private func play(_ track: WaveTrack, queue: [WaveTrack]) {
+        let song = { (track: WaveTrack) in try local.song(for: track, api: api) }
+        do { player.play(try song(track), queue: try queue.map(song)) }
+        catch { player.error = error.localizedDescription; AstralReporter.shared.record(error, section: "player") }
     }
     @MainActor private func downloadPlaylist() async {
         guard !downloading else { return }
@@ -625,10 +699,7 @@ struct LocalTracksView: View {
         let visible = self.visible
         let children = self.children
         return List {
-            TrackTools(sort: $sort, advanced: $advanced).listRowBackground(Color.clear)
-            if !favoritesOnly {
-                Toggle("Solo favoritas", isOn: $likedOnly).listRowBackground(Color.clear)
-            }
+            TrackTools(sort: $sort, advanced: $advanced, filter: favoritesOnly ? nil : Binding(get: { likedOnly ? .liked : .all }, set: { likedOnly = $0 == .liked }), filterOptions: [.all, .liked]).listRowBackground(Color.clear)
             if let first = visible.first(where: { !$0.hidden }) {
                 Button { player.play(local.playable(first), queue: visible.filter { !$0.hidden }.map { local.playable($0) }) } label: {
                     Label("Reproducir playlist", systemImage: "play.fill")

@@ -6,6 +6,7 @@ struct SessionFolderView: View {
     var folder = SessionIndex.root
     @EnvironmentObject private var sync: SyncCoordinator
     @EnvironmentObject private var player: WavePlayer
+    @EnvironmentObject private var local: LocalLibrary
     @AppStorage("wave.connected") private var connected = false
     @State private var importing = false
     @State private var importerShown = false
@@ -16,6 +17,9 @@ struct SessionFolderView: View {
     /// Se calcula al pedirlo: recorre el disco, y dentro de `body` se repetía en cada redibujado.
     @State private var offlineSpace = SpacePreview(needed: 0, free: 0, reserve: 0, missing: [])
     @State private var deleting: String?
+    @State private var search = ""
+    @State private var sort: TrackSort = .manual
+    @State private var filter: TrackFilter = .all
 
     private var isRoot: Bool { folder == SessionIndex.root }
     /// Carpeta de nivel superior que ya la guarda; entonces no se puede quitar desde aquí.
@@ -36,10 +40,12 @@ struct SessionFolderView: View {
 
     var body: some View {
         let subfolders = sync.session.subfolders(of: folder)
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        let songs = sync.session.songs(in: folder)
+            .filter { search.isEmpty || SessionIndex.name($0).localizedCaseInsensitiveContains(search) }
+            .sorted { sort == .nameDescending ? $0.localizedStandardCompare($1) == .orderedDescending : $0.localizedStandardCompare($1) == .orderedAscending }
+        // Al buscar se mira también en las subcarpetas.
+        let songs = visible(search.isEmpty ? sync.session.songs(in: folder) : sync.session.tree(under: folder))
         // La cola se monta al pulsar: mira el disco canción a canción.
-        let queue = { songs.compactMap { sync.sessionSong($0) } }
+        let queue = { songs.compactMap { sync.sessionSong($0, library: local) } }
         List {
             if !connected {
                 Section {
@@ -94,19 +100,29 @@ struct SessionFolderView: View {
                     }
                 } header: { WaveSectionHeader(title: "Carpetas") }
             }
+            if !songs.isEmpty || filter != .all || !search.isEmpty {
+                HStack(spacing: 8) {
+                    TrackSortMenu(sort: $sort)
+                    TrackFilterMenu(filter: $filter)
+                    Spacer(minLength: 0)
+                }.listRowBackground(Color.clear)
+            }
+            if songs.isEmpty && (filter != .all || !search.isEmpty) {
+                WaveMessage(title: "Ninguna canción coincide.", detail: "Prueba otra búsqueda o muestra todas.").listRowBackground(Color.clear)
+            }
             if !songs.isEmpty {
                 Section {
                     ForEach(songs, id: \.self) { path in row(path, queue: queue) }
                 } header: { WaveSectionHeader(title: "En el servidor · " + songsText(songs.count)) }
             }
-            if subfolders.isEmpty && songs.isEmpty {
+            if subfolders.isEmpty && songs.isEmpty && search.isEmpty && filter == .all {
                 WaveMessage(title: isRoot ? "Aún no hay sesiones." : "Esta carpeta está vacía.",
                             detail: isRoot ? "Mantén pulsada una carpeta en Mi iPhone para añadirla, o impórtala desde Archivos." : "Añade canciones desde Archivos.")
                     .listRowBackground(Color.clear)
             }
         }
         .waveLibraryStyle()
-        .wavePage(title: isRoot ? "Sesión" : SessionIndex.name(folder), root: isRoot)
+        .wavePage(title: isRoot ? "Sesión" : SessionIndex.name(folder), search: $search, prompt: "Canción o artista", root: isRoot)
         .refreshable { await sync.run(.foreground); await sync.refreshSessionFolders() }
         .task(id: connected) { await sync.refreshSessionFolders() }
         .task {
@@ -183,8 +199,25 @@ struct SessionFolderView: View {
         }.listRowBackground(WaveTheme.surface)
     }
 
+    /// Búsqueda, filtro y orden sobre las rutas de la carpeta. «Personalizado» deja el orden por nombre.
+    private func visible(_ paths: [String]) -> [String] {
+        guard !search.isEmpty || filter != .all || sort != .manual else { return paths }
+        let tracks = paths.compactMap { path -> WaveTrack? in
+            guard let file = sync.session.file(at: path) else { return nil }
+            let tags = sync.sessionTitleArtist(path)
+            if !search.isEmpty && !(tags.name + " " + tags.artist + " " + SessionIndex.name(path)).localizedCaseInsensitiveContains(search) { return nil }
+            switch filter {
+            case .all: break
+            case .downloaded: if sync.sessionSong(path, library: local)?.source != "local" { return nil }
+            case .liked: if !sync.isLiked(file.sha) { return nil }
+            }
+            return WaveTrack(name: tags.name, artist: tags.artist, duration: file.duration, relPath: path, filename: SessionIndex.name(path))
+        }
+        return sort.sorted(tracks).map(\.relPath)
+    }
+
     private func row(_ path: String, queue: @escaping () -> [PlaybackSong]) -> some View {
-        let song = sync.sessionSong(path)
+        let song = sync.sessionSong(path, library: local)
         let copy = song?.source == "local" ? song?.url : nil
         let active = player.current?.id == "session:" + path
         let pending = sync.session.deleted[path] != nil

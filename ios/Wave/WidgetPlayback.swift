@@ -41,6 +41,10 @@ struct WaveSavedPlaybackSong: Codable {
             guard FileManager.default.fileExists(atPath: file.path) else { return nil }
             return PlaybackSong(track: track, url: file, source: source, identity: identity, coverURL: coverURL, serverBase: serverBase)
         }
+        // Sonó desde el servidor y luego se descargó en la sesión: la copia del iPhone, que no necesita conexión.
+        if remoteURL != nil, SessionIndex.contains(path), case let file = root.appendingPathComponent("Music/" + path), FileManager.default.fileExists(atPath: file.path) {
+            return PlaybackSong(track: track, url: file, source: "local", identity: identity, coverURL: coverURL, serverBase: serverBase)
+        }
         if let remoteURL, remoteURL.scheme == "https", let serverBase,
            let api = try? WaveAPI(server: serverBase.absoluteString), let trusted = try? api.audioURL(track), trusted == remoteURL {
             return PlaybackSong(track: track, url: trusted, source: source, identity: identity, coverURL: coverURL, serverBase: serverBase)

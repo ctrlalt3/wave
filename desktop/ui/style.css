@@ -261,3 +261,5 @@ body.organizer-pinned .organizer{bottom:0}
 .session-columns .column-row{gap:6px}.session-columns .column-row>:last-child{flex:1;min-width:0}.session-hint{margin:0 0 10px;font-size:13px;color:var(--muted)}.session-columns .column-row>input,.session-columns .session-nocheck{flex:none;width:18px;height:18px;margin:0 0 0 6px;accent-color:#596f4c}
 .session-columns small{flex:none;font-size:11px;color:var(--muted)}.session-columns small[data-status=new],.session-columns small[data-status=changed]{color:#346538;font-weight:600}
 [data-theme="dark"] .session-columns small[data-status=new],[data-theme="dark"] .session-columns small[data-status=changed]{color:#a9cf9f}
+#server-form .server-insecure{color:#7a5312;background:#fbf3db;padding:10px 14px;border-radius:5px;margin:12px 0 0;line-height:1.6}
+[data-theme="dark"] #server-form .server-insecure{color:#e3c27a;background:#3a3222}

@@ -156,6 +156,25 @@ final class SessionCoordinatorTests: XCTestCase {
         XCTAssertTrue(sync.session.files.isEmpty)
     }
 
+    func testSessionSongUsesLocalLibraryCopyBySha() async throws {
+        let path = "sesion/DJ/hard/a.mp3"
+        await sync.applySession([upsert("a", [path])], resync: false)
+        XCTAssertNil(sync.sessionSong(path), "sin copia ni conexión no hay nada que reproducir")
+
+        let library = LocalLibrary(root: base.appendingPathComponent("WaveMusic", isDirectory: true))
+        let audio = library.root.appendingPathComponent("session-offline-test.mp3")
+        try FileManager.default.createDirectory(at: library.root, withIntermediateDirectories: true)
+        try Data("audio".utf8).write(to: audio)
+        let song = LocalSong(id: "session-offline-test", file: "session-offline-test.mp3", folder: "Pop", name: "a", artist: "Pop", duration: 1, cloudPath: "Pop/a.mp3", cloudServer: "https://wave.example.com", cloudHash: "a")
+        try await LocalLibraryStorage(root: library.root).save([song])
+        await library.load()
+
+        let copy = try XCTUnwrap(sync.sessionSong(path, library: library))
+        XCTAssertEqual(copy.source, "local")
+        XCTAssertEqual(copy.url, audio)
+        XCTAssertEqual(copy.identity, "session:" + path)
+    }
+
     func testOnlyOfflineSubfoldersDownload() async {
         await sync.applySession([upsert("a", ["sesion/DJ/schranz/a.mp3"]), upsert("b", ["sesion/DJ/schranz/deep/b.mp3"]), upsert("c", ["sesion/DJ/hard/c.mp3"])], resync: false)
         XCTAssertTrue(sync.sessionDownloadsNeeded().isEmpty, "bajo demanda por defecto")

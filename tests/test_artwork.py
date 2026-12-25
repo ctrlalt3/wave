@@ -1,9 +1,12 @@
 import struct
 import unittest
 import wave
+from types import SimpleNamespace
+from unittest import mock
 
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import APIC
+from mutagen.mp4 import MP4Cover
 from mutagen.wave import WAVE
 
 from appenv import wave_app, LIBRARY
@@ -47,6 +50,11 @@ class ArtworkTests(unittest.TestCase):
             r = self.client.get(f"/api/artwork/Arte/{name}")
             self.assertEqual((r.status_code, r.mimetype, r.data), (200, "image/png", IMG), name)
         self.assertEqual(self.client.get("/api/artwork/Arte/plain.flac").status_code, 404)
+
+    def test_m4a_cover_from_mp4_tags(self):
+        fake = SimpleNamespace(tags={"covr": [MP4Cover(IMG, imageformat=MP4Cover.FORMAT_JPEG)]})
+        with mock.patch.object(wave_app.mutagen, "File", return_value=fake):
+            self.assertEqual(wave_app._embedded_art(LIBRARY / "Arte" / "x.m4a"), (IMG, "image/jpeg"))
 
     def test_scan_reports_covers(self):
         tracks = self.client.get("/api/folder/Arte/tracks").get_json()

@@ -5,7 +5,7 @@ struct DownloadsView: View {
     @AppStorage("wave.connected") private var connected = false
     @AppStorage(WaveServer.key) private var server = ""
     @AppStorage("wave.downloads.folder") private var folder = DownloadDestination.fallback
-    @StateObject private var queue = DownloadQueue()
+    @ObservedObject private var queue = DownloadQueue.shared
     @StateObject private var linked = LinkedPlaylists()
     @State private var link = ""
 
@@ -17,6 +17,7 @@ struct DownloadsView: View {
         let options = DownloadDestination.options(folders: sync.folders.map(\.name), sessionPaths: Array(sync.session.files.keys))
         // La carpeta recordada puede haber desaparecido del servidor.
         let destination = (options.library + options.session).contains(folder) ? folder : DownloadDestination.fallback
+        let shared = DownloadDestination.shared(folders: sync.folders.map(\.name), sessionPaths: Array(sync.session.files.keys), last: destination)
         List {
             if !ready {
                 Section {
@@ -72,6 +73,7 @@ struct DownloadsView: View {
         // Se vuelve a leer al terminar una descarga: puede haber ligado una playlist nueva.
         .task(id: "\(ready) \(server) \(finished)") { if ready { await linked.load(sync: sync) } }
         .refreshable { if ready { await linked.load(sync: sync) } }
+        .onChange(of: shared, initial: true) { _, value in ShareInbox.publish(value) }
         .waveLibraryStyle()
         .wavePage(title: "Descargas", root: true)
     }
@@ -126,7 +128,11 @@ struct DownloadsView: View {
             switch item.state {
             case .sending: progress("Enviando al servidor…")
             case .queued: progress("En cola…")
-            case .downloading: progress(item.status?.progress ?? "Descargando en el servidor…")
+            case .downloading:
+                progress(item.status?.progress ?? "Descargando en el servidor…")
+                if let now = item.status?.nowLoading {
+                    Text(now).font(.caption).foregroundStyle(WaveTheme.secondary).lineLimit(2)
+                }
             case .unreachable: progress("Sin conexión con el servidor. Se volverá a consultar.")
             case .done(let summary):
                 Label(summary, systemImage: "checkmark.circle.fill").font(.caption)
@@ -138,9 +144,35 @@ struct DownloadsView: View {
             if item.status?.partial == true {
                 Text("Puede que la lista esté incompleta.").font(.caption).foregroundStyle(WaveTheme.secondary)
             }
-            if case .done = item.state { missing(item.status?.unmatched) }
-            if case .failed = item.state { missing(item.status?.unmatched) }
+            switch item.state {
+            case .downloading, .done:
+                if let status = item.status, (status.songs?.count ?? 0) > 1 { songList(status) }
+                else if case .done = item.state { missing(item.status?.unmatched) }
+            case .failed: missing(item.status?.unmatched)
+            default: EmptyView()
+            }
         }.padding(.vertical, 4)
+    }
+
+    /// Todas las canciones del enlace, agrupadas por estado.
+    private func songList(_ status: DownloadStatus) -> some View {
+        DisclosureGroup(status.songListTitle) {
+            ForEach(status.songGroups) { group in
+                Text("\(group.title) · \(group.songs.count)")
+                    .font(.caption.weight(.semibold)).foregroundStyle(WaveTheme.secondary)
+                    .padding(.top, 6).accessibilityAddTraits(.isHeader)
+                ForEach(Array(group.songs.enumerated()), id: \.offset) { _, song in songRow(song) }
+            }
+        }.font(.caption)
+    }
+
+    private func songRow(_ song: DownloadStatus.Song) -> some View {
+        VStack(alignment: .leading) {
+            Text(song.title)
+            let detail = [song.artist, song.length, song.state == "missing" ? nil : song.sourceName].compactMap { $0 }
+            if !detail.isEmpty { Text(detail.joined(separator: " · ")).foregroundStyle(WaveTheme.secondary) }
+            if let reason = song.reason { Text(reason).foregroundStyle(WaveTheme.secondary) }
+        }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

@@ -6,5 +6,9 @@
 	<array>
 		<string>group.app.wave.music</string>
 	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)app.wave.music.shared</string>
+	</array>
 </dict>
 </plist>

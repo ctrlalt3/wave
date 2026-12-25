@@ -551,9 +551,9 @@ final class LocalLibrary: ObservableObject {
     private let storage: LocalLibraryStorage
     private var saving = false
 
-    init() {
-        root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("WaveMusic", isDirectory: true)
-        storage = LocalLibraryStorage(root: root)
+    init(root: URL? = nil) {
+        self.root = root ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("WaveMusic", isDirectory: true)
+        storage = LocalLibraryStorage(root: self.root)
     }
 
     func load() async {
@@ -630,6 +630,37 @@ final class LocalLibrary: ObservableObject {
             return PlaybackSong(track: track, url: root.appendingPathComponent(song.file), source: "local", identity: base.absoluteString + path, serverBase: base, sha256: song.syncedHash ?? song.cloudHash ?? song.contentHash)
         }
         return PlaybackSong(track: song.track, url: root.appendingPathComponent(song.file), source: "local", identity: "local:" + song.id, sha256: song.syncedHash ?? song.contentHash)
+    }
+
+    /// Copia local de una pista del servidor: misma ruta en ese servidor, o mismo hash. Sin red.
+    /// Si el servidor indica un hash y la copia tiene otro, no se usa.
+    func localCopy(of track: WaveTrack, base: URL, serverHash: String? = nil) -> PlaybackSong? {
+        let server = base.absoluteString
+        let match = songs.first { $0.cloudServer == server && $0.cloudPath == track.id }
+            ?? serverHash.flatMap { hash in songs.first { $0.cloudHash == hash || $0.syncedHash == hash || $0.contentHash == hash } }
+        guard let match else { return nil }
+        if let serverHash, let have = match.syncedHash ?? match.cloudHash ?? match.contentHash, have != serverHash { return nil }
+        var song = match
+        song.cloudServer = server
+        song.cloudPath = track.id
+        return playable(song)
+    }
+
+    /// Para reproducir una pista del servidor: la copia del iPhone si existe; si no, la del servidor (necesita conexión).
+    func song(for track: WaveTrack, api: WaveAPI) throws -> PlaybackSong {
+        if let copy = localCopy(of: track, base: api.base), let url = copy.url, FileManager.default.fileExists(atPath: url.path) { return copy }
+        let server = try PlaybackSong.server(track, api: api)
+        if let file = sessionCopy(track.relPath) {
+            return PlaybackSong(track: track, url: file, source: "local", identity: server.identity, coverURL: server.coverURL, serverBase: api.base)
+        }
+        return server
+    }
+
+    /// Canción de sesión descargada en `Music/<ruta>` (la ruta del servidor es la misma).
+    func sessionCopy(_ path: String) -> URL? {
+        guard SessionIndex.contains(path) else { return nil }
+        let file = root.appendingPathComponent("Music/" + path)
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
     func liked(_ song: LocalSong, in preferences: LibraryPreferences) -> Bool { preferences.liked(playable(song).id) }

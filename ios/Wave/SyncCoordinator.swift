@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Network
+import UIKit
 
 /// Disparadores del ciclo de sync iOS (D15): arranque, primer plano, cambio de red, cambio local y temporizador,
 /// con backoff exponencial y jitter tras fallos.
@@ -239,7 +240,8 @@ final class SyncCoordinator: ObservableObject {
                 guard let self else { return }
                 let delay = self.backoff.delay(jitter: Double.random(in: -1...1))
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-                await self.run(.timer)
+                // En segundo plano no: volver a primer plano ya sincroniza (`foreground()`).
+                if UIApplication.shared.applicationState == .active { await self.run(.timer) }
             }
         }
         let monitor = NWPathMonitor()

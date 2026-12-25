@@ -2290,6 +2290,7 @@
     .fs-btn,.hdr-btn,.mini-ctrl,.mini-play { min-width:44px; min-height:44px; }
     .search-wrap input,#sortSelect { min-height:44px; font-size:14px !important; }
     .profile-overlay[hidden] { display:none; }
+    #login[hidden] { display:none !important; }
     .profile-overlay { opacity:1; transition:opacity 220ms ease; }
     .profile-overlay.leaving { opacity:0; pointer-events:none; }
     .profile-card { min-height:150px; transition:transform 180ms cubic-bezier(.23,1,.32,1),border-color 180ms ease,background-color 180ms ease; }
@@ -2329,6 +2330,16 @@
 </head>
 
 <body>
+  <div id="login" hidden style="position:fixed;inset:0;z-index:10000;background:var(--bg-0);display:flex;align-items:center;justify-content:center;padding:24px">
+    <form id="login-form" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:24px;font-weight:700;color:var(--text-0)">Wave</div>
+      <label for="login-code" style="font-size:14px;color:var(--text-2)">Escribe tu código de acceso. Solo hace falta una vez en cada navegador.</label>
+      <input id="login-code" required maxlength="8" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345"
+        style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;font-size:18px;letter-spacing:3px;text-transform:uppercase;color:var(--text-0);outline:none" />
+      <p id="login-error" role="alert" style="min-height:18px;margin:0;font-size:13px;color:#f87171"></p>
+      <button style="padding:12px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:700;cursor:pointer">Entrar</button>
+    </form>
+  </div>
   <div class="app" id="app">
     <aside class="desktop-sidebar" id="desktopSidebar">
       <header class="header">
@@ -2566,13 +2577,13 @@
         <div class="view" id="v-sounddrop">
           <div style="padding:20px 16px;max-width:520px;margin:0 auto">
             <div style="font-size:18px;font-weight:700;margin-bottom:4px">SoundDrop</div>
-            <div style="font-size:13px;color:var(--text-3);margin-bottom:20px">Añade y sincroniza playlists de SoundCloud en el servidor</div>
+            <div style="font-size:13px;color:var(--text-3);margin-bottom:20px">Pega una playlist o canción de SoundCloud, Spotify o Beatport. Las de Spotify se buscan en Beatport.</div>
             <div style="font-size:12px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px">Nueva playlist</div>
 
             <!-- Input URL -->
             <div style="margin-bottom:12px">
-              <label style="font-size:12px;font-weight:600;color:var(--text-2);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">URL de SoundCloud</label>
-              <input id="sd-url" type="url" placeholder="https://soundcloud.com/usuario/sets/mi-playlist"
+              <label style="font-size:12px;font-weight:600;color:var(--text-2);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Enlace</label>
+              <input id="sd-url" type="url" placeholder="Enlace de SoundCloud, Spotify o Beatport"
                 style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--text);outline:none"
                 oninput="sdUpdateFolder()" />
             </div>
@@ -2580,7 +2591,7 @@
             <!-- Nombre carpeta -->
             <div style="margin-bottom:16px">
               <label style="font-size:12px;font-weight:600;color:var(--text-2);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Carpeta destino</label>
-              <input id="sd-folder" type="text" placeholder="nombre-de-la-carpeta"
+              <input id="sd-folder" type="text" placeholder="Vacío: el nombre de la playlist"
                 style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--text);outline:none" />
             </div>
 
@@ -3230,7 +3241,7 @@
       const cover = track.coverUrl ? '<div class="row-icon"><img src="' + esc(track.coverUrl) + '"/></div>' : '<div class="row-icon">' + (current && S.playing ? '<div class="eq-indicator"><span></span><span></span><span></span></div>' : '<svg class="icon icon-sm"><use href="#i-music"/></svg>') + '</div>';
       const plays = track.playCount ? '<span class="row-plays">▶ ' + track.playCount + '</span>' : '';
       const sub = esc(track.artist || '') + (includeFolder ? ' · ' + esc(track.folder || '') : '');
-      return '<div class="track-row' + (current ? ' playing' : '') + '" onclick="selT(' + gi + ')">' + cover + '<div class="row-info"><div class="row-name">' + esc(track.name) + '</div><div class="row-sub">' + sub + '</div></div><div class="row-meta"><div class="row-dur">' + (track.duration ? fmt(track.duration) : '--:--') + '</div>' + plays + '</div>' + libraryAction(track) + _likeBtn(track.relPath) + _shareBtn(track) + '</div>';
+      return '<div class="track-row' + (current ? ' playing' : '') + '" onclick="selT(' + gi + ')">' + cover + '<div class="row-info"><div class="row-name">' + esc(track.name) + '</div><div class="row-sub">' + sub + '</div></div><div class="row-meta"><div class="row-dur">' + (track.duration ? fmt(track.duration) : '--:--') + '</div>' + plays + '</div>' + libraryAction(track) + _likeBtn(track.relPath) + _dlBtn(track) + _shareBtn(track) + '</div>';
     }
 
     function setupCarouselMotion(container) {
@@ -3281,6 +3292,17 @@
     function _likeBtn(relPath) { if (!relPath) return ''; const lk = !!S.likes[relPath]; return '<button class="like-btn' + (lk ? ' liked' : '') + '" onclick="toggleLike(\'' + relPath.replace(/\\/g,'\\\\').replace(/'/g,"\\'") + '\',event)" title="' + (lk?'Unlike':'Like') + '">♥</button>'; }
 
     const SVG_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+    const SVG_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+    function _dlBtn(track) {
+      const file = decodeURIComponent(track.url.split('/').pop());
+      return '<a class="share-song-btn" href="' + esc(track.url) + '" download="' + esc(file) + '" onclick="event.stopPropagation()" title="Descargar canción" aria-label="Descargar canción">' + SVG_DL + '</a>';
+    }
+
+    function _dlFolderBtn(folder) {
+      if (!folder.rawName) return '';
+      return '<button class="share-song-btn" onclick="event.stopPropagation();dlFolder(S.folders[' + S.folders.indexOf(folder) + '].rawName)" title="Descargar carpeta (zip)" aria-label="Descargar carpeta">' + SVG_DL + '</button>';
+    }
 
     function _shareBtn(track) {
       if (!track) return '';
@@ -3369,7 +3391,7 @@
         const folder = S.folders.find(item => item.name === S.cf);
         if (!folder) { S.cf = null; renderFL(); return; }
         visible = _sortTracks(scopedTracks(folder.tracks));
-        bc.innerHTML = '<span class="bc-accent" onclick="goBack()">/ biblioteca</span> / ' + esc(folder.name);
+        bc.innerHTML = '<span class="bc-accent" onclick="goBack()">/ biblioteca</span> / ' + esc(folder.name) + _dlFolderBtn(folder).replace('class="share-song-btn"', 'class="share-song-btn" style="display:inline-flex;vertical-align:middle"');
       }
       if (visible) {
         if (!visible.length) { el.classList.remove('carousel-view'); el.innerHTML = '<div class="empty-state"><h3>Sin resultados</h3><p>Prueba otra búsqueda o revisa el catálogo.</p></div>'; return; }
@@ -3388,12 +3410,12 @@
       el.innerHTML = ordered.map(group => {
         const folder = group.folder, ri = S.folders.indexOf(folder), playing = S.ci >= 0 && S.tracks[S.ci]?.folder === folder.name;
         const cover = folder.coverUrl ? '<div class="row-icon"><img src="' + esc(folder.coverUrl) + '"/></div>' : '<div class="row-icon"><svg class="icon"><use href="#i-folder"/></svg></div>';
-        return '<div class="folder-row' + (playing ? ' playing' : '') + '" onclick="openF(' + ri + ')">' + cover + '<div class="row-info"><div class="row-name">' + esc(folder.name) + '</div><div class="row-sub">' + group.tracks.length + ' canciones</div></div>' + libraryFolderAction(folder) + '<div class="row-dur"><svg class="icon icon-sm"><use href="#i-chevr"/></svg></div></div>';
+        return '<div class="folder-row' + (playing ? ' playing' : '') + '" onclick="openF(' + ri + ')">' + cover + '<div class="row-info"><div class="row-name">' + esc(folder.name) + '</div><div class="row-sub">' + group.tracks.length + ' canciones</div></div>' + _dlFolderBtn(folder) + libraryFolderAction(folder) + '<div class="row-dur"><svg class="icon icon-sm"><use href="#i-chevr"/></svg></div></div>';
       }).join('');
     }
 
     function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') }
-    function dlFolder(rawName) { const url = (window.__APP_BASE || '') + '/api/folder/' + encodeURIComponent(rawName) + '/zip'; showToast('Preparing zip…'); const a = document.createElement('a'); a.href = url; a.download = rawName + '.zip'; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+    function dlFolder(rawName) { const url = (window.__APP_BASE || '') + '/api/folder/' + encodeURIComponent(rawName) + '/zip'; showToast('Preparando el zip…'); const a = document.createElement('a'); a.href = url; a.download = rawName + '.zip'; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
     function openF(i) { const f = S.folders[i]; if (!f) return; S.cf = f.name; renderFL(); document.getElementById('v-files').scrollTop = 0 }
     function goBack() { S.cf = null; renderFL() }
     function playF(fn) { if (!fn) return; const f = S.folders.find(x => x.name === fn); if (!f || !f.tracks.length) return; const gi = S.tracks.indexOf(f.tracks[0]); if (gi === -1) return; if (S.share.on) { shareChangeTrack(gi); showToast('Playing: ' + fn); return } S.playing = true; loadT(gi); updPI(); showToast('Playing: ' + fn) }
@@ -3684,7 +3706,7 @@
     function sdUpdateFolder() {
       const url = document.getElementById('sd-url').value.trim();
       const folderEl = document.getElementById('sd-folder');
-      if (!folderEl.value && url) folderEl.value = sdSuggestFolder(url);
+      if (!folderEl.value && url && !sdAccountLink(url)) folderEl.value = sdSuggestFolder(url);
       sdCheckExisting();
     }
 
@@ -3720,8 +3742,9 @@
     async function sdStartDownload() {
       const url = document.getElementById('sd-url').value.trim();
       const folder = document.getElementById('sd-folder').value.trim();
-      if (!url || !folder) { showToast('Introduce URL y nombre de carpeta'); return; }
-      if (!url.includes('soundcloud.com')) { showToast('URL de SoundCloud requerida'); return; }
+      const account = sdAccountLink(url);
+      if (!url || (!folder && !account)) { showToast('Introduce el enlace y el nombre de la carpeta'); return; }
+      if (!account && !url.includes('soundcloud.com')) { showToast('El enlace tiene que ser de SoundCloud, Spotify o Beatport'); return; }
 
       // Reset UI
       document.getElementById('sd-progress').style.display = 'block';
@@ -3731,15 +3754,18 @@
       document.getElementById('sd-btn').textContent = 'Descargando...';
 
       sdLog(`Iniciando descarga de: ${url}`, 'info');
-      sdLog(`Carpeta destino: ${folder}`, 'info');
+      sdLog(`Carpeta destino: ${folder || "la de la playlist"}`, 'info');
 
       try {
-        const r = await fetch('/api/playlist/download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, folder_name: folder })
-        });
+        const r = account
+          ? await sdDeviceFetch('/api/download', { url, folder })
+          : await fetch('/api/playlist/download', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url, folder_name: folder })
+            });
         const d = await r.json();
+        if (d.folder) document.getElementById('sd-folder').value = d.folder;
         if (!r.ok) { sdLog('Error: ' + (d.error || 'Error desconocido'), 'err'); sdReset(); return; }
         _sdJobId = d.job_id;
         sdLog(`Job iniciado (${d.job_id.slice(0,8)}...)`, 'ok');
@@ -3759,7 +3785,7 @@
           const d = await r.json();
           if (d.status === 'downloading') {
             document.getElementById('sd-bar-fill').style.width = '60%';
-            sdLog('Descargando desde SoundCloud...', 'info');
+            sdLog('Descargando…', 'info');
             sdPoll();
           } else if (d.status === 'queued') {
             document.getElementById('sd-bar-fill').style.width = '20%';
@@ -3876,20 +3902,62 @@
       } catch (e) { showToast(e.message); }
     }
 
-    // Las playlists de Spotify solo las actualiza un dispositivo dado de alta: la primera vez se pide un código.
-    async function sdSyncRequest(folder) {
+    // Beatport y Spotify gastan las cuentas del servidor: solo desde un navegador dado de alta.
+    function sdAccountLink(url) {
+      try { return /(^|\.)(beatport\.com|open\.spotify\.com)$/.test(new URL(url).hostname); } catch { return false; }
+    }
+
+    async function sdDeviceFetch(path, body) {
       const send = () => {
         const token = localStorage.getItem('wave_device_token');
-        return fetch('/api/playlist/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ folder_name: folder }) });
+        return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
       };
       const r = await send();
       if (r.status !== 401) return r;
-      const code = prompt('Para actualizar playlists de Spotify hay que dar de alta este navegador. Pide un código en el servidor (python3 auth.py new-code) y escríbelo aquí.')?.trim();
-      if (!code) throw new Error('Este navegador no está dado de alta');
-      const enrolled = await fetch('/api/auth/enroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: 'Web' }) });
-      if (!enrolled.ok) throw new Error('El código no vale o ha caducado');
-      localStorage.setItem('wave_device_token', (await enrolled.json()).token);
+      await waveEnroll();
       return send();
+    }
+
+    // El servidor solo responde a navegadores dados de alta. La llave va también en cookie para <audio> e <img>.
+    function waveDeviceCookie() {
+      const token = localStorage.getItem('wave_device_token');
+      if (token) document.cookie = `wave_device=${token}; path=/; max-age=31536000; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`;
+      return Boolean(token);
+    }
+
+    // Pantalla de acceso: el código de un solo uso se cambia por la llave de este navegador.
+    function waveEnroll() {
+      const box = document.getElementById('login'), form = document.getElementById('login-form');
+      const input = document.getElementById('login-code'), error = document.getElementById('login-error'), button = form.querySelector('button');
+      box.hidden = false; input.value = ''; error.textContent = ''; input.focus();
+      return new Promise(resolve => {
+        form.onsubmit = async event => {
+          event.preventDefault();
+          button.disabled = true; error.textContent = '';
+          try {
+            const r = await fetch('/api/auth/enroll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: input.value.trim(), name: 'Web' }) });
+            if (r.status === 429) throw new Error('Demasiados intentos. Espera un minuto.');
+            if (!r.ok) throw new Error('Ese código no vale o ha caducado.');
+            localStorage.setItem('wave_device_token', (await r.json()).token);
+            waveDeviceCookie();
+            box.hidden = true; resolve();
+          } catch (e) { error.textContent = e.message; } finally { button.disabled = false; }
+        };
+      });
+    }
+
+    async function waveSignIn() {
+      if (waveDeviceCookie()) {
+        const r = await fetch(MUSIC_BASE, { method: 'HEAD' }).catch(() => null);
+        if (!r || r.status !== 401) return;
+        localStorage.removeItem('wave_device_token');  // llave anulada en el servidor
+      }
+      await waveEnroll();
+    }
+
+    // Las playlists de Spotify solo las actualiza un dispositivo dado de alta.
+    function sdSyncRequest(folder) {
+      return sdDeviceFetch('/api/playlist/sync', { folder_name: folder });
     }
 
     async function sdBeginSync(source) {
@@ -3981,7 +4049,7 @@
     }
 
     // INIT
-    initUser(); initAccentTheme(); initProfile(); setLibraryView(S.libraryView); genWave(); scanServer(); setupScrollSkip(); loadLikes(); initSwipeGestures(); initRemote();
+    initUser(); initAccentTheme(); initProfile(); setLibraryView(S.libraryView); genWave(); waveSignIn().then(() => { scanServer(); loadLikes(); }); setupScrollSkip(); initSwipeGestures(); initRemote();
     if (isDesk()) switchView('files');
     requestAnimationFrame(updNav); window.addEventListener('resize', updNav);
     document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.code === 'Space') { e.preventDefault(); togglePlay() } else if (e.code === 'ArrowRight') nextTrack(); else if (e.code === 'ArrowLeft') prevTrack() });

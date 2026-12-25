@@ -21,6 +21,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import mutagen
 from mutagen.mp3 import MP3
 from mutagen.id3 import ID3
+from mutagen.mp4 import MP4Cover
 
 from wave_security import safe_library_path, is_soundcloud_url, resolve_soundcloud_url, register_limits
 from auth import register_auth
@@ -154,13 +155,17 @@ def _save_meta_cache(cache):
 
 
 def _embedded_art(filepath: Path):
-    """(data, mime) of the embedded cover: FLAC PICTURE block or ID3 APIC (MP3, WAV, AIFF)."""
+    """(data, mime) of the embedded cover: FLAC PICTURE block, ID3 APIC (MP3, WAV, AIFF) or MP4 covr."""
     try:
         audio = mutagen.File(str(filepath))
         pictures = getattr(audio, "pictures", None)
         if not pictures:
             tags = getattr(audio, "tags", None)
             pictures = tags.getall("APIC") if hasattr(tags, "getall") else []
+            covers = tags.get("covr") if not pictures and hasattr(tags, "get") else None
+            if covers:  # MP4 (m4a): SoundCloud downloads
+                png = covers[0].imageformat == MP4Cover.FORMAT_PNG
+                return bytes(covers[0]), "image/png" if png else "image/jpeg"
         if pictures:
             mime = pictures[0].mime
             return pictures[0].data, mime if mime.startswith("image/") else "image/jpeg"
@@ -218,7 +223,7 @@ def run_scdl(job_id: str, url: str):
         jobs[job_id]["status"] = "downloading"
     try:
         resolved_url = resolve_soundcloud_url(url)
-        cmd = [SCDL_BIN, "-l", resolved_url, "--path", str(job_dir), "--no-playlist-folder", "--onlymp3"]
+        cmd = [SCDL_BIN, "-l", resolved_url, "--path", str(job_dir), "--no-playlist-folder", *soundcloud_match.NAME_FORMAT]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         if result.returncode != 0:
             raise RuntimeError(result.stderr or "scdl error")
@@ -277,7 +282,7 @@ def run_scdl_into_folder(job_id: str, url: str, folder: str):
         staging_root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=staging_root) as staging:
             cmd = [SCDL_BIN, "-l", resolve_soundcloud_url(url), "--path", staging,
-                   "--no-playlist-folder", "--onlymp3"]
+                   "--no-playlist-folder", *soundcloud_match.NAME_FORMAT]
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
             if result.returncode != 0:
                 lines = (result.stderr or "").strip().splitlines()
@@ -391,7 +396,7 @@ def folder_tracks(folder_name):
         if not f.is_file() or f.is_symlink() or f.suffix.lower() not in AUDIO_EXTS:
             continue
         rel = f"{folder_name}/{f.name}"
-        mtime = f"{f.stat().st_mtime}:art2"
+        mtime = f"{f.stat().st_mtime}:art3"
         if rel in cache and cache[rel].get("_mtime") == mtime:
             meta = cache[rel]
         else:
@@ -584,13 +589,12 @@ def run_scdl_playlist(job_id: str, url: str, folder_name: str):
         resolved_url = resolve_soundcloud_url(url)
 
         # scdl --no-playlist-folder descarga en la carpeta dada
-        # --onlymp3 convierte a mp3
         # Si el archivo ya existe, scdl normalmente lo salta — pero añadimos --flac como fallback
         cmd = [
             SCDL_BIN, "-l", resolved_url,
             "--path", str(folder_path),
             "--no-playlist-folder",
-            "--onlymp3",
+            *soundcloud_match.NAME_FORMAT,
         ]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if result.returncode != 0:
@@ -617,8 +621,11 @@ def run_scdl_playlist(job_id: str, url: str, folder_name: str):
                 truly_new.append(fname)
                 existing_normalized.add(normalized)
 
+        # scdl gives no list beforehand, so the app sees the songs only now.
+        songs = [{"title": Path(f).stem, "state": "done", "source": "soundcloud"} for f in sorted(truly_new)]
+        songs += [{"title": Path(f).stem, "state": "repeated"} for f in sorted(duplicates_removed)]
         _save_job(job_id, status="done", files=truly_new, new_count=len(truly_new), skipped=len(existing_files),
-                  duplicates_removed=len(duplicates_removed),
+                  duplicates_removed=len(duplicates_removed), songs=songs,
                   total_in_folder=len(files_after) - len(duplicates_removed))
         removals = {}
         try:
@@ -1085,7 +1092,7 @@ def get_metadata_batch():
         if not target.is_file():
             continue
         safe_parts = Path(p).parts
-        mtime = f"{target.stat().st_mtime}:art2"
+        mtime = f"{target.stat().st_mtime}:art3"
         cache_key = p
         if cache_key in cache and cache[cache_key].get("_mtime") == mtime:
             meta = cache[cache_key]

@@ -84,20 +84,46 @@ struct TrackSortMenu: View {
     var body: some View {
         Menu {
             Picker("Ordenar por", selection: $sort) { ForEach(TrackSort.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-        } label: { Label(sort.rawValue, systemImage: "arrow.up.arrow.down").font(.caption).padding(.horizontal, 12).padding(.vertical, 10).modifier(WaveGlassPanel(radius: 18)) }
+        } label: { Label("Ordenar", systemImage: sort == .manual ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill").labelStyle(.iconOnly).font(.caption).padding(10).modifier(WaveGlassPanel(radius: 18)) }
+        .accessibilityLabel("Ordenar: \(sort.rawValue)")
+    }
+}
+
+/// Qué canciones se ven en una carpeta. Cada pantalla ofrece solo los que le sirven.
+enum TrackFilter: String, CaseIterable {
+    case all = "Todas las canciones", downloaded = "En este iPhone", liked = "Me gusta"
+}
+
+struct TrackFilterMenu: View {
+    @Binding var filter: TrackFilter
+    var options: [TrackFilter] = TrackFilter.allCases
+    var body: some View {
+        Menu {
+            Picker("Filtrar", selection: $filter) { ForEach(options, id: \.self) { Text($0.rawValue).tag($0) } }
+        } label: {
+            Label("Filtrar", systemImage: filter == .all ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                .labelStyle(.iconOnly).font(.caption).padding(10).modifier(WaveGlassPanel(radius: 18))
+        }.accessibilityLabel("Filtrar: \(filter.rawValue)")
     }
 }
 
 struct TrackTools: View {
     @Binding var sort: TrackSort
     @Binding var advanced: Bool
+    var filter: Binding<TrackFilter>? = nil
+    var filterOptions: [TrackFilter] = TrackFilter.allCases
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack { order; Spacer(); mode }
             VStack(alignment: .leading, spacing: 10) { order; mode }
         }.padding(.vertical, 4)
     }
-    private var order: some View { TrackSortMenu(sort: $sort) }
+    private var order: some View {
+        HStack(spacing: 8) {
+            TrackSortMenu(sort: $sort)
+            if let filter { TrackFilterMenu(filter: filter, options: filterOptions) }
+        }
+    }
     private var mode: some View {
         Picker("Vista", selection: $advanced) { Text("Normal").tag(false); Text("Avanzada").tag(true) }
             .pickerStyle(.segmented).frame(width: 180)
@@ -133,7 +159,8 @@ private struct WavePageNavigation: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let search {
             navigation(content)
-                .searchable(text: search, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text(prompt))
+                // Siempre a la vista: escondido hasta deslizar, parecía que no había buscador.
+                .searchable(text: search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(prompt))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         } else {

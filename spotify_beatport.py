@@ -153,28 +153,40 @@ def run(job_id, link, folder, *, base_dir, library, save_job, import_files, done
         raise LinkError("No se encontraron canciones en este enlace de Spotify.")
     client = beatport_match.Client(home, base_dir)
     paths, unmatched, skipped = [], [], 0
+    # Every song with its state (queued, loading, done, repeated, missing), source and reason, for the app.
+    listed = [{"title": song["name"], "artist": ", ".join(song["artists"]), "state": "queued",
+               "duration": round(song["duration"])} for song in songs]
 
     def progress(done, **extra):
         save_job(job_id, total=len(songs), done_count=done, partial=partial, unmatched=list(unmatched),
                  paths=list(paths), files=[p.rsplit("/", 1)[1] for p in paths],
-                 new_count=len(paths), skipped=skipped, **extra)
+                 new_count=len(paths), skipped=skipped,
+                 songs=[{k: v for k, v in entry.items() if v} for entry in listed], **extra)
+
+    def loading(number, source=None):
+        listed[number - 1].update(state="loading", source=source)
+        progress(number - 1)
 
     progress(0)
     deadline = time.monotonic() + LIMIT
     for number, song in enumerate(songs, 1):
-        reason = None
+        reason = source = state = None
         left = deadline - time.monotonic()
         if done is not None and song["original"] in done:
             skipped += 1
+            state = "repeated"
         elif left <= 0:
             reason = "No dio tiempo (límite de 60 minutos)."
         else:
             try:
+                loading(number)
                 match = beatport_match.find_on_beatport(client.search, song)
                 failed = None
-                if not match or match["score"] < beatport_match.DOWNLOAD_SCORE:
+                if not beatport_match.downloadable(match):
                     failed = NOT_ON_BEATPORT
                 else:
+                    source = "beatport"
+                    loading(number, source)
                     try:
                         with link_downloads.staging_dir(library) as staging:
                             files, _ = link_downloads.run_beatportdl(
@@ -186,14 +198,26 @@ def run(job_id, link, folder, *, base_dir, library, save_job, import_files, done
                         raise
                     except LinkError as error:
                         failed = str(error)
+                    if not failed and not match["exact"]:
+                        # Beatport's lasts otherwise: also the exact one from SoundCloud, the user keeps either.
+                        try:
+                            more, again, _ = _from_soundcloud(song, folder, library, import_files, deadline, "")
+                            added, repeated = added + more, repeated + again
+                        except LinkError:
+                            pass
                 if failed:
                     try:
+                        source = "soundcloud"
+                        loading(number, source)
                         added, repeated, name = _from_soundcloud(song, folder, library, import_files, deadline,
                                                                  failed)
                     except LinkError as error:
+                        source = "youtube"
+                        loading(number, source)
                         added, repeated, name = _from_youtube(song, folder, library, import_files, deadline, error)
                 paths += added
                 skipped += repeated
+                state = "done" if added else "repeated"
                 if done is not None:
                     # A repeated song was already there under (nearly) the same name.
                     done[song["original"]] = added[0] if added else f"{folder}/{name}"
@@ -206,7 +230,21 @@ def run(job_id, link, folder, *, base_dir, library, save_job, import_files, done
                 reason = "No se pudo descargar."
         if reason:
             unmatched.append({"title": song["original"], "reason": reason})
+            listed[number - 1].update(state="missing", source=None, reason=reason)
+        else:
+            listed[number - 1].update(state=state, source=source)
         progress(number)
+    if done is not None:
+        # Where each missing song goes among the files of the folder: after the closest earlier one that is there.
+        missing, previous = iter(unmatched), None
+        for song, entry in zip(songs, listed):
+            path = done.get(song["original"])
+            if path and (Path(library) / path).is_file():
+                previous = path
+            elif entry["state"] == "missing" and previous:
+                next(missing)["after"] = previous
+            elif entry["state"] == "missing":
+                next(missing)
     progress(len(songs), status="done")
     result = {"paths": paths, "done": done, "unmatched": unmatched, "partial": partial}
     if done is not None and not partial:  # with only part of the list, nothing can be called removed

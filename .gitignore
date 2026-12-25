@@ -50,3 +50,8 @@ youtube_cookies.txt
 
 # iOS relay token (local, never versioned)
 ios/Config/Local.xcconfig
+
+# Basura local y artefactos
+.DS_Store
+*.egg-info/
+desktop/dist
